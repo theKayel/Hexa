@@ -176,3 +176,7 @@ html[dir="rtl"] .side-panel{transform:translateX(100%)}
 .tabwrap{display:inline-flex;align-items:center;gap:5px}
 .tabdot{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center}
 [dir=rtl] .tabdot{margin-left:0;margin-right:5px}
+
+.badge.in_production,.badge.shipped{background:#e8f0fe;color:#1a4fb4;border-color:#c3d7fb}
+.badge.delivered{background:#e6f6ec;color:#12703a;border-color:#bfe6cd}
+.badge.cancelled{background:#f2f2f4;color:#555;border-color:#dcdce2}

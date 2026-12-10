@@ -4,6 +4,14 @@
   let token = sessionStorage.getItem(TOKEN_KEY) || '';
   let ordersOffset = 0, logsOffset = 0;
   const PAGE = 25;
+  const NEXT_STATUS = {
+    pending_payment: ['pending', 'cancelled'],
+    pending: ['confirmed', 'rejected'],
+    confirmed: ['in_production', 'cancelled'],
+    in_production: ['shipped', 'cancelled'],
+    shipped: ['delivered'],
+    delivered: [], rejected: [], cancelled: []
+  };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -128,7 +136,7 @@
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
               <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/panel/screenshot/${encodeURIComponent(o.ref)}?token=${encodeURIComponent(token)}">${t('panel.viewShot')}</a>
+                 href="${window.API.base}/api/panel/screenshot/${encodeURIComponent(o.ref)}?ptoken=${encodeURIComponent(sessionStorage.getItem(TOKEN_KEY) || token || '')}">${t('panel.viewShot')}</a>
               <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
                  href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?ptoken=${encodeURIComponent(token)}">Invoice PDF</a>
             </div>
@@ -136,9 +144,13 @@
           <div>
             <div class="field"><label>${t('panel.note')}</label><input id="note-${esc(o.ref)}" type="text" value="${esc(o.status_note || '')}"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-primary" style="height:38px" data-act="confirmed">${t('panel.confirm')}</button>
-              <button class="btn btn-ghost" style="height:38px;border-color:var(--danger);color:var(--danger)" data-act="rejected">${t('panel.reject')}</button>
+              ${(NEXT_STATUS[o.status] || []).map(st => {
+                const bad = st === 'cancelled' || st === 'rejected';
+                return `<button class="btn ${bad ? 'btn-ghost' : 'btn-primary'}" style="height:38px${bad ? ';border-color:var(--danger);color:var(--danger)' : ''}" data-act="${st}">${bad ? '' : t('panel.next') + ': '}${esc(t('st.' + st))}</button>`;
+              }).join('') || `<span class="hint">${t('panel.finalState')}</span>`}
             </div>
+            <div class="hint" style="margin-top:8px">${t('panel.refundNote')}</div>
+            <div class="hint" style="margin-top:6px">${t('panel.statusNow')}: <span class="badge ${esc(o.status)}">${esc(t('st.' + o.status))}</span></div>
             <div class="hint" style="margin-top:10px">Total: <strong>${window.money(o.total)}</strong> · ${esc(o.product_name)} &times; ${o.qty}</div>
           </div>
         </div>`;
