@@ -1,0 +1,23 @@
+# Deploy config for the Hexa store API worker.
+# Personal values are intentionally NOT in this repo (public repo).
+# They are already set on the live worker; keep them with:
+#     npx wrangler deploy --keep-vars
+# Without --keep-vars a deploy would blank the placeholders below and
+# notifications would stop. See README.md before you deploy.
+name = "hexa-store-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+account_id = "c1c7e0c0a9a237b3e8b790bd7883dd57"
+
+[vars]
+ALLOWED_ORIGINS = "https://hexagosolutions.tech,https://www.hexagosolutions.tech"
+TELEGRAM_CHAT_ID = "<set on the worker, not in git>"
+PANEL_URL = "https://hexagosolutions.tech/panel/"
+NOTIFY_EMAIL = "<set on the worker, not in git>"
+NOTIFY_DRY_RUN = "0"
+TURNSTILE_ENFORCE = "1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hexa-store"
+database_id = "b1f512e3-64c6-400b-827f-2f49d6e60a2f"
