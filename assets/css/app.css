@@ -115,6 +115,24 @@ textarea{min-height:84px;resize:vertical}
 .summary{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:18px;position:sticky;top:84px}
 .summary .line{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:10px;color:var(--muted)}
 .summary .line.total{color:var(--text);font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+/* The order reference and the access code are the two values a customer has to read
+   and copy. They are long unbroken runs, so they get their own row and may break
+   anywhere: the Copy button stays a sibling in the flow and can never sit on top of
+   them, and the value never spills past the card. */
+.summary .line.kv{align-items:flex-start}
+.summary .line.kv .kv-label{flex:0 0 auto;white-space:nowrap}
+.summary .line.kv .kv-value{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.summary .line.kv .mono{min-width:0;overflow-wrap:anywhere;word-break:break-word;text-wrap:balance}
+.summary .line.kv .kv-text{text-align:end}
+/* A reference and an access code are Latin/numeric runs, so they keep the English
+   size in Arabic too: the RTL bump is for Arabic text, and at 13px a 40-character
+   code no longer fits the row and leaves one character alone on a second line. */
+[dir="rtl"] .summary .line.kv .mono{font-size:12.5px}
+@media(max-width:600px){
+  .summary .line.kv{flex-direction:column;justify-content:flex-start;gap:4px}
+  .summary .line.kv .kv-value{width:100%;justify-content:flex-start}
+  .summary .line.kv .kv-text{text-align:start}
+}
 .layout2{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:start;padding:38px 0 60px}
 @media(max-width:900px){
   .layout2{grid-template-columns:1fr}

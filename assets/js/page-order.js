@@ -58,10 +58,10 @@ function renderOrder(o){
       <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.title')}</h1>
       <p style="color:var(--muted);margin:0 0 22px">${t('order.sub')}</p>
       <div class="summary" style="position:static;max-width:none">
-        <div class="line"><span>${t('order.ref')}</span><strong class="mono" style="color:var(--text)">${String(o.ref).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</strong></div>
-        <div class="line"><span>${t('order.code')}</span><span style="display:flex;gap:8px;align-items:center;color:var(--text)">
+        <div class="line kv"><span class="kv-label">${t('order.ref')}</span><strong class="mono kv-text" id="orderRef" style="color:var(--text)">${String(o.ref).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</strong></div>
+        <div class="line kv"><span class="kv-label">${t('order.code')}</span><span class="kv-value">
           <strong class="mono" id="accessCode">${String(code).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</strong>
-          <button class="btn btn-ghost" type="button" id="copyCode" style="height:30px;padding:0 11px;font-size:12.5px">${t('pay.copy')}</button></span></div>
+          <button class="btn btn-ghost" type="button" id="copyCode" style="height:30px;padding:0 11px;font-size:12.5px;flex:none">${t('pay.copy')}</button></span></div>
         <div class="line"><span>${t('ck.product')}</span><span style="color:var(--text)">${t('p.' + o.product_id + '.name')} <span class="bidi-ltr">&times; ${window.num(o.qty)}</span></span></div>
         <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
         ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text)"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2541" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:6px">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
