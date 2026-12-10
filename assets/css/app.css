@@ -89,8 +89,13 @@ ul.ticks li::before{content:"";position:absolute;inset-inline-start:0;top:7px;wi
 form .field{margin-bottom:16px}
 label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
 label .req{color:var(--danger)}
-input[type=text],input[type=email],input[type=tel],input[type=password],input[type=number],textarea,select{
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=number],input[type=date],textarea,select{
   width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:14.5px}
+/* Native date fields keep the browser's own chrome unless colour-scheme is
+   set for the theme, which is why they rendered as white boxes on dark. */
+input[type=date]{color-scheme:light}
+[data-theme="dark"] input[type=date]{color-scheme:dark}
+.toolbar .field input[type=date]{min-width:0}
 input:focus,textarea:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
 textarea{min-height:84px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
