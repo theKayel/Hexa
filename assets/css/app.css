@@ -181,6 +181,6 @@ html[dir="rtl"] .side-panel{transform:translateX(100%)}
 .badge.delivered{background:#e6f6ec;color:#12703a;border-color:#bfe6cd}
 .badge.cancelled{background:#f2f2f4;color:#555;border-color:#dcdce2}
 
-.menu-btn{background:transparent;border:0;box-shadow:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;margin-inline-start:6px;color:var(--text)}
+.menu-btn{background:transparent;border:0;box-shadow:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;margin-inline-end:6px;color:var(--text)}
 .menu-btn:hover{background:transparent;border:0;color:var(--text)}
 @media(max-width:640px){.menu-btn{width:44px;height:44px;background:transparent;border:0}}
