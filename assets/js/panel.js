@@ -3,6 +3,7 @@
   const TOKEN_KEY = 'hexa_panel_token';
   let token = sessionStorage.getItem(TOKEN_KEY) || '';
   let ordersOffset = 0, logsOffset = 0, ordersTotal = 0, logsTotal = 0, openRef = null;
+  let totpChallenge = '';
   const PAGE = 25;
   const NEXT_STATUS = {
     pending_payment: ['pending', 'cancelled'],
@@ -122,9 +123,9 @@
       headers: Object.assign({ 'Content-Type': 'application/json' }, auth(), opts.headers || {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
-    if (r.status === 401){ logout(); throw new Error('Session expired'); }
+    if (r.status === 401 && !opts.noLogout){ logout(); throw new Error('Session expired'); }
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    if (!r.ok){ const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
     return data;
   }
 
@@ -135,6 +136,10 @@
 
   function clearSession(){
     token = ''; sessionStorage.removeItem(TOKEN_KEY); show('login');
+    /* Drop any half-finished code step, so the code form is never left in
+       front of the next person at this browser. */
+    totpChallenge = '';
+    if ($('totpForm')) showLoginStep('pw');
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
     // Do not leave customer rows sitting behind the login form.
     ['ordersOut', 'logsOut', 'notifsOut', 'bansOut'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
@@ -169,9 +174,16 @@
     }
     try {
       const res = await window.API.post('/api/panel/login', { username: user, password: pw });
+      if (res.totp_required){
+        totpChallenge = res.challenge || '';
+        $('pw').value = '';
+        showLoginStep('code');
+        return;
+      }
       token = res.token;
       sessionStorage.setItem(TOKEN_KEY, token);
       $('pw').value = '';
+      showLoginStep('pw');
       start();
     } catch (err){
       let msg;
@@ -181,6 +193,34 @@
       box.innerHTML = '<div class="alert err">' + msg + '</div>';
     }
   });
+
+  function showLoginStep(step){
+    $('loginForm').hidden = step !== 'pw';
+    $('totpForm').hidden = step !== 'code';
+    if (step === 'code'){ const f = $('totpCode'); f.value = ''; f.focus(); }
+    else { const u = $('user'); if (u) u.focus(); }
+  }
+
+  $('totpForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = ($('totpCode').value || '').trim();
+    const box = $('loginAlert'); box.innerHTML = '';
+    try {
+      const res = await window.API.post('/api/panel/login/totp', { challenge: totpChallenge, code });
+      token = res.token;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      totpChallenge = '';
+      showLoginStep('pw');
+      start();
+    } catch (err){
+      /* A wrong or expired code is not a wrong password: say what failed. */
+      const msg = err.status === 429 ? t('srv.LOGIN_RATE') : t('panel.totpBadCode');
+      box.innerHTML = '<div class="alert err">' + msg + '</div>';
+      const f = $('totpCode'); if (f) f.select();
+    }
+  });
+  $('totpBack').onclick = () => { totpChallenge = ''; showLoginStep('pw'); };
+
   $('logoutBtn').onclick = () => signOut($('logoutBtn'));
 
   /* ---------- tabs ---------- */
@@ -194,6 +234,7 @@
     if (b.dataset.tab === 'orders') { markSeen(); }
     autoRefresh();
     if (b.dataset.tab === 'settings') loadSettings();
+    if (b.dataset.tab === 'security') loadSecurity();
   });
 
   /* ---------- orders ---------- */
@@ -556,12 +597,120 @@
     } catch (err){ $('settingsAlert').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
   };
 
+  /* ---------- two-factor ---------- */
+  async function loadSecurity(){
+    const box = $('secState'), alertBox = $('secAlert');
+    alertBox.innerHTML = '';
+    try {
+      const s = await api('/api/panel/security');
+      const rows = [];
+      const stateLine = s.enrolled
+        ? (s.enforce === false ? t('panel.totpOnUnenforced') : t('panel.totpOn'))
+        : t('panel.totpOffEnroll');
+      rows.push('<p>' + esc(stateLine) + '</p>');
+      if (s.enrolled) rows.push('<p><span class="pill">' + esc(String(s.recovery_codes_left)) + ' ' + esc(t('panel.totpLeft')) + '</span></p>');
+      if (s.key_problem) rows.push('<div class="alert err">' + esc(t('panel.totpKeyProblem')) + '</div>');
+      box.innerHTML = rows.join('');
+      $('secCurrentWrap').hidden = !s.enrolled;
+      $('secRegen').hidden = !s.enrolled;
+      $('secStep').hidden = true;
+      $('secCodes').hidden = true;
+      /* Shown once means gone from the page, not merely hidden: the codes,
+         the fields and the password this screen collected are all wiped. */
+      $('secCodeList').textContent = '';
+      $('secPw').value = '';
+      $('secCode').value = '';
+      $('secCurrent').value = '';
+      const key = $('secKey');
+      key.textContent = '';
+      delete key.dataset.secret;
+    } catch (err){
+      alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+    }
+  }
+
+  function wireSecurity(){
+    $('secStart').onclick = async () => {
+      const alertBox = $('secAlert'); alertBox.innerHTML = '';
+      try {
+        const r = await api('/api/panel/security/totp/begin', { method: 'POST', body: { password: $('secPw').value }, noLogout: true });
+        const key = $('secKey');
+        key.textContent = r.secret_grouped || r.secret;
+        key.dataset.secret = r.secret;
+        $('secStep').hidden = false;
+        $('secCurrentWrap').hidden = !r.replace_existing;
+        $('secCode').value = '';
+        $('secCurrent').value = '';
+        $('secCodes').hidden = true;
+      } catch (err){
+        if (err.status === 401){ logout(); return; }
+        alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+      }
+    };
+
+    $('secCopyKey').onclick = async () => {
+      try { await navigator.clipboard.writeText($('secKey').textContent); $('secCopyKey').textContent = t('panel.totpCopied'); } catch (e) {}
+    };
+
+    $('secConfirm').onclick = async () => {
+      const alertBox = $('secAlert'); alertBox.innerHTML = '';
+      const body = { password: $('secPw').value, secret: $('secKey').dataset.secret || '', code: $('secCode').value.trim() };
+      if (!$('secCurrentWrap').hidden) body.current_code = $('secCurrent').value.trim();
+      try {
+        const r = await api('/api/panel/security/totp/confirm', { method: 'POST', body, noLogout: true });
+        const codes = (r.recovery_codes || []).join('\n');
+        const key = $('secKey'); key.textContent = ''; delete key.dataset.secret;
+        $('secStep').hidden = true;
+        /* Refresh first, then write the codes: loadSecurity clears the list and
+           the fields, so showing the codes before it would blank them a moment
+           later and the admin would never get to read or copy them. */
+        await loadSecurity();
+        $('secCodeList').textContent = codes;
+        $('secCodes').hidden = false;
+        $('secAlert').innerHTML = '<div class="alert ok">' + esc(t('panel.saved')) + '</div>';
+      } catch (err){
+        if (err.status === 401){ logout(); return; }
+        alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+      }
+    };
+
+    $('secCopyCodes').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($('secCodeList').textContent);
+        $('secCopyCodes').textContent = t('panel.totpCopied');
+      } catch (e) {}
+    };
+
+    $('secRegenBtn').onclick = async () => {
+      const alertBox = $('secAlert'); alertBox.innerHTML = '';
+      try {
+        const r = await api('/api/panel/security/recovery/regenerate', { method: 'POST', body: { password: $('secPw').value, code: $('secCode').value.trim() }, noLogout: true });
+        const codes = (r.recovery_codes || []).join('\n');
+        await loadSecurity();
+        $('secCodeList').textContent = codes;
+        $('secCodes').hidden = false;
+        $('secAlert').innerHTML = '<div class="alert ok">' + esc(t('panel.saved')) + '</div>';
+      } catch (err){
+        if (err.status === 401){ logout(); return; }
+        alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+      }
+    };
+  }
+
   /* ---------- boot ---------- */
   async function start(){
     show('app');
     try {
       const me = await api('/api/panel/me');
       $('whoami').textContent = me.user;
+      const banner = $('totpBanner');
+      if (banner && me.totp){
+        /* .alert.err carries display:block, which beats the hidden attribute, so
+           an empty red bar showed for every admin. Toggle display instead. */
+        if (me.totp.enforce === false && me.totp.enrolled){ banner.textContent = t('panel.totpOffBanner'); banner.style.display = 'block'; }
+        else if (me.totp.key_problem){ banner.textContent = t('panel.totpKeyProblem'); banner.style.display = 'block'; }
+        else { banner.textContent = ''; banner.style.display = 'none'; }
+      }
       loadOrders();
       refreshBadge();
       autoRefresh();
@@ -569,6 +718,7 @@
   }
   document.addEventListener('hexa:ready', () => {
     window.applyI18n();
+    wireSecurity();
     if (token) start(); else show('login');
   });
   document.addEventListener('hexa:lang', () => window.applyI18n());

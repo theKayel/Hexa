@@ -29,8 +29,16 @@
         <input id="pw" type="password" autocomplete="current-password" required></div>
       <button class="btn btn-primary" type="submit" style="width:100%" data-i18n="panel.login">Sign in</button>
     </form>
+    <form id="totpForm" hidden>
+      <p class="hint" data-i18n="panel.totpHint">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
+      <div class="field"><label for="totpCode" data-i18n="panel.totpCode">Authentication code</label>
+        <input id="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="11" spellcheck="false" autocapitalize="characters" required></div>
+      <button class="btn btn-primary" type="submit" style="width:100%" data-i18n="panel.totpVerify">Verify</button>
+      <button class="icon-btn" type="button" id="totpBack" style="margin-top:10px;width:100%" data-i18n="panel.totpBack">Back</button>
+    </form>
   </div>
   <div id="appView" hidden>
+    <div id="totpBanner" class="alert err" style="display:none;margin-bottom:14px"></div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px">
       <h1 style="font-size:24px;margin:0">HexaGO</h1>
       <span class="pill" id="whoami"></span>
@@ -43,6 +51,7 @@
       <span class="tabwrap"><button class="icon-btn" data-tab="notifs" data-i18n="panel.notifs">Notifications</button><span id="notifBadge" class="tabdot" style="display:none">0</span></span>
       <button class="icon-btn" data-tab="bans" data-i18n="panel.bans">Banned IPs</button>
       <button class="icon-btn" data-tab="settings" data-i18n="panel.settings">Settings</button>
+      <button class="icon-btn" data-tab="security" data-i18n="panel.security">Security</button>
     </div>
     <section id="tab-orders">
       <div class="toolbar">
@@ -119,6 +128,34 @@
         <button class="btn btn-primary" type="submit" data-i18n="panel.save">Save</button>
       </form>
       <p class="hint" style="margin-top:14px">Checkout stays blocked for customers until at least one of the two payment numbers is filled.</p>
+    </section>
+    <section id="tab-security" hidden style="max-width:640px">
+      <div id="secAlert"></div>
+      <div id="secState" style="margin-bottom:14px"></div>
+      <div class="field"><label for="secPw" data-i18n="panel.pwAgain">Password (again)</label>
+        <input id="secPw" type="password" autocomplete="current-password"></div>
+      <button class="icon-btn" id="secStart" data-i18n="panel.totpStart">Get setup key</button>
+      <div id="secStep" hidden style="margin-top:18px">
+        <h3 style="margin:0 0 8px" data-i18n="panel.totpSetup">Set up the authenticator app</h3>
+        <p class="hint" data-i18n="panel.totpManual">In Google Authenticator, add an account and choose manual key entry. Type this key exactly, then enter the code the app shows.</p>
+        <p class="mono" id="secKey" style="font-size:17px;letter-spacing:1px;user-select:all;word-break:break-all;margin:0 0 8px"></p>
+        <button class="icon-btn" id="secCopyKey" type="button" data-i18n="panel.totpCopy">Copy</button>
+        <div class="field" style="margin-top:12px"><label for="secCode" data-i18n="panel.totpCode">Authentication code</label>
+          <input id="secCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <div class="field" id="secCurrentWrap" hidden><label for="secCurrent" data-i18n="panel.totpCurrent">Current code (needed to replace an existing setup)</label>
+          <input id="secCurrent" type="text" inputmode="numeric" maxlength="11" autocomplete="one-time-code"></div>
+        <button class="btn btn-primary" id="secConfirm" type="button" data-i18n="panel.totpConfirmBtn">Turn on two-factor</button>
+      </div>
+      <div id="secCodes" hidden style="margin-top:18px">
+        <h3 style="margin:0 0 8px" data-i18n="panel.totpRecovery">Recovery codes</h3>
+        <p class="hint" data-i18n="panel.totpRecoveryOnce">Shown once only. Each code works one time. Keep them offline, not in your email.</p>
+        <pre class="mono" id="secCodeList" style="user-select:all;white-space:pre-wrap;padding:10px 12px;background:var(--surface-2);border-radius:10px"></pre>
+        <button class="icon-btn" id="secCopyCodes" type="button" data-i18n="panel.totpCopy">Copy</button>
+      </div>
+      <div id="secRegen" hidden style="margin-top:18px">
+        <p class="hint" data-i18n="panel.totpRegenHint">Enter your password above and a current code to replace the old recovery codes.</p>
+        <button class="icon-btn" id="secRegenBtn" type="button" data-i18n="panel.totpRegen">New recovery codes</button>
+      </div>
     </section>
   </div>
 </main>
