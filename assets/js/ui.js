@@ -160,3 +160,18 @@
     document.dispatchEvent(new CustomEvent('hexa:ready'));
   });
 })();
+
+/* ---------- never run a stale page after a deploy ---------- */
+(function(){
+  var mine = window.HEXA_PAGE_VERSION;
+  if (!mine) return;
+  fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d && d.version && d.version !== mine && !sessionStorage.getItem('hexa_reload_' + d.version)){
+        sessionStorage.setItem('hexa_reload_' + d.version, '1');
+        location.reload();
+      }
+    })
+    .catch(function(){});
+})();
