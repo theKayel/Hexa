@@ -63,6 +63,58 @@
 
   function auth(){ return token ? { Authorization: 'Bearer ' + token } : {}; }
 
+  /* Credentials travel in headers, never in a URL: a token in a query string
+     ends up in history, in the Referer header and in any link that gets
+     forwarded. Fetch the bytes with the Authorization header, then hand the
+     browser a blob URL that carries no credential. */
+  async function fetchBlob(path){
+    const r = await fetch(window.API.base + path, { headers: auth(), mode: 'cors', cache: 'no-store' });
+    if (r.status === 401){ logout(); throw new Error('Session expired'); }
+    if (!r.ok){
+      let msg = 'HTTP ' + r.status;
+      if (r.status === 404) msg = t('panel.fileMissing');
+      else if (r.status === 415) msg = t('panel.fileUnsupported');
+      else { try { const d = await r.json(); if (d && d.error) msg = d.error; } catch (e) {} }
+      const err = new Error(msg);
+      err.status = r.status;
+      throw err;
+    }
+    return r.blob();
+  }
+
+  function saveBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function imageExt(type){
+    return type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
+  }
+
+  async function openScreenshot(ref){
+    const w = window.open('', '_blank');   // opened synchronously so the popup blocker allows it
+    try {
+      const blob = await fetchBlob('/api/panel/screenshot/' + encodeURIComponent(ref));
+      const url = URL.createObjectURL(blob);
+      if (w) w.location.href = url;
+      else saveBlob(blob, 'screenshot-' + ref + imageExt(blob.type));
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (err){
+      if (w) w.close();
+      window.toast(err.message);
+    }
+  }
+
+  async function downloadInvoice(ref, btn){
+    if (btn) btn.disabled = true;
+    try { saveBlob(await fetchBlob('/api/invoice/' + encodeURIComponent(ref) + '.pdf'), 'invoice-' + ref + '.pdf'); }
+    catch (err){ window.toast(err.message); }
+    finally { if (btn) btn.disabled = false; }
+  }
+
   async function api(path, opts){
     opts = opts || {};
     const r = await fetch(window.API.base + path, {
@@ -81,9 +133,27 @@
     $('appView').hidden = which !== 'app';
   }
 
-  function logout(){
+  function clearSession(){
     token = ''; sessionStorage.removeItem(TOKEN_KEY); show('login');
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    // Do not leave customer rows sitting behind the login form.
+    ['ordersOut', 'logsOut', 'notifsOut', 'bansOut'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
+    ['whoami', 'pageInfo', 'logsInfo'].forEach(id => { const el = $(id); if (el) el.textContent = ''; });
+  }
+
+  function logout(){ clearSession(); }
+
+  /* Sign out has to end the session on the server: clearing sessionStorage
+     alone left the token valid for hours. */
+  async function signOut(btn){
+    if (btn) btn.disabled = true;
+    try {
+      if (token) {
+        await fetch(window.API.base + '/api/panel/logout', { method: 'POST', headers: auth(), mode: 'cors', cache: 'no-store' });
+      }
+    } catch (e) { /* the local session still goes */ }
+    clearSession();
+    if (btn) btn.disabled = false;
   }
 
   /* ---------- login ---------- */
@@ -111,7 +181,7 @@
       box.innerHTML = '<div class="alert err">' + msg + '</div>';
     }
   });
-  $('logoutBtn').onclick = logout;
+  $('logoutBtn').onclick = () => signOut($('logoutBtn'));
 
   /* ---------- tabs ---------- */
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
@@ -189,10 +259,8 @@
               ${esc(stamp(o.created_at, true))}<br>IP: ${esc(o.ip || '')}
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/panel/screenshot/${encodeURIComponent(o.ref)}?ptoken=${encodeURIComponent(sessionStorage.getItem(TOKEN_KEY) || token || '')}">${t('panel.viewShot')}</a>
-              <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?ptoken=${encodeURIComponent(token)}">Invoice PDF</a>
+              <button class="btn btn-ghost" style="height:36px" type="button" data-shot="${esc(o.ref)}">${t('panel.viewShot')}</button>
+              <button class="btn btn-ghost" style="height:36px" type="button" data-invoice="${esc(o.ref)}">${t('panel.invoice')}</button>
             </div>
           </div>
           <div>
@@ -209,6 +277,8 @@
           </div>
         </div>`;
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
+      cell.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => openScreenshot(b.dataset.shot));
+      cell.querySelectorAll('[data-invoice]').forEach(b => b.onclick = () => downloadInvoice(b.dataset.invoice, b));
       cell.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try {
