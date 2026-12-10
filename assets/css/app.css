@@ -16,7 +16,6 @@ body{
   background:var(--bg); color:var(--text); font-family:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   line-height:1.6; -webkit-font-smoothing:antialiased;
 }
-[dir="rtl"] body{font-family:"Segoe UI","Tahoma",system-ui,Arial,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 img{max-width:100%;display:block}
@@ -202,3 +201,69 @@ header.site .wrap{padding-inline-start:4px}
   .brand{font-size:16px}
   .icon-btn{padding:0 6px}
 }
+/* ---------- Arabic typography & RTL ---------- */
+/* Cairo, self-hosted: SIL OFL 1.1 (assets/fonts/OFL.txt), Arabic subset only,
+   one variable file for every weight. Latin text never loads it: the
+   unicode-range keeps Latin on the stack above. */
+@font-face{
+  font-family:"Cairo Arabic";
+  src:url("../fonts/cairo-arabic.woff2") format("woff2");
+  font-weight:200 1000;font-style:normal;font-display:swap;
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
+[dir="rtl"] body{
+  font-family:"Cairo Arabic","Segoe UI",Tahoma,system-ui,Arial,sans-serif;
+  font-size:16px;line-height:1.85;
+}
+/* Arabic joins letters, so tracking that flatters Latin tears the script
+   apart: drop it wherever the text is Arabic. */
+[dir="rtl"] .hero h1,[dir="rtl"] h2.sec,[dir="rtl"] .pdp h1,[dir="rtl"] .legal h1,
+[dir="rtl"] .legal h2,[dir="rtl"] .badge,[dir="rtl"] th,[dir="rtl"] footer.site h4,
+[dir="rtl"] .pay-amount-label{letter-spacing:0}
+/* Arabic type scale: a step up from the Latin sizes at every small size,
+   with looser leading, so the script holds up at 390px. */
+[dir="rtl"] .hero h1{font-size:clamp(31px,4.6vw,46px);line-height:1.35}
+[dir="rtl"] .hero p{font-size:18px;line-height:1.8}
+[dir="rtl"] h2.sec{line-height:1.4}
+[dir="rtl"] .sec-sub{line-height:1.8}
+[dir="rtl"] .nav a{font-size:14.5px}
+[dir="rtl"] .card h3{font-size:17px;line-height:1.5}
+[dir="rtl"] .card .desc{font-size:14.5px;line-height:1.8}
+[dir="rtl"] .price small,[dir="rtl"] .tier-note{font-size:12.5px}
+[dir="rtl"] .tiny{font-size:11.5px;line-height:1.7;opacity:.8}
+[dir="rtl"] ul.ticks li{font-size:15px;line-height:1.75}
+[dir="rtl"] .notice{font-size:14px;line-height:1.8}
+[dir="rtl"] .pill{font-size:12.5px}
+[dir="rtl"] label{font-size:13.5px}
+/* 16px also stops iOS from zooming the page when a field gets focus */
+[dir="rtl"] input[type=text],[dir="rtl"] input[type=email],[dir="rtl"] input[type=tel],
+[dir="rtl"] input[type=password],[dir="rtl"] input[type=number],[dir="rtl"] textarea,
+[dir="rtl"] select{font-size:16px}
+[dir="rtl"] input[type=tel]{text-align:right}
+[dir="rtl"] .qty input{font-size:16px}
+[dir="rtl"] .hint{font-size:12.5px;line-height:1.7}
+[dir="rtl"] .err{font-size:13px}
+[dir="rtl"] .summary .line{font-size:15px}
+[dir="rtl"] .summary .line.total{font-size:17px}
+[dir="rtl"] .wallet .num{font-size:18px}
+[dir="rtl"] table{font-size:14px}
+[dir="rtl"] th{font-size:12px}
+[dir="rtl"] footer.site a{font-size:14px}
+[dir="rtl"] footer.site h4{font-size:12.5px}
+[dir="rtl"] .legal p,[dir="rtl"] .legal li{font-size:16px;line-height:1.9}
+[dir="rtl"] .legal .note{font-size:14.5px;line-height:1.8}
+[dir="rtl"] .legal .updated{font-size:13.5px}
+[dir="rtl"] .toast,[dir="rtl"] .alert{font-size:14.5px;line-height:1.7}
+[dir="rtl"] .drop{font-size:14px}
+[dir="rtl"] .mono{font-size:13px}
+/* Codes, references and phone numbers are Latin/numeric runs: isolate them
+   so the Arabic around them cannot flip a hyphen or a bracket. */
+[dir="rtl"] .mono{unicode-bidi:isolate}
+[dir="rtl"] input.mono{direction:ltr;text-align:right}
+/* A numeric range or a "x3" reads left to right even in Arabic: an isolate
+   alone is not enough, because the dash between two Arabic-Indic numbers
+   takes the paragraph direction and flips the two ends. */
+.bidi-ltr{unicode-bidi:bidi-override;direction:ltr;display:inline-block}
+/* The language button reads "العربية" on the English pages: keeping it on
+   the system stack means English pages never download the Arabic font. */
+html:not([dir="rtl"]) .lang-switch{font-family:"Segoe UI",Tahoma,system-ui,Arial,sans-serif}

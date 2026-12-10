@@ -85,7 +85,7 @@ function renderAmount(){
     <h3 style="margin:0 0 12px;font-size:16px">${t('pay.orderRef')}: <span class="mono">${order.ref}</span></h3>
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
       ${p ? `<img src="${p.img}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2)">` : ''}
-      <div><strong style="font-size:14.5px">${pname}</strong><div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${order.qty}</div></div>
+      <div><strong style="font-size:14.5px">${pname}</strong><div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(order.qty)}</div></div>
     </div>
     <div class="pay-amount-wrap">
       <span class="pay-amount-label">${t('pay.exact')}</span>
@@ -113,7 +113,7 @@ function renderPay(){
   box.innerHTML = `
     <div class="field"><label>${t('pay.method')}</label>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        ${methods.map(m => `<label class="chip" style="cursor:pointer;padding:10px 16px;border-radius:999px;border:1.5px solid ${m.id===cur?'var(--brand)':'var(--border)'};font-weight:700;font-size:13.5px">
+        ${methods.map(m => `<label class="chip" style="cursor:pointer;padding:10px 16px;border-radius:999px;border:1.5px solid ${m.id===cur?'var(--accent)':'var(--line)'};font-weight:700;font-size:13.5px">
           <input type="radio" name="pm" value="${m.id}" ${m.id===cur?'checked':''} style="margin-inline-end:8px;width:auto">${pmIcon(m.id)}${m.label}</label>`).join('')}
       </div>
     </div>
@@ -145,9 +145,10 @@ function renderCountdown(){
   const note = document.getElementById('countdownNote');
   const btn = document.getElementById('confirmBtn');
   if (left > 0){
-    note.textContent = t('pay.wait').replace('{s}', left);
+    const s = window.num(left);
+    note.textContent = t('pay.wait').replace('{s}', s);
     btn.disabled = true;
-    btn.textContent = t('pay.waitBtn').replace('{s}', left);
+    btn.textContent = t('pay.waitBtn').replace('{s}', s);
   } else {
     note.textContent = t('pay.ready');
     refreshBtn();

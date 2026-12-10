@@ -72,7 +72,7 @@ function render(){
 
   const tierNote = isTier
     ? `<div class="notice" style="margin-bottom:16px">${t('product.tierRange')}:
-        <strong style="color:var(--text)">${num(p.min)}&ndash;${num(p.max)}</strong></div>` : '';
+        <strong style="color:var(--text)"><span class="bidi-ltr">${num(p.min)}&ndash;${num(p.max)}</span></strong></div>` : '';
   const contactNote = isContact
     ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
 
@@ -100,14 +100,18 @@ function render(){
 function wire(){
   const q = document.getElementById('qty');
   if (!q) return;
+  /* Arabic keyboards type ٥ where the page expects 5: accept both. */
+  const digits = v => String(v == null ? '' : v)
+    .replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
+    .replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0);
   const clamp = v => {
-    let n = parseInt(v, 10); if (isNaN(n)) n = p.type === 'tier' ? p.min : 1;
+    let n = parseInt(digits(v), 10); if (isNaN(n)) n = p.type === 'tier' ? p.min : 1;
     if (p.type === 'tier') n = Math.min(Math.max(n, p.min), p.max);
     else n = Math.min(Math.max(n, 1), 99);
     return n;
   };
   function upd(){
-    qty = clamp(q.value); q.value = qty;
+    qty = clamp(q.value); q.value = window.num(qty);
     const c = window.HEXA_priceFor(p.id, qty);
     const out = document.getElementById('totalOut');
     if (out) out.textContent = c && !c.contact ? window.money(c.total) : '-';

@@ -30,6 +30,8 @@
     });
     const lb = document.getElementById('langBtn');
     if (lb) lb.textContent = l === 'ar' ? 'English' : 'العربية';
+    const yr = document.getElementById('ftYear');
+    if (yr) yr.textContent = window.num(new Date().getFullYear());
     document.dispatchEvent(new CustomEvent('hexa:lang', { detail:{ lang:l } }));
   }
   window.setLang = applyLang;
@@ -50,6 +52,16 @@
   function sunIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'; }
   function searchIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'; }
   const hexMark = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 20.5 7v10L12 21.8 3.5 17V7L12 2.2z" stroke="url(#hg)" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.4v9.2M8.1 9.6v4.8M15.9 9.6v4.8" stroke="url(#hg)" stroke-width="1.8" stroke-linecap="round"/><defs><linearGradient id="hg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>';
+
+  /* ---------- numbers ---------- */
+  /* Counts and quantities follow the language: Arabic-Indic digits in
+     Arabic. Codes, references, phone numbers and input values stay Latin. */
+  const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  window.num = function(n){
+    const s = String(n == null ? '' : n);
+    if (window.I18N.current !== 'ar') return s;
+    return s.replace(/[0-9]/g, d => AR_DIGITS[+d]);
+  };
 
   /* ---------- money ---------- */
   window.money = function(n){
@@ -224,7 +236,7 @@
     <div>
       <div class="brand" style="margin-bottom:8px">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></div>
       <p style="color:var(--muted);font-size:13.5px;max-width:26em" data-i18n="ft.about">Premium NFC cards.</p>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© ${new Date().getFullYear()} HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span></p>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© <span id="ftYear">${new Date().getFullYear()}</span> HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span></p>
     </div>
     <div>
       <h4 data-i18n="ft.shop">Shop</h4>
