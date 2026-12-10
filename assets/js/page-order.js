@@ -16,6 +16,40 @@ function statusBlock(o){
     (note && note !== noteKey ? `<p style="color:var(--muted);margin:10px 0 0">${note}</p>` : '');
 }
 
+/* The access code goes in a header, not in the invoice URL: a code in a query
+   string leaks through history, Referer and any link the customer shares. */
+async function downloadInvoice(btn){
+  if (btn) btn.disabled = true;
+  showInvoiceNote('');
+  try {
+    const r = await fetch(window.API.base + '/api/invoice/' + encodeURIComponent(ref) + '.pdf', {
+      headers: { 'X-Order-Token': code || token }, mode: 'cors', cache: 'no-store'
+    });
+    if (!r.ok) throw new Error(r.status === 404 ? t('order.invoiceMissing') : r.status === 415 ? t('order.invoiceUnsupported') : ('HTTP ' + r.status));
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'invoice-' + ref + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e){
+    showInvoiceNote(e.message || t('order.netErr'));
+  } finally { if (btn) btn.disabled = false; }
+}
+
+/* Errors go into the same styled alert box the rest of the site uses, not a
+   native alert dialog. */
+function showInvoiceNote(msg){
+  const box = document.getElementById('invoiceNote');
+  if (!box) return;
+  box.textContent = '';
+  if (!msg) return;
+  const d = document.createElement('div');
+  d.className = 'alert err';
+  d.textContent = msg;
+  box.appendChild(d);
+}
+
 function renderOrder(o){
   const view = document.getElementById('orderView');
   viewState = 'order';
@@ -36,12 +70,15 @@ function renderOrder(o){
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
         ${o.status === 'pending_payment' ? `<a class="btn btn-primary" href="pay.html?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(token)}">${t('order.payNow')}</a>` : ''}
-        <a class="btn btn-primary" href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?token=${encodeURIComponent(token)}" target="_blank" rel="noopener">${t('order.invoice')}</a>
+        <button class="btn btn-primary" type="button" id="invoiceBtn">${t('order.invoice')}</button>
         <a class="btn btn-ghost" href="index.html#shop">${t('nav.shop')}</a>
         <a class="btn btn-ghost" href="contact.html">${t('ft.contact')}</a>
-      </div>`;
+      </div>
+      <div id="invoiceNote" style="margin-top:12px"></div>`;
     if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
     const cb = document.getElementById('copyCode');
+    const ib = document.getElementById('invoiceBtn');
+    if (ib) ib.addEventListener('click', () => downloadInvoice(ib));
     if (cb) cb.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(code); }
       catch (e) {
