@@ -229,7 +229,7 @@
   function askBan(ip, reason){
     pendingBan = { ip, reason: reason || '' };
     $('banDialogIp').textContent = ip;
-    $('banDialog').hidden = false;
+    $('banDialog').style.display = 'flex';
     $('banConfirm').focus();
   }
 
@@ -241,14 +241,14 @@
       if (!ip) { $('banIp').focus(); return; }
       askBan(ip, reason);
     });
-    $('banCancel').addEventListener('click', () => { $('banDialog').hidden = true; pendingBan = null; });
+    $('banCancel').addEventListener('click', () => { $('banDialog').style.display = 'none'; pendingBan = null; });
     $('banConfirm').addEventListener('click', async () => {
       if (!pendingBan) return;
       const btn = $('banConfirm');
       btn.disabled = true;
       try {
         await api('/api/panel/bans', { method: 'POST', body: { ip: pendingBan.ip, reason: pendingBan.reason } });
-        $('banDialog').hidden = true; pendingBan = null;
+        $('banDialog').style.display = 'none'; pendingBan = null;
         $('banIp').value = ''; $('banReason').value = '';
         if (!$('tab-bans').hidden) await loadBans();
       } catch (err){ alert(err.message); }
