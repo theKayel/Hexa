@@ -282,18 +282,37 @@
 
 /* ---------- never run a stale page after a deploy ---------- */
 (function(){
+  // The version query only exists to bust the cache for one navigation.
+  // Drop it from the address bar as soon as the page has loaded.
+  try {
+    var cur = new URL(location.href);
+    if (cur.searchParams.has('_v')){
+      cur.searchParams.delete('_v');
+      var q = cur.searchParams.toString();
+      history.replaceState(history.state, '', cur.pathname + (q ? '?' + q : '') + cur.hash);
+    }
+  } catch(e){}
+
   var mine = window.HEXA_PAGE_VERSION;
   if (!mine) return;
   fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
     .then(function(r){ return r.json(); })
     .then(function(d){
-      if (d && d.version && d.version !== mine){
-        var u = new URL(location.href);
-        if (u.searchParams.get('_v') === d.version) return;
-        sessionStorage.setItem('hexa_reload_' + d.version, '1');
-        u.searchParams.set('_v', d.version);
-        location.replace(u.toString());
+      if (!d || !d.version) return;
+      var key = 'hexa_reload_' + d.version;
+      if (d.version === mine){
+        try { sessionStorage.removeItem(key); } catch(e){}
+        return;
       }
+      // One reload per new build per tab session: no version-check loop.
+      var tried = false;
+      try { tried = sessionStorage.getItem(key) === '1'; } catch(e){}
+      if (tried) return;
+      var u = new URL(location.href);
+      if (u.searchParams.get('_v') === d.version) return;
+      try { sessionStorage.setItem(key, '1'); } catch(e){}
+      u.searchParams.set('_v', d.version);
+      location.replace(u.toString());
     })
     .catch(function(){});
 })();
