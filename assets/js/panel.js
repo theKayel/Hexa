@@ -2,7 +2,7 @@
 (function(){
   const TOKEN_KEY = 'hexa_panel_token';
   let token = sessionStorage.getItem(TOKEN_KEY) || '';
-  let ordersOffset = 0, logsOffset = 0;
+  let ordersOffset = 0, logsOffset = 0, ordersTotal = 0, logsTotal = 0, openRef = null;
   const PAGE = 25;
   const NEXT_STATUS = {
     pending_payment: ['pending', 'cancelled'],
@@ -14,6 +14,52 @@
   };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ---------- time: stored in UTC, shown in Cairo ---------- */
+  const TZ = 'Africa/Cairo';
+  const tzFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function tzParts(d){
+    const o = {};
+    tzFmt.formatToParts(d).forEach(p => { o[p.type] = p.value; });
+    return o;
+  }
+  /* a UTC instant as Cairo wall-clock time, e.g. 2026-12-10 22:43 */
+  function stamp(iso, withSeconds){
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).replace('T', ' ').slice(0, withSeconds ? 19 : 16);
+    const p = tzParts(d);
+    return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + (withSeconds ? ':' + p.second : '');
+  }
+  function utcTitle(iso){
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  }
+  /* how far Cairo is from UTC at that instant, so DST is respected */
+  function cairoOffsetMs(d){
+    const p = tzParts(d);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(d.getTime() / 1000) * 1000;
+  }
+  function cairoMidnight(y, m, d){
+    const guess = Date.UTC(y, m - 1, d, 0, 0, 0);
+    let t = guess - cairoOffsetMs(new Date(guess));
+    t = guess - cairoOffsetMs(new Date(t));
+    return t;
+  }
+  /* The date inputs are Cairo dates. The API takes from/to as plain dates and
+     appends T00:00:00 (from) and T23:59:59 (to) before comparing them with the
+     stored UTC created_at / ts strings, so send the Cairo day edges already
+     shifted to UTC, in the same "YYYY-MM-DDTHH:MM:SS" shape. */
+  function utcEdge(ms){ return new Date(ms).toISOString().slice(0, 19); }
+  function boundParams(p, fromEl, toEl){
+    const from = fromEl.value, to = toEl.value;
+    if (from){ const a = from.split('-').map(Number); p.set('from', utcEdge(cairoMidnight(a[0], a[1], a[2]) - 1000)); }
+    if (to){ const b = to.split('-').map(Number); p.set('to', utcEdge(cairoMidnight(b[0], b[1], b[2] + 1) - 1000)); }
+  }
+  function pageRange(offset, count, total){
+    if (!total) return '0 / 0';
+    return (offset + 1) + '–' + Math.min(offset + count, total) + ' / ' + total;
+  }
 
   function auth(){ return token ? { Authorization: 'Bearer ' + token } : {}; }
 
@@ -85,20 +131,25 @@
     const p = new URLSearchParams();
     if ($('fStatus').value) p.set('status', $('fStatus').value);
     if ($('fQ').value.trim()) p.set('q', $('fQ').value.trim());
-    if ($('fFrom').value) p.set('from', $('fFrom').value);
-    if ($('fTo').value) p.set('to', $('fTo').value);
+    boundParams(p, $('fFrom'), $('fTo'));
     p.set('limit', PAGE); p.set('offset', ordersOffset);
     const out = $('ordersOut');
+    openRef = null;
     out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
       const d = await api('/api/panel/orders?' + p.toString());
-      if (!d.orders.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noOrders') + '</div>'; }
+      ordersTotal = Number(d.total) || 0;
+      if (!d.orders.length && ordersOffset > 0){
+        ordersOffset = Math.max(0, Math.floor(Math.max(0, ordersTotal - 1) / PAGE) * PAGE);
+        return loadOrders();
+      }
+      if (!d.orders.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noOrders') + '</div>'; $('pageInfo').textContent = pageRange(ordersOffset, 0, ordersTotal); }
       else out.innerHTML = `<div style="overflow:auto"><table>
         <thead><tr><th>${t('panel.ref')}</th><th>${t('panel.date')}</th><th>${t('panel.customer')}</th><th>${t('panel.item')}</th><th>${t('panel.total')}</th>
         <th>${t('panel.status')}</th><th></th></tr></thead><tbody>
         ${d.orders.map(o => `<tr data-ref="${esc(o.ref)}">
           <td class="mono">${esc(o.ref)}</td>
-          <td class="mono">${esc((o.created_at || '').replace('T',' ').slice(0,16))}</td>
+          <td class="mono" title="${esc(utcTitle(o.created_at))}">${esc(stamp(o.created_at))}</td>
           <td><strong>${esc(o.customer_name)}</strong><br><span class="hint">${esc(o.email)}<br>${esc(o.phone)}</span></td>
           <td>${esc(o.product_name)} &times; ${o.qty}</td>
           <td class="mono">${window.money(o.total)}</td>
@@ -108,7 +159,9 @@
         </tr>
         <tr id="detail-${esc(o.ref)}" hidden><td colspan="7" style="background:var(--surface-2)"></td></tr>`).join('')}
         </tbody></table></div>`;
-      $('pageInfo').textContent = (ordersOffset + 1) + '–' + (ordersOffset + d.orders.length) + ' / ' + d.total;
+      $('pageInfo').textContent = pageRange(ordersOffset, d.orders.length, ordersTotal);
+      $('prevPage').disabled = ordersOffset === 0;
+      $('nextPage').disabled = ordersOffset + PAGE >= ordersTotal;
       out.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openOrder(b.dataset.open));
       out.querySelectorAll('[data-ban]').forEach(b => b.onclick = (ev) => { ev.stopPropagation(); askBan(b.dataset.ban, ''); });
     } catch (err){
@@ -119,8 +172,9 @@
   async function openOrder(ref){
     const row = $('detail-' + ref);
     if (!row) return;
-    if (!row.hidden){ row.hidden = true; return; }
+    if (!row.hidden){ row.hidden = true; openRef = null; return; }
     row.hidden = false;
+    openRef = ref;
     const cell = row.firstElementChild;
     cell.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
@@ -132,7 +186,7 @@
             <div class="hint">${esc(o.email)}<br>${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>
             <div class="hint" style="margin-top:8px">${esc(o.notes || '')}</div>
             <div class="hint" style="margin-top:8px">Method: <img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png?v=2026-12-10-2140" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:5px"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? ' · from <span class="mono">' + esc(o.sender_number) + '</span>' : ''}<br>
-              ${esc((o.created_at || '').replace('T',' ').slice(0,19))}<br>IP: ${esc(o.ip || '')}
+              ${esc(stamp(o.created_at, true))}<br>IP: ${esc(o.ip || '')}
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
               <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
@@ -172,37 +226,47 @@
   $('applyOrders').onclick = () => { ordersOffset = 0; loadOrders(); };
   $('resetOrders').onclick = () => { $('fStatus').value=''; $('fQ').value=''; $('fFrom').value=''; $('fTo').value=''; ordersOffset = 0; loadOrders(); };
   $('prevPage').onclick = () => { ordersOffset = Math.max(0, ordersOffset - PAGE); loadOrders(); };
-  $('nextPage').onclick = () => { ordersOffset += PAGE; loadOrders(); };
+  $('nextPage').onclick = () => { if (ordersOffset + PAGE < ordersTotal){ ordersOffset += PAGE; loadOrders(); } };
 
   /* ---------- logs ---------- */
   const ACTIONS = ['order.created','order.payment_submitted','order.status_changed','order.viewed','invoice.downloaded','screenshot.viewed',
-                   'panel.login.success','panel.login.failed','panel.logout','settings.updated'];
+                   'panel.login.success','panel.login.failed','panel.logout','settings.updated',
+                   'notify.failed','notify.retried','notify.image_sent','turnstile.rejected','rate.limited',
+                   'ip.blocked','ip.banned','ip.unbanned'];
   async function loadLogs(){
     const p = new URLSearchParams();
     if ($('lActor').value.trim()) p.set('actor', $('lActor').value.trim());
     if ($('lAction').value) p.set('action', $('lAction').value);
     if ($('lQ').value.trim()) p.set('q', $('lQ').value.trim());
-    if ($('lFrom').value) p.set('from', $('lFrom').value);
-    if ($('lTo').value) p.set('to', $('lTo').value);
+    boundParams(p, $('lFrom'), $('lTo'));
     p.set('limit', PAGE); p.set('offset', logsOffset);
     const out = $('logsOut');
     out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
       const d = await api('/api/panel/logs?' + p.toString());
-      if (!d.logs.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noLogs') + '</div>'; }
+      logsTotal = Number(d.total) || 0;
+      if (!d.logs.length && logsOffset > 0){
+        logsOffset = Math.max(0, Math.floor(Math.max(0, logsTotal - 1) / PAGE) * PAGE);
+        return loadLogs();
+      }
+      if (!d.logs.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noLogs') + '</div>'; $('logsInfo').textContent = pageRange(logsOffset, 0, logsTotal); }
       else out.innerHTML = `<div style="overflow:auto"><table>
         <thead><tr><th>${t('panel.when')}</th><th>${t('panel.actor')}</th><th>${t('panel.action')}</th>
         <th>${t('panel.target')}</th><th>${t('panel.details')}</th></tr></thead><tbody>
         ${d.logs.map(l => `<tr>
-          <td class="mono">${esc((l.ts || '').replace('T',' ').slice(0,19))}</td>
+          <td class="mono" title="${esc(utcTitle(l.ts))}">${esc(stamp(l.ts, true))}</td>
           <td>${esc(l.actor)}<br><span class="hint">${esc(l.actor_type)}${l.ip ? ' · ' + esc(l.ip) : ''}</span>${l.ip ? ` <button class="icon-btn" data-ban="${esc(l.ip)}" style="height:24px;padding:0 8px;font-size:11px">${t('panel.banShort')}</button>` : ''}</td>
           <td class="mono">${esc(l.action)}</td>
           <td class="mono">${esc(l.target || '')}</td>
           <td class="hint" style="max-width:420px">${esc(l.details || '')}</td>
         </tr>`).join('')}</tbody></table></div>`;
       out.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
-      $('logsInfo').textContent = (logsOffset + 1) + '–' + (logsOffset + d.logs.length) + ' / ' + d.total;
-    } catch (err){ out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
+      $('logsInfo').textContent = pageRange(logsOffset, d.logs.length, logsTotal);
+      $('prevLogs').disabled = logsOffset === 0;
+      $('nextLogs').disabled = logsOffset + PAGE >= logsTotal;
+    } catch (err){
+      out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+    }
   }
 
 
@@ -243,7 +307,7 @@
       out.innerHTML = `<div style="overflow:auto"><table>
         <thead><tr><th>${t('panel.when')}</th><th>${t('panel.event')}</th><th>${t('panel.ref')}</th><th>${t('panel.channel')}</th><th>${t('panel.status')}</th><th>${t('panel.details')}</th><th></th></tr></thead><tbody>
         ${rows.map(n => `<tr>
-          <td class="mono">${esc((n.ts || '').replace('T',' ').slice(0,19))}</td>
+          <td class="mono" title="${esc(utcTitle(n.ts))}">${esc(stamp(n.ts, true))}</td>
           <td class="mono">${esc(n.kind)}</td>
           <td class="mono">${esc(n.ref || '')}</td>
           <td>${esc(n.channel)}</td>
@@ -263,7 +327,8 @@
     if (refreshTimer) clearInterval(refreshTimer);
     refreshTimer = setInterval(() => {
       if ($('appView').hidden) return;
-      if (!$('tab-orders').hidden) loadOrders();
+      // never rebuild the table under someone typing a note: an open order stays open
+      if (!$('tab-orders').hidden && !openRef) loadOrders();
       refreshBadge();
     }, 20000);
   }
@@ -293,7 +358,7 @@
       <thead><tr><th>${t('panel.ip')}</th><th>${t('panel.when')}</th><th>${t('panel.banReason')}</th><th></th></tr></thead><tbody>
       ${rows.map(b => `<tr>
         <td class="mono">${esc(b.ip)}</td>
-        <td class="mono">${esc((b.created_at || '').replace('T',' ').slice(0,19))}</td>
+        <td class="mono" title="${esc(utcTitle(b.created_at))}">${esc(stamp(b.created_at, true))}</td>
         <td class="hint">${esc(b.reason || '')}</td>
         <td><button class="icon-btn" data-unban="${esc(b.ip)}">${t('panel.unban')}</button></td>
       </tr>`).join('')}</tbody></table></div>`;
@@ -343,7 +408,7 @@
   $('applyLogs').onclick = () => { logsOffset = 0; loadLogs(); };
   $('resetLogs').onclick = () => { $('lActor').value=''; $('lAction').value=''; $('lQ').value=''; $('lFrom').value=''; $('lTo').value=''; logsOffset = 0; loadLogs(); };
   $('prevLogs').onclick = () => { logsOffset = Math.max(0, logsOffset - PAGE); loadLogs(); };
-  $('nextLogs').onclick = () => { logsOffset += PAGE; loadLogs(); };
+  $('nextLogs').onclick = () => { if (logsOffset + PAGE < logsTotal){ logsOffset += PAGE; loadLogs(); } };
 
   /* ---------- settings ---------- */
   async function loadSettings(){

@@ -10,6 +10,9 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/app.css?v=2026-12-10-2540">
+<style>
+  .icon-btn[disabled]{opacity:.45;cursor:not-allowed}
+</style>
 </head>
 <body data-page="panel">
 <header id="site-header"></header>
@@ -44,12 +47,13 @@
       <div class="toolbar">
         <div class="field"><label data-i18n="panel.status">Status</label>
           <select id="fStatus"><option value="" data-i18n="panel.all">All</option>
-            <option value="pending_payment" data-i18n="panel.stPendingPayment">pending_payment</option><option value="pending" data-i18n="panel.stPending">pending</option><option value="confirmed" data-i18n="panel.stConfirmed">confirmed</option><option value="rejected" data-i18n="panel.stRejected">rejected</option>
+            <option value="pending_payment" data-i18n="panel.stPendingPayment">pending_payment</option><option value="pending" data-i18n="panel.stPending">pending</option><option value="confirmed" data-i18n="panel.stConfirmed">confirmed</option><option value="in_production" data-i18n="st.in_production">in_production</option><option value="shipped" data-i18n="st.shipped">shipped</option><option value="delivered" data-i18n="st.delivered">delivered</option><option value="rejected" data-i18n="panel.stRejected">rejected</option><option value="cancelled" data-i18n="st.cancelled">cancelled</option>
           </select></div>
         <div class="field" style="flex:1;min-width:220px"><label data-i18n="panel.search">Search</label>
           <input id="fQ" type="text" data-i18n-ph="panel.search"></div>
         <div class="field"><label data-i18n="panel.from">From</label><input id="fFrom" type="date"></div>
         <div class="field"><label data-i18n="panel.to">To</label><input id="fTo" type="date"></div>
+        <span class="pill mono" style="align-self:end;margin-bottom:10px" title="Africa/Cairo">Africa/Cairo</span>
         <button class="btn btn-primary" id="applyOrders" style="height:40px" data-i18n="panel.filter">Filter</button>
         <button class="btn btn-ghost" id="resetOrders" style="height:40px" data-i18n="panel.reset">Reset</button>
       </div>
@@ -68,6 +72,7 @@
         <div class="field" style="flex:1;min-width:200px"><label data-i18n="panel.search">Search</label><input id="lQ" type="text" placeholder="ref, details"></div>
         <div class="field"><label data-i18n="panel.from">From</label><input id="lFrom" type="date"></div>
         <div class="field"><label data-i18n="panel.to">To</label><input id="lTo" type="date"></div>
+        <span class="pill mono" style="align-self:end;margin-bottom:10px" title="Africa/Cairo">Africa/Cairo</span>
         <button class="btn btn-primary" id="applyLogs" style="height:40px" data-i18n="panel.filter">Filter</button>
         <button class="btn btn-ghost" id="resetLogs" style="height:40px" data-i18n="panel.reset">Reset</button>
       </div>
@@ -129,6 +134,6 @@
 <script src="../assets/js/i18n-products.js?v=2026-12-10-2540"></script>
 <script src="../assets/js/api.js?v=2026-12-10-2540"></script>
 <script src="../assets/js/ui.js?v=2026-12-10-2540"></script>
-<script src="../assets/js/panel.js?v=2026-12-10-2540"></script>
+<script src="../assets/js/panel.js?v=2026-12-11-0001"></script>
 </body>
 </html>
