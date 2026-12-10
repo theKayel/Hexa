@@ -281,7 +281,7 @@ async function confirm(){
 
 document.addEventListener('hexa:ready', async function(){
   if (!ref || !token){
-    document.querySelector('main').innerHTML = '<div class="wrap" style="padding:60px 0"><p>' + t('order.notFound') +
+    document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('order.notFound') +
       ' <a href="index.html">' + t('common.home') + '</a></p></div>';
     return;
   }

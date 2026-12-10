@@ -252,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 document.addEventListener('hexa:ready', function(){
   if (!p || !calc || calc.contact){
-    document.querySelector('main').innerHTML = '<div class="wrap" style="padding:60px 0"><p>' + t('common.noresults') +
+    document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('common.noresults') +
       ' <a href="index.html">' + t('common.home') + '</a></p></div>';
     return;
   }
