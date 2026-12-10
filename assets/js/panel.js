@@ -202,6 +202,7 @@
     if ($('fStatus').value) p.set('status', $('fStatus').value);
     if ($('fQ').value.trim()) p.set('q', $('fQ').value.trim());
     boundParams(p, $('fFrom'), $('fTo'));
+    if ($('fDeleted').value) p.set('deleted', $('fDeleted').value);
     p.set('limit', PAGE); p.set('offset', ordersOffset);
     const out = $('ordersOut');
     openRef = null;
@@ -223,7 +224,7 @@
           <td><strong>${esc(o.customer_name)}</strong><br><span class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}</span></td>
           <td>${esc(o.product_name)} &times; ${o.qty}</td>
           <td class="mono">${window.money(o.total)}</td>
-          <td><span class="badge ${esc(o.status)}">${esc(t('st.' + o.status) === 'st.' + o.status ? o.status : t('st.' + o.status))}</span></td>
+          <td><span class="badge ${esc(o.status)}">${esc(t('st.' + o.status) === 'st.' + o.status ? o.status : t('st.' + o.status))}</span>${o.deleted_at ? ` <span class="badge rejected">${t('panel.deleted')}</span>` : ''}</td>
           <td style="white-space:nowrap"><button class="icon-btn" data-open="${esc(o.ref)}">${t('panel.open')}</button>
             ${o.ip ? `<button class="icon-btn" data-ban="${esc(o.ip)}" title="${t('panel.ban')}">${t('panel.banShort')}</button>` : ''}</td>
         </tr>
@@ -266,19 +267,27 @@
           <div>
             <div class="field"><label>${t('panel.note')}</label><input id="note-${esc(o.ref)}" type="text" value="${esc(o.status_note || '')}"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${(NEXT_STATUS[o.status] || []).map(st => {
+              ${o.deleted_at ? `<span class="hint">${t('panel.deleted')}</span>` : ((NEXT_STATUS[o.status] || []).map(st => {
                 const bad = st === 'cancelled' || st === 'rejected';
                 return `<button class="btn ${bad ? 'btn-ghost' : 'btn-primary'}" style="height:38px${bad ? ';border-color:var(--danger);color:var(--danger)' : ''}" data-act="${st}">${bad ? '' : t('panel.next') + ': '}${esc(t('st.' + st))}</button>`;
-              }).join('') || `<span class="hint">${t('panel.finalState')}</span>`}
+              }).join('') || `<span class="hint">${t('panel.finalState')}</span>`)}
             </div>
             <div class="hint" style="margin-top:8px">${t('panel.refundNote')}</div>
             <div class="hint" style="margin-top:6px">${t('panel.statusNow')}: <span class="badge ${esc(o.status)}">${esc(t('st.' + o.status))}</span></div>
             <div class="hint" style="margin-top:10px">Total: <strong>${window.money(o.total)}</strong> · ${esc(o.product_name)} &times; ${o.qty}</div>
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              ${o.deleted_at
+                ? `<div class="hint">${t('panel.deletedOn')}: ${esc((o.deleted_at || '').replace('T', ' ').slice(0, 16))} · ${esc(o.deleted_by || '')}</div>
+                   <button class="btn btn-ghost" type="button" style="height:34px" data-restore="${esc(o.ref)}">${t('panel.restore')}</button>`
+                : `<button class="btn btn-ghost" type="button" style="height:34px;border-color:var(--danger);color:var(--danger)" data-del="${esc(o.ref)}">${t('panel.delete')}</button>`}
+            </div>
           </div>
         </div>`;
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
       cell.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => openScreenshot(b.dataset.shot));
       cell.querySelectorAll('[data-invoice]').forEach(b => b.onclick = () => downloadInvoice(b.dataset.invoice, b));
+      cell.querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
+      cell.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restoreOrder(b.dataset.restore, b));
       cell.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try {
@@ -294,12 +303,12 @@
   }
 
   $('applyOrders').onclick = () => { ordersOffset = 0; loadOrders(); };
-  $('resetOrders').onclick = () => { $('fStatus').value=''; $('fQ').value=''; $('fFrom').value=''; $('fTo').value=''; ordersOffset = 0; loadOrders(); };
+  $('resetOrders').onclick = () => { $('fStatus').value=''; $('fQ').value=''; $('fFrom').value=''; $('fTo').value=''; if ($('fDeleted')) $('fDeleted').value=''; ordersOffset = 0; loadOrders(); };
   $('prevPage').onclick = () => { ordersOffset = Math.max(0, ordersOffset - PAGE); loadOrders(); };
   $('nextPage').onclick = () => { if (ordersOffset + PAGE < ordersTotal){ ordersOffset += PAGE; loadOrders(); } };
 
   /* ---------- logs ---------- */
-  const ACTIONS = ['order.created','order.payment_submitted','order.status_changed','order.viewed','invoice.downloaded','screenshot.viewed',
+  const ACTIONS = ['order.created','order.payment_submitted','order.status_changed','order.deleted','order.viewed','invoice.downloaded','screenshot.viewed',
                    'panel.login.success','panel.login.failed','panel.logout','settings.updated',
                    'notify.failed','notify.retried','notify.image_sent','turnstile.rejected','rate.limited',
                    'ip.blocked','ip.banned','ip.unbanned'];
@@ -470,8 +479,53 @@
     });
   }
 
+  /* ---------- delete an order (soft delete, audited) ---------- */
+  let pendingDelete = null;
+  function askDelete(ref){
+    pendingDelete = ref;
+    $('deleteDialogRef').textContent = ref;
+    $('deleteReason').value = '';
+    $('deleteDialog').style.display = 'flex';
+    $('deleteCancel').focus();
+  }
+
+  /* Undo a soft delete. Without this, one wrong click hides a paid order until
+     someone edits SQL by hand. */
+  async function restoreOrder(ref, btn){
+    if (btn) btn.disabled = true;
+    try {
+      await api('/api/panel/orders/' + encodeURIComponent(ref) + '/restore', { method: 'POST' });
+      window.toast(t('panel.restoreDone'));
+      await loadOrders();
+    } catch (err){
+      window.toast(err.message);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function wireDelete(){
+    $('deleteCancel').addEventListener('click', () => { $('deleteDialog').style.display = 'none'; pendingDelete = null; });
+    $('deleteConfirm').addEventListener('click', async () => {
+      if (!pendingDelete) return;
+      const btn = $('deleteConfirm');
+      const ref = pendingDelete;
+      btn.disabled = true;
+      try {
+        await api('/api/panel/orders/' + encodeURIComponent(ref), { method: 'DELETE', body: { reason: ($('deleteReason').value || '').trim() } });
+        $('deleteDialog').style.display = 'none';
+        pendingDelete = null;
+        window.toast(t('panel.deleteDone'));
+        const row = $('detail-' + ref);
+        if (row) row.hidden = true;
+        await loadOrders();
+      } catch (err){ window.toast(err.message); }
+      btn.disabled = false;
+    });
+  }
+
   ACTIONS.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('lAction').appendChild(o); });
   wireBans();
+  wireDelete();
   $('notifAll').onclick = () => loadNotifs('all');
   $('notifFailed').onclick = () => loadNotifs('failed');
   refreshBadge();

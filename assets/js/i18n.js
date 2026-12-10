@@ -89,7 +89,21 @@ en: {
   'ck.tsRetry':'The security check has not loaded yet. Check your internet connection, or turn off any ad-blocker for this page, then press Place order again.',
   'pay.tsRetry':'The security check has not loaded yet. Your transfer is safe and nothing was lost. Check your internet connection, or turn off any ad-blocker for this page, then press Confirm transfer again.',
   'ck.qtyMin':'This card has a minimum order of {n}, so the quantity is set to {n}.',
-  'ck.qtyMax':'The maximum quantity for this card is {n}, so the quantity is set to {n}.'
+  'ck.qtyMax':'The maximum quantity for this card is {n}, so the quantity is set to {n}.',
+
+  'panel.show':'Show',
+  'panel.activeOrders':'Active orders',
+  'panel.deletedOrders':'Deleted orders',
+  'panel.deleted':'Deleted',
+  'panel.deletedOn':'Deleted',
+  'panel.delete':'Delete order',
+  'panel.deleteTitle':'Delete this order?',
+  'panel.deleteConfirm':'Delete',
+  'panel.deleteDone':'Order deleted',
+  'panel.deleteWarn':'The order stops showing for the customer and in the orders list. It stays in the database with your name on the deletion, and the audit log gets an order.deleted row.',
+  'panel.restore':'Restore order',
+  'panel.restoreDone':'Order restored',
+  'panel.deleteReason':'Reason (optional)',
 },
 ar: {
   'brand.tagline':'كروت NFC تفتح عالمك',
@@ -181,7 +195,21 @@ ar: {
   'ck.tsRetry':'لم يكتمل التحقق الأمني بعد. تحقق من اتصالك بالإنترنت، أو أوقف مانع الإعلانات لهذه الصفحة، ثم اضغط «تأكيد الطلب» مرة أخرى.',
   'pay.tsRetry':'لم يكتمل التحقق الأمني بعد، وتحويلك آمن ولم يضع منه شيء. تحقق من اتصالك بالإنترنت، أو أوقف مانع الإعلانات لهذه الصفحة، ثم اضغط «تأكيد التحويل» مرة أخرى.',
   'ck.qtyMin':'أقل كمية لهذا الكارت {n}، لذلك ضُبطت الكمية على {n}.',
-  'ck.qtyMax':'أقصى كمية لهذا الكارت {n}، لذلك ضُبطت الكمية على {n}.'
+  'ck.qtyMax':'أقصى كمية لهذا الكارت {n}، لذلك ضُبطت الكمية على {n}.',
+
+  'panel.show':'عرض',
+  'panel.activeOrders':'الطلبات النشطة',
+  'panel.deletedOrders':'الطلبات المحذوفة',
+  'panel.deleted':'محذوف',
+  'panel.deletedOn':'تاريخ الحذف',
+  'panel.delete':'حذف الطلب',
+  'panel.deleteTitle':'حذف هذا الطلب؟',
+  'panel.deleteConfirm':'حذف',
+  'panel.deleteDone':'تم حذف الطلب',
+  'panel.deleteWarn':'سيتوقف ظهور الطلب للعميل وفي قائمة الطلبات. يبقى الطلب محفوظاً في قاعدة البيانات باسمك، ويُسجَّل إجراء order.deleted في سجل الأحداث.',
+  'panel.restore':'استعادة الطلب',
+  'panel.restoreDone':'تمت استعادة الطلب',
+  'panel.deleteReason':'السبب (اختياري)',
 }
 };
 window.I18N.current = localStorage.getItem('hexa_lang') || 'en';

@@ -50,6 +50,12 @@
           <select id="fStatus"><option value="" data-i18n="panel.all">All</option>
             <option value="pending_payment" data-i18n="panel.stPendingPayment">pending_payment</option><option value="pending" data-i18n="panel.stPending">pending</option><option value="confirmed" data-i18n="panel.stConfirmed">confirmed</option><option value="in_production" data-i18n="st.in_production">in_production</option><option value="shipped" data-i18n="st.shipped">shipped</option><option value="delivered" data-i18n="st.delivered">delivered</option><option value="rejected" data-i18n="panel.stRejected">rejected</option><option value="cancelled" data-i18n="st.cancelled">cancelled</option>
           </select></div>
+        <div class="field"><label data-i18n="panel.show">Show</label>
+          <select id="fDeleted">
+            <option value="" data-i18n="panel.activeOrders">Active orders</option>
+            <option value="1" data-i18n="panel.deletedOrders">Deleted orders</option>
+            <option value="all" data-i18n="panel.all">All</option>
+          </select></div>
         <div class="field" style="flex:1;min-width:220px"><label data-i18n="panel.search">Search</label>
           <input id="fQ" type="text" data-i18n-ph="panel.search"></div>
         <div class="field"><label data-i18n="panel.from">From</label><input id="fFrom" type="date"></div>
@@ -125,6 +131,19 @@
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button class="btn btn-ghost" type="button" id="banCancel" data-i18n="panel.cancel">Cancel</button>
       <button class="btn btn-primary" type="button" id="banConfirm" style="background:var(--danger);border-color:var(--danger)" data-i18n="panel.banConfirm">Ban IP</button>
+    </div>
+  </div>
+</div>
+<div id="deleteDialog" style="position:fixed;inset:0;background:rgba(4,10,22,.6);z-index:90;display:none;align-items:center;justify-content:center;padding:18px">
+  <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;box-shadow:var(--shadow)">
+    <h3 style="margin:0 0 10px" data-i18n="panel.deleteTitle">Delete this order?</h3>
+    <p class="mono" id="deleteDialogRef" style="margin:0 0 10px;font-weight:700"></p>
+    <p style="margin:0 0 12px;font-size:13.5px" data-i18n="panel.deleteWarn">The order stops showing for the customer and in the orders list. It stays in the database with your name on the deletion, and the audit log gets an order.deleted row.</p>
+    <div class="field"><label for="deleteReason" data-i18n="panel.deleteReason">Reason (optional)</label>
+      <input id="deleteReason" type="text" maxlength="300" autocomplete="off"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" type="button" id="deleteCancel" data-i18n="panel.cancel">Cancel</button>
+      <button class="btn btn-primary" type="button" id="deleteConfirm" style="background:var(--danger);border-color:var(--danger)" data-i18n="panel.deleteConfirm">Delete</button>
     </div>
   </div>
 </div>
