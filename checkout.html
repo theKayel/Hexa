@@ -157,21 +157,47 @@ function renderPay(){
 }
 
 function renderAll(){ renderSummary(); renderPay(); window.applyI18n(); }
+document.addEventListener('DOMContentLoaded', () => {
+  ['name','phone','email','address','city','notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => { document.getElementById('formAlert').innerHTML = ''; });
+  });
+});
 function invalid(id, on){ const el = document.getElementById(id); if (el) el.classList.toggle('invalid', !!on); }
 
+function showProblems(list){
+  const box = document.getElementById('formAlert');
+  if (!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="alert err"><strong>' + t('ck.errTitle') + '</strong>' +
+    '<ul style="margin:8px 0 0;padding-inline-start:18px">' + list.map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+    '<p style="margin:8px 0 0">' + t('ck.errGoTo') + '</p></div>';
+  box.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
 function validate(){
-  let ok = true;
+  const problems = [];
   const v = k => (document.getElementById(k).value || '').trim();
-  const nameOk = v('name').length >= 2; invalid('f-name', !nameOk); ok = ok && nameOk;
+  const nameOk = v('name').length >= 2; invalid('f-name', !nameOk); if (!nameOk) problems.push(t('ck.errName'));
   const phone = v('phone').replace(/[\s\-()]/g, '');
-  const phoneOk = /^(\+?20|0)?1[0125]\d{8}$/.test(phone); invalid('f-phone', !phoneOk); ok = ok && phoneOk;
-  const emailOk = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(v('email')); invalid('f-email', !emailOk); ok = ok && emailOk;
-  const addrOk = v('address').length >= 10; invalid('f-address', !addrOk); ok = ok && addrOk;
-  const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); ok = ok && cityOk;
-  invalid('f-file', !file); ok = ok && !!file;
-  const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); ok = ok && agreeOk;
-  if (!ok){ const first = document.querySelector('.field.invalid'); if (first) first.scrollIntoView({ behavior:'smooth', block:'center' }); }
-  return ok;
+  const phoneOk = /^(\+?20|0)?1[0125]\d{8}$/.test(phone); invalid('f-phone', !phoneOk); if (!phoneOk) problems.push(t('ck.errPhone'));
+  const emailOk = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(v('email')); invalid('f-email', !emailOk); if (!emailOk) problems.push(t('ck.errEmail'));
+  const addrOk = v('address').length >= 10; invalid('f-address', !addrOk); if (!addrOk) problems.push(t('ck.errAddress'));
+  const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); if (!cityOk) problems.push(t('ck.errCity'));
+  invalid('f-file', !file); if (!file) problems.push(t('ck.errFile'));
+  const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); if (!agreeOk) problems.push(t('ck.errAgree'));
+  showProblems(problems);
+  return problems.length === 0;
+}
+
+function serverMessage(err){
+  const code = err && err.data && err.data.code;
+  if (code){
+    const key = 'srv.' + code;
+    const msg = t(key);
+    if (msg && msg !== key) return msg;
+  }
+  if (err && err.status) return err.message || t('srv.SERVER');
+  return t('ck.netErr');
 }
 
 async function submit(e){
@@ -203,7 +229,7 @@ async function submit(e){
     location.href = 'order.html?ref=' + encodeURIComponent(res.ref) + '&token=' + encodeURIComponent(res.token) + '&new=1';
   } catch (err) {
     const box = document.getElementById('formAlert');
-    box.innerHTML = '<div class="alert err">' + (err.message || 'Something went wrong') + '</div>';
+    box.innerHTML = '<div class="alert err">' + serverMessage(err) + '</div>';
     box.scrollIntoView({ behavior:'smooth', block:'center' });
     submitting = false; btn.disabled = false; btn.textContent = t('ck.submit');
   }

@@ -1,6 +1,6 @@
-/* Admin dashboard logic */
+/* Panel dashboard logic */
 (function(){
-  const TOKEN_KEY = 'hexa_admin_token';
+  const TOKEN_KEY = 'hexa_panel_token';
   let token = sessionStorage.getItem(TOKEN_KEY) || '';
   let ordersOffset = 0, logsOffset = 0;
   const PAGE = 25;
@@ -34,16 +34,26 @@
   /* ---------- login ---------- */
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
+    const user = ($('user').value || '').trim();
     const pw = $('pw').value;
     const box = $('loginAlert'); box.innerHTML = '';
+    if (!user || !pw){
+      box.innerHTML = '<div class="alert err">' + t('panel.loginFailed') + '</div>';
+      (!user ? $('user') : $('pw')).focus();
+      return;
+    }
     try {
-      const res = await window.API.post('/api/admin/login', { password: pw });
+      const res = await window.API.post('/api/panel/login', { username: user, password: pw });
       token = res.token;
       sessionStorage.setItem(TOKEN_KEY, token);
       $('pw').value = '';
       start();
     } catch (err){
-      box.innerHTML = '<div class="alert err">' + (err.status === 401 ? t('admin.loginFailed') : esc(err.message)) + '</div>';
+      let msg;
+      if (err.status === 401 || err.status === 429) msg = t('srv.' + (err.data && err.data.code || 'BAD_CREDENTIALS'));
+      else if (err.status) msg = esc(err.message);
+      else msg = t('panel.netErr');
+      box.innerHTML = '<div class="alert err">' + msg + '</div>';
     }
   });
   $('logoutBtn').onclick = logout;
@@ -68,11 +78,11 @@
     const out = $('ordersOut');
     out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
-      const d = await api('/api/admin/orders?' + p.toString());
-      if (!d.orders.length){ out.innerHTML = '<div class="alert warn">' + t('admin.noOrders') + '</div>'; }
+      const d = await api('/api/panel/orders?' + p.toString());
+      if (!d.orders.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noOrders') + '</div>'; }
       else out.innerHTML = `<div style="overflow:auto"><table>
-        <thead><tr><th>Ref</th><th>Date</th><th>${t('admin.customer')}</th><th>Item</th><th>${t('admin.total')}</th>
-        <th>${t('admin.status')}</th><th></th></tr></thead><tbody>
+        <thead><tr><th>Ref</th><th>Date</th><th>${t('panel.customer')}</th><th>Item</th><th>${t('panel.total')}</th>
+        <th>${t('panel.status')}</th><th></th></tr></thead><tbody>
         ${d.orders.map(o => `<tr data-ref="${esc(o.ref)}">
           <td class="mono">${esc(o.ref)}</td>
           <td class="mono">${esc((o.created_at || '').replace('T',' ').slice(0,16))}</td>
@@ -80,7 +90,7 @@
           <td>${esc(o.product_name)} &times; ${o.qty}</td>
           <td class="mono">${window.money(o.total)}</td>
           <td><span class="badge ${esc(o.status)}">${esc(o.status)}</span></td>
-          <td><button class="icon-btn" data-open="${esc(o.ref)}">${t('admin.open')}</button></td>
+          <td><button class="icon-btn" data-open="${esc(o.ref)}">${t('panel.open')}</button></td>
         </tr>
         <tr id="detail-${esc(o.ref)}" hidden><td colspan="7" style="background:var(--surface-2)"></td></tr>`).join('')}
         </tbody></table></div>`;
@@ -99,7 +109,7 @@
     const cell = row.firstElementChild;
     cell.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
-      const o = await api('/api/admin/orders/' + encodeURIComponent(ref));
+      const o = await api('/api/panel/orders/' + encodeURIComponent(ref));
       cell.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:6px">
           <div>
@@ -110,16 +120,16 @@
               ${esc((o.created_at || '').replace('T',' ').slice(0,19))}<br>IP: ${esc(o.ip || '')}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
               <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/admin/screenshot/${encodeURIComponent(o.ref)}?token=${encodeURIComponent(token)}">${t('admin.viewShot')}</a>
+                 href="${window.API.base}/api/panel/screenshot/${encodeURIComponent(o.ref)}?token=${encodeURIComponent(token)}">${t('panel.viewShot')}</a>
               <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?admintoken=${encodeURIComponent(token)}">Invoice PDF</a>
+                 href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?ptoken=${encodeURIComponent(token)}">Invoice PDF</a>
             </div>
           </div>
           <div>
-            <div class="field"><label>${t('admin.note')}</label><input id="note-${esc(o.ref)}" type="text" value="${esc(o.status_note || '')}"></div>
+            <div class="field"><label>${t('panel.note')}</label><input id="note-${esc(o.ref)}" type="text" value="${esc(o.status_note || '')}"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-primary" style="height:38px" data-act="confirmed">${t('admin.confirm')}</button>
-              <button class="btn btn-ghost" style="height:38px;border-color:var(--danger);color:var(--danger)" data-act="rejected">${t('admin.reject')}</button>
+              <button class="btn btn-primary" style="height:38px" data-act="confirmed">${t('panel.confirm')}</button>
+              <button class="btn btn-ghost" style="height:38px;border-color:var(--danger);color:var(--danger)" data-act="rejected">${t('panel.reject')}</button>
             </div>
             <div class="hint" style="margin-top:10px">Total: <strong>${window.money(o.total)}</strong> · ${esc(o.product_name)} &times; ${o.qty}</div>
           </div>
@@ -127,11 +137,11 @@
       cell.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try {
-          await api('/api/admin/orders/' + encodeURIComponent(o.ref), {
+          await api('/api/panel/orders/' + encodeURIComponent(o.ref), {
             method: 'POST',
             body: { status: b.dataset.act, note: $('note-' + o.ref).value.trim() }
           });
-          window.toast(t('admin.saved'));
+          window.toast(t('panel.saved'));
           loadOrders();
         } catch (err){ window.toast(err.message); b.disabled = false; }
       });
@@ -145,7 +155,7 @@
 
   /* ---------- logs ---------- */
   const ACTIONS = ['order.created','order.status_changed','order.viewed','invoice.downloaded','screenshot.viewed',
-                   'admin.login.success','admin.login.failed','admin.logout','settings.updated'];
+                   'panel.login.success','panel.login.failed','panel.logout','settings.updated'];
   async function loadLogs(){
     const p = new URLSearchParams();
     if ($('lActor').value.trim()) p.set('actor', $('lActor').value.trim());
@@ -157,11 +167,11 @@
     const out = $('logsOut');
     out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
-      const d = await api('/api/admin/logs?' + p.toString());
-      if (!d.logs.length){ out.innerHTML = '<div class="alert warn">' + t('admin.noLogs') + '</div>'; }
+      const d = await api('/api/panel/logs?' + p.toString());
+      if (!d.logs.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noLogs') + '</div>'; }
       else out.innerHTML = `<div style="overflow:auto"><table>
-        <thead><tr><th>${t('admin.when')}</th><th>${t('admin.actor')}</th><th>${t('admin.action')}</th>
-        <th>${t('admin.target')}</th><th>${t('admin.details')}</th></tr></thead><tbody>
+        <thead><tr><th>${t('panel.when')}</th><th>${t('panel.actor')}</th><th>${t('panel.action')}</th>
+        <th>${t('panel.target')}</th><th>${t('panel.details')}</th></tr></thead><tbody>
         ${d.logs.map(l => `<tr>
           <td class="mono">${esc((l.ts || '').replace('T',' ').slice(0,19))}</td>
           <td>${esc(l.actor)}<br><span class="hint">${esc(l.actor_type)}${l.ip ? ' · ' + esc(l.ip) : ''}</span></td>
@@ -181,7 +191,7 @@
   /* ---------- settings ---------- */
   async function loadSettings(){
     try {
-      const s = await api('/api/admin/settings');
+      const s = await api('/api/panel/settings');
       $('sVf').value = s.vodafone || ''; $('sIp').value = s.instapay || '';
       $('sWa').value = s.whatsapp || ''; $('sMail').value = s.email || '';
     } catch (err){ $('settingsAlert').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
@@ -190,12 +200,12 @@
     e.preventDefault();
     $('settingsAlert').innerHTML = '';
     try {
-      await api('/api/admin/settings', { method: 'POST', body: {
+      await api('/api/panel/settings', { method: 'POST', body: {
         vodafone: $('sVf').value.trim(), instapay: $('sIp').value.trim(),
         whatsapp: $('sWa').value.trim(), email: $('sMail').value.trim()
       }});
       sessionStorage.removeItem('hexa_settings');
-      $('settingsAlert').innerHTML = '<div class="alert ok">' + t('admin.saved') + '</div>';
+      $('settingsAlert').innerHTML = '<div class="alert ok">' + t('panel.saved') + '</div>';
     } catch (err){ $('settingsAlert').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
   };
 
@@ -203,7 +213,7 @@
   async function start(){
     show('app');
     try {
-      const me = await api('/api/admin/me');
+      const me = await api('/api/panel/me');
       $('whoami').textContent = me.user;
       loadOrders();
     } catch (e){ show('login'); }

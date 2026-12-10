@@ -116,7 +116,6 @@
       <a href="returns.html" data-i18n="nav.returns">Returns &amp; Refunds</a>
       <a href="privacy.html" data-i18n="nav.privacy">Privacy Policy</a>
       <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
-      <a href="admin.html" style="opacity:.6" data-i18n="nav.admin">Admin</a>
     </div>
   </div>
 </footer>`;

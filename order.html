@@ -50,7 +50,8 @@ async function show(){
       </div>`;
     if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
   } catch (e){
-    view.innerHTML = lookupForm(t('order.notFound'));
+    const msg = (e && e.status === 404) ? t('order.notFound') : t('order.netErr');
+    view.innerHTML = lookupForm(msg);
     wireLookup();
   }
 }
@@ -60,7 +61,8 @@ function lookupForm(msg){
     <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.lookupTitle')}</h1>
     <p style="color:var(--muted);margin:0 0 22px">${t('order.lookupSub')}</p>
     ${msg ? '<div class="alert err">' + msg + '</div>' : ''}
-    <form id="lk" style="max-width:460px">
+    <div id="lkAlert"></div>
+    <form id="lk" style="max-width:460px" novalidate>
       <div class="field"><label>${t('order.ref')}</label><input id="lkRef" type="text" placeholder="HX-XXXXXX" required></div>
       <div class="field"><label>${t('order.code')}</label><input id="lkTok" type="text" required></div>
       <button class="btn btn-primary" type="submit">${t('order.check')}</button>
@@ -72,6 +74,14 @@ function wireLookup(){
   f.onsubmit = e => { e.preventDefault();
     const r = document.getElementById('lkRef').value.trim().toUpperCase();
     const tk = document.getElementById('lkTok').value.trim();
+    const box = document.getElementById('lkAlert');
+    if (!r || !tk){
+      if (box) box.innerHTML = '<div class="alert err">' + t('order.errMissing') + '</div>';
+      const empty = !r ? document.getElementById('lkRef') : document.getElementById('lkTok');
+      if (empty) empty.focus();
+      return;
+    }
+    if (box) box.innerHTML = '';
     location.href = 'order.html?ref=' + encodeURIComponent(r) + '&token=' + encodeURIComponent(tk);
   };
 }
