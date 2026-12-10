@@ -67,6 +67,86 @@
   };
 
   /* ---------- chrome ---------- */
+
+  const t = (k) => (window.t ? window.t(k) : k);
+
+  function menuIcon(){
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+  }
+
+  function storedOrders(){
+    try { const a = JSON.parse(localStorage.getItem('hexa_orders') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+  }
+
+  function saveOrder(ref, code, product){
+    const list = storedOrders().filter(o => o && o.ref !== ref);
+    list.unshift({ ref, code, product, ts: Date.now() });
+    try { localStorage.setItem('hexa_orders', JSON.stringify(list.slice(0, 30))); } catch(e){}
+  }
+
+  function sideTrack(){
+    const box = document.getElementById('sideOrders');
+    if (!box) return;
+    const list = storedOrders();
+    if (!list.length){
+      box.innerHTML = '<p class="hint" data-i18n="menu.noOrders">' + t('menu.noOrders') + '</p>' +
+        '<div class="field"><label data-i18n="order.ref">Order reference</label><input id="sideRef" type="text" placeholder="HX-XXXXXX" autocomplete="off"></div>' +
+        '<div class="field"><label data-i18n="order.code">Access code</label><input id="sideCode" type="text" autocomplete="off"></div>' +
+        '<button class="btn btn-primary" type="button" id="sideGo" style="width:100%;height:44px" data-i18n="order.lookupBtn">Track order</button>' +
+        '<div id="sideErr" class="alert err" style="display:none;margin-top:12px"></div>';
+      const go = document.getElementById('sideGo');
+      const err = document.getElementById('sideErr');
+      const fail = m => { err.textContent = m; err.style.display = 'block'; };
+      go.addEventListener('click', async () => {
+        const ref = (document.getElementById('sideRef').value || '').trim().toUpperCase();
+        const code = (document.getElementById('sideCode').value || '').trim();
+        err.style.display = 'none';
+        if (!ref || !code) return fail(t('order.errMissing'));
+        go.disabled = true;
+        try {
+          await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(code));
+          location.href = 'order.html?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(code);
+        } catch (e) {
+          go.disabled = false;
+          fail(e && e.status === 404 ? t('order.notFound') : t('order.netErr'));
+        }
+      });
+      if (window.applyI18n) window.applyI18n();
+      return;
+    }
+    box.innerHTML = list.map(o => `
+      <a class="side-order" href="order.html?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(o.code)}">
+        <span class="so-main"><strong class="mono">${o.ref}</strong>
+          <span class="so-sub">${o.product ? t('p.' + o.product + '.name') : ''}</span></span>
+        <span class="so-status" data-ref="${o.ref}">${t('menu.loading')}</span>
+      </a>`).join('');
+    list.forEach(async o => {
+      const el = box.querySelector('.so-status[data-ref="' + o.ref + '"]');
+      if (!el) return;
+      try {
+        const r = await window.API.get('/api/orders/' + encodeURIComponent(o.ref) + '?token=' + encodeURIComponent(o.code), { timeout: 12000 });
+        el.textContent = t('st.' + r.status);
+        el.classList.add('st-' + r.status);
+      } catch (e) {
+        el.textContent = o.ref ? t('menu.statusUnknown') : '';
+      }
+    });
+  }
+
+  function wireMenu(){
+    const btn = document.getElementById('menuBtn');
+    const menu = document.getElementById('sideMenu');
+    if (!btn || !menu) return;
+    const open = () => { menu.classList.add('open'); menu.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; sideTrack(); };
+    const close = () => { menu.classList.remove('open'); menu.setAttribute('aria-hidden', 'true'); document.documentElement.style.overflow = ''; };
+    btn.addEventListener('click', open);
+    menu.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', close));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    window.hexaSideTrack = sideTrack;
+  }
+
+  window.HEXA_saveOrder = saveOrder;
+
   function chrome(){
     const h = document.getElementById('site-header');
     if (h) h.outerHTML = `
@@ -81,6 +161,7 @@
       <a href="contact.html" data-i18n="nav.contact">Contact</a>
     </nav>
     <div class="spacer"></div>
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" title="Menu">${menuIcon()}</button>
     <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">${searchIcon()}</button>
     <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
     <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>
@@ -93,6 +174,26 @@
       <div id="searchResults" style="margin-top:12px"></div>
     </div>
   </div>
+</div>
+<div class="side-menu" id="sideMenu" aria-hidden="true">
+  <div class="side-backdrop" data-close="1"></div>
+  <aside class="side-panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="side-head">
+      <strong data-i18n="menu.title">Menu</strong>
+      <button class="icon-btn" type="button" data-close="1" aria-label="Close">✕</button>
+    </div>
+    <nav class="side-nav">
+      <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
+      <a href="index.html#how" data-i18n="nav.how">How it works</a>
+      <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
+      <a href="returns.html" data-i18n="nav.returns">Returns</a>
+      <a href="contact.html" data-i18n="nav.contact">Contact us</a>
+    </nav>
+    <div class="side-track">
+      <h4 data-i18n="menu.track">Track your orders</h4>
+      <div id="sideOrders"><p class="hint" data-i18n="menu.noOrders">No orders saved in this browser.</p></div>
+    </div>
+  </aside>
 </div>`;
     const f = document.getElementById('site-footer');
     if (f) f.outerHTML = `
@@ -156,6 +257,7 @@
   /* ---------- init ---------- */
   document.addEventListener('DOMContentLoaded', function(){
     chrome();
+  wireMenu();
     applyLang(window.I18N.current);
     document.dispatchEvent(new CustomEvent('hexa:ready'));
   });
