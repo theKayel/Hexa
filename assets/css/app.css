@@ -82,7 +82,7 @@ ul.ticks li::before{content:"";position:absolute;inset-inline-start:0;top:7px;wi
   background:linear-gradient(92deg,var(--accent),var(--accent-2))}
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .qty button{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--text);font-size:18px;cursor:pointer}
-.qty input[type=text]{flex:none;width:56px;height:44px;border:0;background:transparent;color:var(--text);text-align:center;font-weight:700;font-size:15px}
+.qty input[type=text]{flex:none;width:56px;height:44px;padding:0;border:0;background:transparent;color:var(--text);text-align:center;font-weight:700;font-size:15px}
 .buyrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0 8px}
 .notice{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:13.5px;color:var(--muted)}
 /* forms */
@@ -149,6 +149,9 @@ footer.site a:hover{color:var(--accent)}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
 .toolbar .field{margin:0;min-width:140px}
 .pill{display:inline-flex;gap:6px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+/* The step number is a flex item in a column .card .body, so it stretched
+   to the full card width. Let it size to its content. */
+.card .body>.pill{align-self:flex-start}
 
 /* ---------- side menu ---------- */
 .side-menu{position:fixed;inset:0;z-index:80;display:none}
