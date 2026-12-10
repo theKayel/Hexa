@@ -630,6 +630,7 @@
       $('secPw').value = '';
       $('secCode').value = '';
       $('secCurrent').value = '';
+      $('secRegenCode').value = '';
       const key = $('secKey');
       key.textContent = '';
       delete key.dataset.secret;
@@ -693,7 +694,10 @@
     $('secRegenBtn').onclick = async () => {
       const alertBox = $('secAlert'); alertBox.innerHTML = '';
       try {
-        const r = await api('/api/panel/security/recovery/regenerate', { method: 'POST', body: { password: $('secPw').value, code: $('secCode').value.trim() }, noLogout: true });
+        /* The setup step's code box belongs to enrollment and only exists after
+           "Get setup key", which rotates the secret. Regenerate needs its own
+           field, or it asks for something that is not on screen. */
+        const r = await api('/api/panel/security/recovery/regenerate', { method: 'POST', body: { password: $('secPw').value, code: $('secRegenCode').value.trim() }, noLogout: true });
         const codes = (r.recovery_codes || []).join('\n');
         await loadSecurity();
         $('secCodeList').textContent = codes;
