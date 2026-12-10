@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="cache-control" content="no-store, must-revalidate">
-<script>window.HEXA_PAGE_VERSION="2026-12-10-2200";</script>
+<script>window.HEXA_PAGE_VERSION="2026-12-10-2215";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Checkout | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2200">
+<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2215">
 </head>
 <body data-page="checkout">
 <header id="site-header"></header>
@@ -39,13 +39,13 @@
         <h2 style="font-size:17px;margin:22px 0 12px" data-i18n="ck.delivery">Delivery address</h2>
         <div class="field" id="f-address">
           <label for="address"><span data-i18n="ck.address">Delivery address</span> <span class="req">*</span></label>
-          <textarea id="address" name="address" rows="3" autocomplete="street-address" required></textarea>
+          <textarea id="address" name="address" rows="3" autocomplete="street-address" data-i18n-ph="ck.addressPh" placeholder="Full address: street, building number, floor, apartment, and the nearest landmark. It must be accurate for delivery." required></textarea>
           <div class="err" data-i18n="ck.errAddress">Please enter the full delivery address.</div>
         </div>
         <div class="row2">
           <div class="field" id="f-city">
             <label for="city"><span data-i18n="ck.city">City</span> <span class="req">*</span></label>
-            <input id="city" name="city" type="text" autocomplete="address-level2" required>
+            <input id="city" name="city" type="text" autocomplete="address-level2" data-i18n-ph="ck.cityPh" placeholder="City or governorate" required>
             <div class="err" data-i18n="common.required">Required</div>
           </div>
           <div class="field">
@@ -70,12 +70,12 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=2026-12-10-2200"></script>
-<script src="assets/js/catalog.js?v=2026-12-10-2200"></script>
-<script src="assets/js/i18n.js?v=2026-12-10-2200"></script>
-<script src="assets/js/i18n-products.js?v=2026-12-10-2200"></script>
-<script src="assets/js/api.js?v=2026-12-10-2200"></script>
-<script src="assets/js/ui.js?v=2026-12-10-2200"></script>
+<script src="assets/js/config.js?v=2026-12-10-2215"></script>
+<script src="assets/js/catalog.js?v=2026-12-10-2215"></script>
+<script src="assets/js/i18n.js?v=2026-12-10-2215"></script>
+<script src="assets/js/i18n-products.js?v=2026-12-10-2215"></script>
+<script src="assets/js/api.js?v=2026-12-10-2215"></script>
+<script src="assets/js/ui.js?v=2026-12-10-2215"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pid = qs.get('id');
