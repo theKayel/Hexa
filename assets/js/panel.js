@@ -86,7 +86,7 @@
       const d = await api('/api/panel/orders?' + p.toString());
       if (!d.orders.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noOrders') + '</div>'; }
       else out.innerHTML = `<div style="overflow:auto"><table>
-        <thead><tr><th>Ref</th><th>Date</th><th>${t('panel.customer')}</th><th>Item</th><th>${t('panel.total')}</th>
+        <thead><tr><th>${t('panel.ref')}</th><th>${t('panel.date')}</th><th>${t('panel.customer')}</th><th>${t('panel.item')}</th><th>${t('panel.total')}</th>
         <th>${t('panel.status')}</th><th></th></tr></thead><tbody>
         ${d.orders.map(o => `<tr data-ref="${esc(o.ref)}">
           <td class="mono">${esc(o.ref)}</td>
@@ -229,7 +229,7 @@
       const rows = d.notifications || [];
       if (!rows.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noNotifs') + '</div>'; return; }
       out.innerHTML = `<div style="overflow:auto"><table>
-        <thead><tr><th>${t('panel.when')}</th><th>${t('panel.event')}</th><th>Ref</th><th>Channel</th><th>Status</th><th>${t('panel.details')}</th><th></th></tr></thead><tbody>
+        <thead><tr><th>${t('panel.when')}</th><th>${t('panel.event')}</th><th>${t('panel.ref')}</th><th>${t('panel.channel')}</th><th>${t('panel.status')}</th><th>${t('panel.details')}</th><th></th></tr></thead><tbody>
         ${rows.map(n => `<tr>
           <td class="mono">${esc((n.ts || '').replace('T',' ').slice(0,19))}</td>
           <td class="mono">${esc(n.kind)}</td>
@@ -278,7 +278,7 @@
       return;
     }
     out.innerHTML = `<div style="overflow:auto"><table>
-      <thead><tr><th>IP</th><th>${t('panel.when')}</th><th>${t('panel.banReason')}</th><th></th></tr></thead><tbody>
+      <thead><tr><th>${t('panel.ip')}</th><th>${t('panel.when')}</th><th>${t('panel.banReason')}</th><th></th></tr></thead><tbody>
       ${rows.map(b => `<tr>
         <td class="mono">${esc(b.ip)}</td>
         <td class="mono">${esc((b.created_at || '').replace('T',' ').slice(0,19))}</td>
