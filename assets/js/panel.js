@@ -207,15 +207,17 @@
             <div class="hint" style="margin-top:8px">${t('panel.refundNote')}</div>
             <div class="hint" style="margin-top:6px">${t('panel.statusNow')}: <span class="badge ${esc(o.status)}">${esc(t('st.' + o.status))}</span></div>
             <div class="hint" style="margin-top:10px">Total: <strong>${window.money(o.total)}</strong> · ${esc(o.product_name)} &times; ${o.qty}</div>
-            <div style="margin-top:12px">
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               ${o.deleted_at
-                ? `<div class="hint">${t('panel.deletedOn')}: ${esc((o.deleted_at || '').replace('T', ' ').slice(0, 16))} · ${esc(o.deleted_by || '')}</div>`
+                ? `<div class="hint">${t('panel.deletedOn')}: ${esc((o.deleted_at || '').replace('T', ' ').slice(0, 16))} · ${esc(o.deleted_by || '')}</div>
+                   <button class="btn btn-ghost" type="button" style="height:34px" data-restore="${esc(o.ref)}">${t('panel.restore')}</button>`
                 : `<button class="btn btn-ghost" type="button" style="height:34px;border-color:var(--danger);color:var(--danger)" data-del="${esc(o.ref)}">${t('panel.delete')}</button>`}
             </div>
           </div>
         </div>`;
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
       cell.querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
+      cell.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restoreOrder(b.dataset.restore, b));
       cell.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try {
@@ -412,8 +414,23 @@
   function askDelete(ref){
     pendingDelete = ref;
     $('deleteDialogRef').textContent = ref;
+    $('deleteReason').value = '';
     $('deleteDialog').style.display = 'flex';
     $('deleteCancel').focus();
+  }
+
+  /* Undo a soft delete. Without this, one wrong click hides a paid order until
+     someone edits SQL by hand. */
+  async function restoreOrder(ref, btn){
+    if (btn) btn.disabled = true;
+    try {
+      await api('/api/panel/orders/' + encodeURIComponent(ref) + '/restore', { method: 'POST' });
+      window.toast(t('panel.restoreDone'));
+      await loadOrders();
+    } catch (err){
+      window.toast(err.message);
+      if (btn) btn.disabled = false;
+    }
   }
 
   function wireDelete(){
@@ -424,7 +441,7 @@
       const ref = pendingDelete;
       btn.disabled = true;
       try {
-        await api('/api/panel/orders/' + encodeURIComponent(ref), { method: 'DELETE' });
+        await api('/api/panel/orders/' + encodeURIComponent(ref), { method: 'DELETE', body: { reason: ($('deleteReason').value || '').trim() } });
         $('deleteDialog').style.display = 'none';
         pendingDelete = null;
         window.toast(t('panel.deleteDone'));

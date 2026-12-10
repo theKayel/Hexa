@@ -137,7 +137,9 @@
   <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;box-shadow:var(--shadow)">
     <h3 style="margin:0 0 10px" data-i18n="panel.deleteTitle">Delete this order?</h3>
     <p class="mono" id="deleteDialogRef" style="margin:0 0 10px;font-weight:700"></p>
-    <p style="margin:0 0 14px;font-size:13.5px" data-i18n="panel.deleteWarn">The order stops showing for the customer and in the orders list. It stays in the database with your name on the deletion, and the audit log gets an order.deleted row.</p>
+    <p style="margin:0 0 12px;font-size:13.5px" data-i18n="panel.deleteWarn">The order stops showing for the customer and in the orders list. It stays in the database with your name on the deletion, and the audit log gets an order.deleted row.</p>
+    <div class="field"><label for="deleteReason" data-i18n="panel.deleteReason">Reason (optional)</label>
+      <input id="deleteReason" type="text" maxlength="300" autocomplete="off"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button class="btn btn-ghost" type="button" id="deleteCancel" data-i18n="panel.cancel">Cancel</button>
       <button class="btn btn-primary" type="button" id="deleteConfirm" style="background:var(--danger);border-color:var(--danger)" data-i18n="panel.deleteConfirm">Delete</button>

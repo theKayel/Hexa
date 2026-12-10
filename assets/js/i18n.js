@@ -80,7 +80,6 @@ en: {
   'panel.noOrders':'No orders match these filters.','panel.noLogs':'No log entries match these filters.',
   'panel.vfNumber':'Vodafone Cash number','panel.ipHandle':'InstaPay handle','panel.wa':'WhatsApp number','panel.mail':'Contact email',
   'panel.total':'Total','panel.customer':'Customer','panel.screenshot':'Screenshot','panel.viewShot':'View transfer screenshot',
-<<<<<<< HEAD
   'panel.prev':'Previous','panel.next':'Next','panel.count':'rows',
   'st.in_productionNote':'Your cards are being printed now. We ship them as soon as they are ready.',
   'st.shippedNote':'Your order has been shipped. The courier will contact you on the phone number you gave us.',
@@ -89,13 +88,21 @@ en: {
   'ck.tsRetry':'The security check has not loaded yet. Check your internet connection, or turn off any ad-blocker for this page, then press Place order again.',
   'pay.tsRetry':'The security check has not loaded yet. Your transfer is safe and nothing was lost. Check your internet connection, or turn off any ad-blocker for this page, then press Confirm transfer again.',
   'ck.qtyMin':'This card has a minimum order of {n}, so the quantity is set to {n}.',
-  'ck.qtyMax':'The maximum quantity for this card is {n}, so the quantity is set to {n}.'
-=======
-  'panel.show':'Show','panel.activeOrders':'Active orders','panel.deletedOrders':'Deleted orders','panel.deleted':'Deleted','panel.deletedOn':'Deleted',
-  'panel.delete':'Delete order','panel.deleteTitle':'Delete this order?','panel.deleteConfirm':'Delete','panel.deleteDone':'Order deleted',
+  'ck.qtyMax':'The maximum quantity for this card is {n}, so the quantity is set to {n}.',
+
+  'panel.show':'Show',
+  'panel.activeOrders':'Active orders',
+  'panel.deletedOrders':'Deleted orders',
+  'panel.deleted':'Deleted',
+  'panel.deletedOn':'Deleted',
+  'panel.delete':'Delete order',
+  'panel.deleteTitle':'Delete this order?',
+  'panel.deleteConfirm':'Delete',
+  'panel.deleteDone':'Order deleted',
   'panel.deleteWarn':'The order stops showing for the customer and in the orders list. It stays in the database with your name on the deletion, and the audit log gets an order.deleted row.',
-  'panel.prev':'Previous','panel.next':'Next','panel.count':'rows'
->>>>>>> 4d9676b (panel: audited soft delete for orders)
+  'panel.restore':'Restore order',
+  'panel.restoreDone':'Order restored',
+  'panel.deleteReason':'Reason (optional)',
 },
 ar: {
   'brand.tagline':'كروت NFC تفتح عالمك',
@@ -178,7 +185,6 @@ ar: {
   'panel.noOrders':'لا توجد طلبات مطابقة.','panel.noLogs':'لا توجد أحداث مطابقة.',
   'panel.vfNumber':'رقم فودافون كاش','panel.ipHandle':'حساب إنستاباي','panel.wa':'رقم واتساب','panel.mail':'بريد التواصل',
   'panel.total':'الإجمالي','panel.customer':'العميل','panel.screenshot':'صورة التحويل','panel.viewShot':'عرض صورة التحويل',
-<<<<<<< HEAD
   'panel.prev':'السابق','panel.next':'التالي','panel.count':'صف',
   'st.in_productionNote':'كروتك قيد الطباعة الآن، ونشحنها فور جهوزها.',
   'st.shippedNote':'تم شحن طلبك، وسيتواصل معك مندوب التوصيل على رقم الهاتف الذي أدخلته.',
@@ -187,13 +193,21 @@ ar: {
   'ck.tsRetry':'لم يكتمل التحقق الأمني بعد. تحقق من اتصالك بالإنترنت، أو أوقف مانع الإعلانات لهذه الصفحة، ثم اضغط «تأكيد الطلب» مرة أخرى.',
   'pay.tsRetry':'لم يكتمل التحقق الأمني بعد، وتحويلك آمن ولم يضع منه شيء. تحقق من اتصالك بالإنترنت، أو أوقف مانع الإعلانات لهذه الصفحة، ثم اضغط «تأكيد التحويل» مرة أخرى.',
   'ck.qtyMin':'أقل كمية لهذا الكارت {n}، لذلك ضُبطت الكمية على {n}.',
-  'ck.qtyMax':'أقصى كمية لهذا الكارت {n}، لذلك ضُبطت الكمية على {n}.'
-=======
-  'panel.show':'عرض','panel.activeOrders':'الطلبات النشطة','panel.deletedOrders':'الطلبات المحذوفة','panel.deleted':'محذوف','panel.deletedOn':'تاريخ الحذف',
-  'panel.delete':'حذف الطلب','panel.deleteTitle':'حذف هذا الطلب؟','panel.deleteConfirm':'حذف','panel.deleteDone':'تم حذف الطلب',
+  'ck.qtyMax':'أقصى كمية لهذا الكارت {n}، لذلك ضُبطت الكمية على {n}.',
+
+  'panel.show':'عرض',
+  'panel.activeOrders':'الطلبات النشطة',
+  'panel.deletedOrders':'الطلبات المحذوفة',
+  'panel.deleted':'محذوف',
+  'panel.deletedOn':'تاريخ الحذف',
+  'panel.delete':'حذف الطلب',
+  'panel.deleteTitle':'حذف هذا الطلب؟',
+  'panel.deleteConfirm':'حذف',
+  'panel.deleteDone':'تم حذف الطلب',
   'panel.deleteWarn':'سيتوقف ظهور الطلب للعميل وفي قائمة الطلبات. يبقى الطلب محفوظاً في قاعدة البيانات باسمك، ويُسجَّل إجراء order.deleted في سجل الأحداث.',
-  'panel.prev':'السابق','panel.next':'التالي','panel.count':'صف'
->>>>>>> 4d9676b (panel: audited soft delete for orders)
+  'panel.restore':'استعادة الطلب',
+  'panel.restoreDone':'تمت استعادة الطلب',
+  'panel.deleteReason':'السبب (اختياري)',
 }
 };
 window.I18N.current = localStorage.getItem('hexa_lang') || 'en';
