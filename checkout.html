@@ -64,9 +64,11 @@
             <select id="city" name="city" autocomplete="address-level2" required><option value="" data-i18n="ck.cityPick">Choose your governorate</option></select>
             <div class="err" data-i18n="common.required">Required</div>
           </div>
-          <div class="field">
-            <label for="notes"><span data-i18n="common.notes">Order notes</span> <span style="color:var(--muted);font-weight:600">(<span data-i18n="common.optional">optional</span>)</span></label>
-            <input id="notes" name="notes" type="text">
+          <div class="field" id="f-notes">
+            <label for="notes"><span data-i18n="ck.notesLabel">Order notes</span> <span class="req">*</span></label>
+            <input id="notes" name="notes" type="text" required data-i18n-ph="ck.notesPh" placeholder="The link it opens, or the details it carries">
+            <div class="hint" data-i18n="ck.notesHint">Required. Tell us what the card or the NFC Medal should do: the link it should open, or the details it should carry.</div>
+            <div class="err" data-i18n="ck.errNotes">Please write what you want the card or the NFC Medal to do.</div>
           </div>
         </div>
         <div class="field" id="f-agree">
