@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="cache-control" content="no-store, must-revalidate">
-<script>window.HEXA_PAGE_VERSION="2026-12-10-2445";</script>
+<script>window.HEXA_PAGE_VERSION="2026-12-10-2450";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Checkout | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2445">
+<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2450">
 <style>
   .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
 </style>
@@ -65,7 +65,7 @@
           </label>
           <div class="err" data-i18n="ck.errAgree">Please accept the terms.</div>
         </div>
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGpxQz1f7F6LQI87" data-theme="auto" style="margin:6px 0 14px"></div>
+        <div id="tsBox" style="margin:6px 0 14px"></div>
         <button class="btn btn-primary" type="submit" id="submitBtn" style="width:100%;height:52px;font-size:16px" data-i18n="ck.submit">Place order</button>
         <p class="hint" style="margin-top:12px" data-i18n="ck.nextStepNote">The next step shows the exact amount and the transfer number. Nothing is charged until you send the transfer.</p>
       </form>
@@ -74,13 +74,13 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=2026-12-10-2445"></script>
-<script src="assets/js/catalog.js?v=2026-12-10-2445"></script>
-<script src="assets/js/i18n.js?v=2026-12-10-2445"></script>
-<script src="assets/js/i18n-products.js?v=2026-12-10-2445"></script>
-<script src="assets/js/api.js?v=2026-12-10-2445"></script>
+<script src="assets/js/config.js?v=2026-12-10-2450"></script>
+<script src="assets/js/catalog.js?v=2026-12-10-2450"></script>
+<script src="assets/js/i18n.js?v=2026-12-10-2450"></script>
+<script src="assets/js/i18n-products.js?v=2026-12-10-2450"></script>
+<script src="assets/js/api.js?v=2026-12-10-2450"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="assets/js/ui.js?v=2026-12-10-2445"></script>
+<script src="assets/js/ui.js?v=2026-12-10-2450"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pid = qs.get('id');
@@ -230,6 +230,17 @@ document.addEventListener('hexa:ready', function(){
   document.getElementById('ckForm').addEventListener('submit', submit);
 });
 document.addEventListener('hexa:lang', renderAll);
+</script>
+<script>
+  function hexaMountTurnstile(){
+    var el = document.getElementById('tsBox');
+    if (!el || !window.turnstile || el.getAttribute('data-mounted') === '1') return;
+    el.setAttribute('data-mounted','1');
+    try { window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto' }); } catch (e) {}
+  }
+  window.addEventListener('load', hexaMountTurnstile);
+  document.addEventListener('DOMContentLoaded', hexaMountTurnstile);
+  [400, 1200, 2500, 4000].forEach(function(ms){ setTimeout(hexaMountTurnstile, ms); });
 </script>
 </body>
 </html>
