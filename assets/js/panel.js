@@ -125,7 +125,7 @@
     });
     if (r.status === 401 && !opts.noLogout){ logout(); throw new Error('Session expired'); }
     const data = await r.json().catch(() => ({}));
-    if (!r.ok){ const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    if (!r.ok){ const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; e.code = data.code || ''; throw e; }
     return data;
   }
 
@@ -597,6 +597,15 @@
     } catch (err){ $('settingsAlert').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
   };
 
+  /* A wrong password on this screen is a typo, not a dead session: the worker
+     answers 403 BAD_PASSWORD for it and 401 only when the session is gone, so
+     the admin keeps their place and gets a line they can read. */
+  function secErrText(err){
+    const key = err && err.code ? 'srv.' + err.code : '';
+    if (key && t(key) !== key) return t(key);
+    return (err && err.message) || '';
+  }
+
   /* ---------- two-factor ---------- */
   async function loadSecurity(){
     const box = $('secState'), alertBox = $('secAlert');
@@ -644,7 +653,7 @@
         $('secCodes').hidden = true;
       } catch (err){
         if (err.status === 401){ logout(); return; }
-        alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+        alertBox.innerHTML = '<div class="alert err">' + esc(secErrText(err)) + '</div>';
       }
     };
 
@@ -670,7 +679,7 @@
         $('secAlert').innerHTML = '<div class="alert ok">' + esc(t('panel.saved')) + '</div>';
       } catch (err){
         if (err.status === 401){ logout(); return; }
-        alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+        alertBox.innerHTML = '<div class="alert err">' + esc(secErrText(err)) + '</div>';
       }
     };
 
@@ -692,7 +701,7 @@
         $('secAlert').innerHTML = '<div class="alert ok">' + esc(t('panel.saved')) + '</div>';
       } catch (err){
         if (err.status === 401){ logout(); return; }
-        alertBox.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+        alertBox.innerHTML = '<div class="alert err">' + esc(secErrText(err)) + '</div>';
       }
     };
   }
