@@ -153,7 +153,9 @@
         <button class="icon-btn" id="secCopyCodes" type="button" data-i18n="panel.totpCopy">Copy</button>
       </div>
       <div id="secRegen" hidden style="margin-top:18px">
-        <p class="hint" data-i18n="panel.totpRegenHint">Enter your password above and a current code to replace the old recovery codes.</p>
+        <p class="hint" data-i18n="panel.totpRegenHint">Enter your password above, plus a current code or one of your recovery codes, to replace the old recovery codes.</p>
+        <div class="field"><label for="secRegenCode" data-i18n="panel.totpRegenCode">Current code or recovery code</label>
+          <input id="secRegenCode" type="text" autocomplete="one-time-code" maxlength="24" autocapitalize="characters" spellcheck="false"></div>
         <button class="icon-btn" id="secRegenBtn" type="button" data-i18n="panel.totpRegen">New recovery codes</button>
       </div>
     </section>
