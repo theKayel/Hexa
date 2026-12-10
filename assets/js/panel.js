@@ -308,7 +308,8 @@
   $('nextPage').onclick = () => { if (ordersOffset + PAGE < ordersTotal){ ordersOffset += PAGE; loadOrders(); } };
 
   /* ---------- logs ---------- */
-  const ACTIONS = ['order.created','order.payment_submitted','order.status_changed','order.deleted','order.viewed','invoice.downloaded','screenshot.viewed',
+  const ACTIONS = ['order.created','order.payment_submitted','order.status_changed','order.deleted','order.restored','order.viewed','invoice.downloaded','screenshot.viewed',
+                   'invoice.legacy_credential','screenshot.legacy_credential',
                    'panel.login.success','panel.login.failed','panel.logout','settings.updated',
                    'notify.failed','notify.retried','notify.image_sent','turnstile.rejected','rate.limited',
                    'ip.blocked','ip.banned','ip.unbanned'];
