@@ -159,7 +159,22 @@ async function submit(e){
     location.href = 'pay.html?ref=' + encodeURIComponent(res.ref) + '&token=' + encodeURIComponent(res.token);
   } catch (err) {
     const box = document.getElementById('formAlert');
-    box.replaceChildren(alertNode(serverMessage(err)));
+    if (err && err.status === 409 && err.data && err.data.code === 'IDEM_CONFLICT'){
+      // Same key, different cart: drop the spent key so the next submit is a
+      // clean new order, and link the customer to the order that already exists.
+      sessionStorage.removeItem('hexa_idem');
+      if (err.data.ref && err.data.token && window.HEXA_saveOrder) window.HEXA_saveOrder(err.data.ref, err.data.token, p.id);
+      const d = document.createElement('div');
+      d.className = 'alert err';
+      d.appendChild(document.createTextNode(t('srv.IDEM_CONFLICT') + ' '));
+      const a = document.createElement('a');
+      a.href = 'order.html?ref=' + encodeURIComponent(err.data.ref || '') + '&token=' + encodeURIComponent(err.data.token || '');
+      a.textContent = t('srv.IDEM_CONFLICT_LINK') + ' ' + (err.data.ref || '');
+      d.appendChild(a);
+      box.replaceChildren(d);
+    } else {
+      box.replaceChildren(alertNode(serverMessage(err)));
+    }
     box.scrollIntoView({ behavior:'smooth', block:'center' });
     submitting = false; btn.textContent = t('ck.submit'); syncSubmit();
     resetTurnstile();
