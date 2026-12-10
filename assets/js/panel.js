@@ -72,8 +72,12 @@
     if (r.status === 401){ logout(); throw new Error('Session expired'); }
     if (!r.ok){
       let msg = 'HTTP ' + r.status;
-      try { const d = await r.json(); if (d && d.error) msg = d.error; } catch (e) {}
-      throw new Error(msg);
+      if (r.status === 404) msg = t('panel.fileMissing');
+      else if (r.status === 415) msg = t('panel.fileUnsupported');
+      else { try { const d = await r.json(); if (d && d.error) msg = d.error; } catch (e) {} }
+      const err = new Error(msg);
+      err.status = r.status;
+      throw err;
     }
     return r.blob();
   }

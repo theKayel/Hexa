@@ -49,11 +49,12 @@ function statusBlock(o){
    string leaks through history, Referer and any link the customer shares. */
 async function downloadInvoice(btn){
   if (btn) btn.disabled = true;
+  showInvoiceNote('');
   try {
     const r = await fetch(window.API.base + '/api/invoice/' + encodeURIComponent(ref) + '.pdf', {
       headers: { 'X-Order-Token': code || token }, mode: 'cors', cache: 'no-store'
     });
-    if (!r.ok) throw new Error(r.status === 404 ? t('order.notFound') : ('HTTP ' + r.status));
+    if (!r.ok) throw new Error(r.status === 404 ? t('order.invoiceMissing') : r.status === 415 ? t('order.invoiceUnsupported') : ('HTTP ' + r.status));
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -61,8 +62,21 @@ async function downloadInvoice(btn){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e){
-    alert(e.message || t('order.netErr'));
+    showInvoiceNote(e.message || t('order.netErr'));
   } finally { if (btn) btn.disabled = false; }
+}
+
+/* Errors go into the same styled alert box the rest of the site uses, not a
+   native alert dialog. */
+function showInvoiceNote(msg){
+  const box = document.getElementById('invoiceNote');
+  if (!box) return;
+  box.textContent = '';
+  if (!msg) return;
+  const d = document.createElement('div');
+  d.className = 'alert err';
+  d.textContent = msg;
+  box.appendChild(d);
 }
 
 function renderOrder(o){
@@ -88,7 +102,8 @@ function renderOrder(o){
         <button class="btn btn-primary" type="button" id="invoiceBtn">${t('order.invoice')}</button>
         <a class="btn btn-ghost" href="index.html#shop">${t('nav.shop')}</a>
         <a class="btn btn-ghost" href="contact.html">${t('ft.contact')}</a>
-      </div>`;
+      </div>
+      <div id="invoiceNote" style="margin-top:12px"></div>`;
     if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
     const cb = document.getElementById('copyCode');
     const ib = document.getElementById('invoiceBtn');
