@@ -27,7 +27,7 @@
       <div class="mono" id="mailAddr" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
     </div></div>
   </div>
-  <p class="note" style="margin-top:24px">We reply within 7 business days. For an order question, include your order reference (it looks like HX-XXXXXX).</p>
+  <p class="note" style="margin-top:24px">For an order question, include your order reference (it looks like HX-XXXXXX).</p>
 </article>
 <article data-lang-block="ar" hidden>
   <h1>تواصل معنا</h1>
@@ -46,7 +46,7 @@
       <div class="mono" id="mailAddr2" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
     </div></div>
   </div>
-  <p class="note" style="margin-top:24px">نرد خلال ٧ أيام عمل. وإذا كان سؤالك عن طلب، أرفق الرقم المرجعي (بصيغة HX-XXXXXX).</p>
+  <p class="note" style="margin-top:24px">وإذا كان سؤالك عن طلب، أرفق الرقم المرجعي (بصيغة HX-XXXXXX).</p>
 </article>
 </main>
 <footer id="site-footer"></footer>
@@ -69,7 +69,7 @@ document.addEventListener('hexa:ready', async () => {
   });
   if (!wa) ['waLink','waLink2'].forEach(id => { const e = document.getElementById(id); if (e) { e.textContent = mail || 'Contact us'; e.href = mail ? 'mailto:' + mail : 'contact.html'; } });
   // hide the email buttons entirely until a real address is set in the dashboard
-  if (!mail) ['mailLink','mailLink2'].forEach(id => { const e = document.getElementById(id); if (e) { const row = e.closest('.cta-row') || e.parentElement; if (row) row.style.display = 'none'; } });
+  if (!mail) ['mailLink','mailLink2'].forEach(id => { const e = document.getElementById(id); if (e) { const row = e.closest('.card') || e.closest('.cta-row') || e.parentElement; if (row) row.style.display = 'none'; } });
 });
 </script>
 </body>
