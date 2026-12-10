@@ -10,15 +10,26 @@
 <link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2540">
 <style>
   .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+  /* Mobile: the order summary must come before the Place order button.
+     The summary is first in the DOM; on the two-column layout it keeps the right column. */
+  @media(min-width:901px){
+    .layout2 > aside.summary{grid-column:2;grid-row:1}
+    .layout2 > div{grid-column:1;grid-row:1}
+  }
+  .ck-head{padding:38px 0 0}
+  .layout2{padding-top:22px}
 </style>
 </head>
 <body data-page="checkout">
 <header id="site-header"></header>
 <main class="wrap">
+  <div class="ck-head">
+    <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px" data-i18n="ck.title">Checkout</h1>
+    <p style="color:var(--muted);margin:0 0 24px" data-i18n="ck.sub">Prepaid orders only. You pay on the next step.</p>
+  </div>
   <div class="layout2">
+    <aside class="summary" id="summary"></aside>
     <div>
-      <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px" data-i18n="ck.title">Checkout</h1>
-      <p style="color:var(--muted);margin:0 0 24px" data-i18n="ck.sub">Prepaid orders only. You pay on the next step.</p>
       <div id="formAlert"></div>
       <form id="ckForm" novalidate>
         <h2 style="font-size:17px;margin:0 0 12px" data-i18n="ck.contact">Contact details</h2>
@@ -66,11 +77,11 @@
           <div class="err" data-i18n="ck.errAgree">Please accept the terms.</div>
         </div>
         <div id="tsBox" style="margin:6px 0 14px"></div>
-        <button class="btn btn-primary" type="submit" id="submitBtn" style="width:100%;height:52px;font-size:16px" data-i18n="ck.submit">Place order</button>
+        <p class="hint" id="submitHint" style="margin:0 0 10px" data-i18n="ck.disabledHint">Place order becomes available once you tick the box accepting the Terms above.</p>
+        <button class="btn btn-primary" type="submit" id="submitBtn" aria-describedby="submitHint" style="width:100%;height:52px;font-size:16px" data-i18n="ck.submit">Place order</button>
         <p class="hint" style="margin-top:12px" data-i18n="ck.nextStepNote">The next step shows the exact amount and the transfer number. Nothing is charged until you send the transfer.</p>
       </form>
     </div>
-    <aside class="summary" id="summary"></aside>
   </div>
 </main>
 <footer id="site-footer"></footer>
@@ -140,6 +151,8 @@ function syncSubmit(){
   const agree = document.getElementById('agree');
   if (!btn || !agree) return;
   btn.disabled = !agree.checked || submitting;
+  const hint = document.getElementById('submitHint');
+  if (hint) hint.hidden = submitting || agree.checked;
 }
 
 function invalid(id, on){ const el = document.getElementById(id); if (el) el.classList.toggle('invalid', !!on); }
@@ -262,14 +275,29 @@ document.addEventListener('hexa:ready', function(){
 document.addEventListener('hexa:lang', renderAll);
 </script>
 <script>
+  function hexaTurnstileLang(){
+    return (window.I18N && window.I18N.current === 'ar') ? 'ar' : 'auto';
+  }
   function hexaMountTurnstile(){
     var el = document.getElementById('tsBox');
     if (!el || !window.turnstile || el.getAttribute('data-mounted') === '1') return;
     try {
-      window.HEXA_TS_ID = window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto' });
+      window.HEXA_TS_ID = window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto', language: hexaTurnstileLang() });
       el.setAttribute('data-mounted','1');
     } catch (e) {}
   }
+  /* The widget text follows the page language: re-render it when the language changes. */
+  document.addEventListener('hexa:lang', function(){
+    var el = document.getElementById('tsBox');
+    if (!el || !window.turnstile) return;
+    try {
+      if (window.HEXA_TS_ID) { window.turnstile.remove(window.HEXA_TS_ID); window.HEXA_TS_ID = null; }
+      else window.turnstile.remove(el);
+    } catch (e) {}
+    el.removeAttribute('data-mounted');
+    el.innerHTML = '';
+    hexaMountTurnstile();
+  });
   window.addEventListener('load', hexaMountTurnstile);
   document.addEventListener('DOMContentLoaded', hexaMountTurnstile);
   [400, 1200, 2500, 4000].forEach(function(ms){ setTimeout(hexaMountTurnstile, ms); });
