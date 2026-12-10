@@ -46,8 +46,8 @@
           </div>
         </div>
         <div class="field" id="f-email">
-          <label for="email"><span data-i18n="common.email">Email</span> <span class="req">*</span></label>
-          <input id="email" name="email" type="email" autocomplete="email" required>
+          <label for="email"><span data-i18n="common.email">Email</span> <span style="color:var(--muted);font-weight:600">(<span data-i18n="common.optional">optional</span>)</span></label>
+          <input id="email" name="email" type="email" autocomplete="email">
           <div class="err" data-i18n="ck.errEmail">Please enter a valid email address.</div>
         </div>
         <h2 style="font-size:17px;margin:22px 0 12px" data-i18n="ck.delivery">Delivery address</h2>
@@ -171,7 +171,8 @@ function validate(){
   const nameOk = v('name').length >= 2; invalid('f-name', !nameOk); if (!nameOk) problems.push(t('ck.errName'));
   const phone = v('phone').replace(/[\s\-()]/g, '');
   const phoneOk = /^(\+?20|0)?1[0125]\d{8}$/.test(phone); invalid('f-phone', !phoneOk); if (!phoneOk) problems.push(t('ck.errPhone'));
-  const emailOk = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(v('email')); invalid('f-email', !emailOk); if (!emailOk) problems.push(t('ck.errEmail'));
+  const emailVal = v('email');
+  const emailOk = !emailVal || /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(emailVal); invalid('f-email', !emailOk); if (!emailOk) problems.push(t('ck.errEmail'));
   const addrOk = v('address').length >= 10; invalid('f-address', !addrOk); if (!addrOk) problems.push(t('ck.errAddress'));
   const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); if (!cityOk) problems.push(t('ck.errCity'));
   const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); if (!agreeOk) problems.push(t('ck.errAgree'));

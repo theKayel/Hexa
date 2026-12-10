@@ -150,7 +150,7 @@
         ${d.orders.map(o => `<tr data-ref="${esc(o.ref)}">
           <td class="mono">${esc(o.ref)}</td>
           <td class="mono" title="${esc(utcTitle(o.created_at))}">${esc(stamp(o.created_at))}</td>
-          <td><strong>${esc(o.customer_name)}</strong><br><span class="hint">${esc(o.email)}<br>${esc(o.phone)}</span></td>
+          <td><strong>${esc(o.customer_name)}</strong><br><span class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}</span></td>
           <td>${esc(o.product_name)} &times; ${o.qty}</td>
           <td class="mono">${window.money(o.total)}</td>
           <td><span class="badge ${esc(o.status)}">${esc(t('st.' + o.status) === 'st.' + o.status ? o.status : t('st.' + o.status))}</span></td>
@@ -183,7 +183,7 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:6px">
           <div>
             <div class="line" style="font-size:13px"><strong>${esc(o.customer_name)}</strong></div>
-            <div class="hint">${esc(o.email)}<br>${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>
+            <div class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>
             <div class="hint" style="margin-top:8px">${esc(o.notes || '')}</div>
             <div class="hint" style="margin-top:8px">Method: <img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png?v=2026-12-10-2140" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:5px"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? ' · from <span class="mono">' + esc(o.sender_number) + '</span>' : ''}<br>
               ${esc(stamp(o.created_at, true))}<br>IP: ${esc(o.ip || '')}
