@@ -8,6 +8,11 @@
 <title>Your order | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2540">
+<style>
+  /* pending_payment is the status of every order before payment: give it the same
+     look as the other awaiting states instead of an unstyled badge. */
+  .badge.pending_payment{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+</style>
 </head>
 <body data-page="order">
 <header id="site-header"></header>
@@ -25,19 +30,26 @@
 const qs = new URLSearchParams(location.search);
 const ref = qs.get('ref'), token = qs.get('token');
 let code = token || '';
+let currentOrder = null;   // last order loaded, so a language switch can redraw it
+let lookupMsgKey = '';     // translation key for the message above the lookup form
+let viewState = 'init';    // 'init' | 'loading' | 'order' | 'lookup'
 
 function statusBlock(o){
-  return `<span class="badge ${o.status}">${t('st.' + o.status)}</span>
-    <p style="color:var(--muted);margin:10px 0 0">${t('st.' + o.status + 'Note')}</p>`;
+  const status = String(o.status || '');
+  const cls = /^[a-z_]+$/.test(status) ? status : 'pending';
+  const labelKey = 'st.' + status;
+  const label = t(labelKey);
+  const noteKey = labelKey + 'Note';
+  const note = t(noteKey);
+  return `<span class="badge ${cls}">${label === labelKey ? status : label}</span>` +
+    (note && note !== noteKey ? `<p style="color:var(--muted);margin:10px 0 0">${note}</p>` : '');
 }
 
-async function show(){
+function renderOrder(o){
   const view = document.getElementById('orderView');
-  view.innerHTML = '<p>' + t('common.loading') + '...</p>';
-  try {
-    const o = await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(token));
-    if (!code) { const el = document.getElementById('codeInput'); if (el) code = el.value.trim(); }
-    view.innerHTML = `
+  viewState = 'order';
+  currentOrder = o;
+  view.innerHTML = `
       <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.title')}</h1>
       <p style="color:var(--muted);margin:0 0 22px">${t('order.sub')}</p>
       <div class="summary" style="position:static;max-width:none">
@@ -69,11 +81,34 @@ async function show(){
       cb.textContent = t('pay.copied');
       setTimeout(() => { cb.textContent = t('pay.copy'); }, 1600);
     });
+}
+
+async function show(){
+  const view = document.getElementById('orderView');
+  viewState = 'loading';
+  view.innerHTML = '<p>' + t('common.loading') + '...</p>';
+  try {
+    const o = await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(token));
+    if (!code) { const el = document.getElementById('codeInput'); if (el) code = el.value.trim(); }
+    lookupMsgKey = '';
+    renderOrder(o);
   } catch (e){
-    const msg = (e && e.status === 404) ? t('order.notFound') : t('order.netErr');
-    view.innerHTML = lookupForm(msg);
-    wireLookup();
+    currentOrder = null;
+    lookupMsgKey = (e && e.status === 404) ? 'order.notFound' : 'order.netErr';
+    renderLookup();
   }
+}
+
+function renderLookup(){
+  const view = document.getElementById('orderView');
+  const prevRef = (document.getElementById('lkRef') || {}).value || '';
+  const prevTok = (document.getElementById('lkTok') || {}).value || '';
+  viewState = 'lookup';
+  view.innerHTML = lookupForm(lookupMsgKey ? t(lookupMsgKey) : '');
+  wireLookup();
+  const r = document.getElementById('lkRef'), tk = document.getElementById('lkTok');
+  if (r && prevRef) r.value = prevRef;
+  if (tk && prevTok) tk.value = prevTok;
 }
 
 function lookupForm(msg){
@@ -107,7 +142,14 @@ function wireLookup(){
 }
 document.addEventListener('hexa:ready', () => {
   if (ref && token) show();
-  else { document.getElementById('orderView').innerHTML = lookupForm(''); wireLookup(); }
+  else { currentOrder = null; lookupMsgKey = ''; renderLookup(); }
+});
+
+/* The order card and the lookup form are drawn by script, so a language switch has to
+   redraw them: applyI18n only reaches the markup that is in the page. */
+document.addEventListener('hexa:lang', () => {
+  if (viewState === 'order' && currentOrder) renderOrder(currentOrder);
+  else if (viewState === 'lookup') renderLookup();
 });
 </script>
 </body>

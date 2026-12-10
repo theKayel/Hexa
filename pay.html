@@ -210,6 +210,36 @@ function serverMessage(err){
   return t('ck.netErr');
 }
 
+function resetConfirmBtn(){
+  const btn = document.getElementById('confirmBtn');
+  if (!btn) return;
+  btn.textContent = t('pay.confirm');
+  renderCountdown();
+}
+
+/* Turnstile tokens are single-use server-side, so a failed submit has to clear the
+   widget or every retry is refused until the widget refreshes itself. */
+function resetTurnstile(){
+  try {
+    if (window.turnstile && typeof window.turnstile.reset === 'function'){
+      if (window.HEXA_TS_ID) window.turnstile.reset(window.HEXA_TS_ID);
+      else window.turnstile.reset();
+    }
+  } catch (e) {}
+  if (typeof window.hexaMountTurnstile === 'function'){ try { window.hexaMountTurnstile(); } catch (e) {} }
+}
+
+/* No token yet. The customer may have sent the money already, so say it in the visible
+   alert and give the button back instead of leaving it spinning. */
+function showTurnstileProblem(){
+  alertBox('<div class="alert err">' + t('pay.tsRetry') + '</div>');
+  const box = document.getElementById('payAlert');
+  if (box) box.scrollIntoView({ behavior:'smooth', block:'center' });
+  sending = false;
+  resetConfirmBtn();
+  resetTurnstile();
+}
+
 async function confirm(){
   if (sending) return;
   const problems = [];
@@ -223,15 +253,13 @@ async function confirm(){
     alertBox('<div class="alert err"><strong>' + t('ck.errTitle') + '</strong><ul style="margin:8px 0 0;padding-inline-start:18px">' + problems.map(x => '<li>' + x + '</li>').join('') + '</ul></div>');
     return;
   }
+  const tsTok = (window.turnstile && window.turnstile.getResponse()) ? window.turnstile.getResponse() : '';
+  if (!tsTok){ showTurnstileProblem(); return; }
   const btn = document.getElementById('confirmBtn');
   sending = true; btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> ' + t('pay.sending');
   try {
     const blob = await compress(file);
-    const tsTok = (window.turnstile && window.turnstile.getResponse()) ? window.turnstile.getResponse() : '';
-
-    if (!tsTok) { window.toast && window.toast(t('srv.TURNSTILE')); return; }
-
     const fd = new FormData();
 
     fd.append('turnstile', tsTok);
@@ -247,13 +275,13 @@ async function confirm(){
   } catch (err) {
     alertBox('<div class="alert err">' + serverMessage(err) + '</div>');
     document.getElementById('payAlert').scrollIntoView({ behavior:'smooth', block:'center' });
-    sending = false; btn.disabled = false; btn.textContent = t('pay.confirm');
+    sending = false; resetConfirmBtn(); resetTurnstile();
   }
 }
 
 document.addEventListener('hexa:ready', async function(){
   if (!ref || !token){
-    document.querySelector('main').innerHTML = '<div class="wrap" style="padding:60px 0"><p>' + t('ord.notFound') +
+    document.querySelector('main').innerHTML = '<div class="wrap" style="padding:60px 0"><p>' + t('order.notFound') +
       ' <a href="index.html">' + t('common.home') + '</a></p></div>';
     return;
   }
@@ -286,8 +314,10 @@ document.addEventListener('hexa:lang', renderAll);
   function hexaMountTurnstile(){
     var el = document.getElementById('tsBox');
     if (!el || !window.turnstile || el.getAttribute('data-mounted') === '1') return;
-    el.setAttribute('data-mounted','1');
-    try { window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto' }); } catch (e) {}
+    try {
+      window.HEXA_TS_ID = window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto' });
+      el.setAttribute('data-mounted','1');
+    } catch (e) {}
   }
   window.addEventListener('load', hexaMountTurnstile);
   document.addEventListener('DOMContentLoaded', hexaMountTurnstile);
