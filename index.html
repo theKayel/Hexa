@@ -108,6 +108,15 @@ function renderShop(){
 }
 document.addEventListener('hexa:ready', renderShop);
 document.addEventListener('hexa:lang', renderShop);
+
+/* The step numbers follow the page language too: Arabic-Indic in Arabic, Latin in English. */
+function paintSteps(){
+  document.querySelectorAll('#how .pill').forEach((el, i) => {
+    el.textContent = window.num(String(i + 1));
+  });
+}
+document.addEventListener('hexa:ready', paintSteps);
+document.addEventListener('hexa:lang', paintSteps);
 </script>
 </body>
 </html>
