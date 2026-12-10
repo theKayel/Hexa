@@ -91,31 +91,68 @@ function renderShortfall(){
   document.getElementById('shortfall').innerHTML = '<strong>' + t('pay.shortTitle') + '</strong><p style="margin:8px 0 0">' + t('pay.shortBody') + '</p>';
 }
 
-function renderCountdown(){
+/* The countdown is the only thing that may hold the button on its own. Once it is
+   over, the note and the button say the same thing: a field that cannot pass is
+   marked and explains itself, and the ready line only appears when it is true. */
+function setNote(msg){
   const note = document.getElementById('countdownNote');
-  const btn = document.getElementById('confirmBtn');
-  if (left > 0){
-    const s = window.num(left);
-    note.textContent = t('pay.wait').replace('{s}', s);
-    btn.disabled = true;
-    btn.textContent = t('pay.waitBtn').replace('{s}', s);
-  } else {
-    note.textContent = t('pay.ready');
-    refreshBtn();
-  }
+  if (!note) return;
+  note.textContent = msg;
+  note.style.display = msg ? '' : 'none';
 }
 
-function fieldsOk(){
-  const sender = (document.getElementById('sender').value || '').replace(/[\s\-()]/g, '');
-  return /^(\+?20|0)?1[0125]\d{8}$/.test(sender) && !!file;
+function renderCountdown(){
+  const btn = document.getElementById('confirmBtn');
+  if (!btn) return;
+  if (left > 0){
+    const s = window.num(left);
+    setNote(t('pay.wait').replace('{s}', s));
+    btn.disabled = true;
+    btn.textContent = t('pay.waitBtn').replace('{s}', s);
+    markFields();
+    return;
+  }
+  refreshBtn();
+}
+
+function senderValue(){
+  return (document.getElementById('sender').value || '').replace(/[\s\-()]/g, '');
+}
+
+/* Egyptian wallets are mobile numbers: 010, 011, 012 or 015 and eight more digits,
+   optionally written with the +20 country code. */
+function senderOk(){ return /^(\+?20|0)?1[0125]\d{8}$/.test(senderValue()); }
+
+function fieldsOk(){ return senderOk() && !!file; }
+
+/* A greyed-out button is not an explanation. The number says what is wrong with it
+   as soon as it holds something that cannot pass, and the screenshot says it needs
+   one as soon as the countdown has made the button live. */
+function markFields(){
+  const senderField = document.getElementById('f-sender');
+  const senderErr = document.getElementById('senderErr');
+  if (senderField && senderErr){
+    const v = senderValue();
+    const bad = v === '' ? left <= 0 : !senderOk();
+    senderField.classList.toggle('invalid', bad);
+    senderErr.textContent = bad ? t(v === '' ? 'pay.errSender' : 'pay.errSenderFmt') : '';
+  }
+  const fileField = document.getElementById('f-file');
+  const fileErr = document.getElementById('fileErr');
+  const fileBad = left <= 0 && !file;
+  if (fileField) fileField.classList.toggle('invalid', fileBad);
+  if (fileErr) fileErr.textContent = fileBad ? t('ck.errFile') : '';
 }
 
 function refreshBtn(){
   const btn = document.getElementById('confirmBtn');
+  if (!btn) return;
   if (left > 0 || sending) return;
   const ok = fieldsOk();
   btn.disabled = !ok;
-  btn.textContent = ok ? t('pay.confirm') : t('pay.confirm');
+  btn.textContent = t('pay.confirm');
+  setNote(ok ? t('pay.ready') : '');
+  markFields();
 }
 
 function renderAll(){ renderAmount(); renderPay(); renderShortfall(); renderCountdown(); window.applyI18n(); }
@@ -150,7 +187,7 @@ function wireFile(){
     file = f;
     txt.innerHTML = '<strong>' + t('pay.fileOk') + '</strong><div style="font-size:12.5px;color:var(--muted);margin-top:4px">' + f.name + '</div>';
     document.getElementById('f-file').classList.remove('invalid');
-    alertBox(''); refreshBtn();
+    alertBox(''); markFields(); refreshBtn();
   }
 }
 
@@ -194,10 +231,10 @@ function showTurnstileProblem(){
 async function confirm(){
   if (sending) return;
   const problems = [];
-  const sender = (document.getElementById('sender').value || '').replace(/[\s\-()]/g, '');
-  const senderOk = /^(\+?20|0)?1[0125]\d{8}$/.test(sender);
-  document.getElementById('f-sender').classList.toggle('invalid', !senderOk);
-  if (!senderOk) problems.push(t('pay.errSender'));
+  const sender = senderValue();
+  const senderValid = senderOk();
+  document.getElementById('f-sender').classList.toggle('invalid', !senderValid);
+  if (!senderValid) problems.push(t(sender === '' ? 'pay.errSender' : 'pay.errSenderFmt'));
   document.getElementById('f-file').classList.toggle('invalid', !file);
   if (!file) problems.push(t('ck.errFile'));
   if (problems.length){
@@ -251,7 +288,7 @@ document.addEventListener('hexa:ready', async function(){
   try { settings = await window.API.settings(true); } catch (e) { settings = null; }
   renderAll();
   wireFile();
-  document.getElementById('sender').addEventListener('input', () => { alertBox(''); refreshBtn(); });
+  document.getElementById('sender').addEventListener('input', () => { alertBox(''); markFields(); refreshBtn(); });
   document.getElementById('confirmBtn').addEventListener('click', confirm);
   timer = setInterval(() => {
     left--;
