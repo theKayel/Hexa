@@ -198,13 +198,20 @@
   let notifFilter = 'all';
   let refreshTimer = null;
 
+  function setBadge(el, n, title){
+    if (!el) return;
+    if (n > 0){ el.textContent = n; el.style.display = 'inline-block'; el.title = title; }
+    else { el.style.display = 'none'; }
+  }
+
   async function refreshBadge(){
     try {
-      const d = await api('/api/panel/notifications?filter=failed');
-      const n = (d.notifications || []).length;
-      const b = $('ordersBadge');
-      if (n > 0){ b.textContent = n; b.style.display = 'inline-block'; b.title = t('panel.notifFailed'); }
-      else b.style.display = 'none';
+      const [orders, notifs] = await Promise.all([
+        api('/api/panel/orders?status=pending&limit=1'),
+        api('/api/panel/notifications?filter=failed')
+      ]);
+      setBadge($('ordersBadge'), orders.total || 0, t('panel.newOrders'));
+      setBadge($('notifBadge'), (notifs.notifications || []).length, t('panel.notifFailed'));
     } catch (e) {}
   }
 
