@@ -29,6 +29,7 @@
 
   function logout(){
     token = ''; sessionStorage.removeItem(TOKEN_KEY); show('login');
+    if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
   }
 
   /* ---------- login ---------- */
@@ -65,7 +66,7 @@
     if (b.dataset.tab === 'orders') loadOrders();
     if (b.dataset.tab === 'logs') loadLogs();
     if (b.dataset.tab === 'bans') loadBans();
-    if (b.dataset.tab === 'notifs') loadNotifs(notifFilter);
+    if (b.dataset.tab === 'notifs') { loadNotifs(notifFilter); markSeen(); }
     if (b.dataset.tab === 'orders') { markSeen(); }
     autoRefresh();
     if (b.dataset.tab === 'settings') loadSettings();
@@ -353,6 +354,8 @@
       const me = await api('/api/panel/me');
       $('whoami').textContent = me.user;
       loadOrders();
+      refreshBadge();
+      autoRefresh();
     } catch (e){ show('login'); }
   }
   document.addEventListener('hexa:ready', () => {
