@@ -64,6 +64,7 @@
     $('tab-' + b.dataset.tab).hidden = false;
     if (b.dataset.tab === 'orders') loadOrders();
     if (b.dataset.tab === 'logs') loadLogs();
+    if (b.dataset.tab === 'bans') loadBans();
     if (b.dataset.tab === 'settings') loadSettings();
   });
 
@@ -90,12 +91,14 @@
           <td>${esc(o.product_name)} &times; ${o.qty}</td>
           <td class="mono">${window.money(o.total)}</td>
           <td><span class="badge ${esc(o.status)}">${esc(t('st.' + o.status) === 'st.' + o.status ? o.status : t('st.' + o.status))}</span></td>
-          <td><button class="icon-btn" data-open="${esc(o.ref)}">${t('panel.open')}</button></td>
+          <td style="white-space:nowrap"><button class="icon-btn" data-open="${esc(o.ref)}">${t('panel.open')}</button>
+            ${o.ip ? `<button class="icon-btn" data-ban="${esc(o.ip)}" title="${t('panel.ban')}">${t('panel.banShort')}</button>` : ''}</td>
         </tr>
         <tr id="detail-${esc(o.ref)}" hidden><td colspan="7" style="background:var(--surface-2)"></td></tr>`).join('')}
         </tbody></table></div>`;
       $('pageInfo').textContent = (ordersOffset + 1) + '–' + (ordersOffset + d.orders.length) + ' / ' + d.total;
       out.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openOrder(b.dataset.open));
+      out.querySelectorAll('[data-ban]').forEach(b => b.onclick = (ev) => { ev.stopPropagation(); askBan(b.dataset.ban, ''); });
     } catch (err){
       out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
     }
@@ -117,7 +120,8 @@
             <div class="hint">${esc(o.email)}<br>${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>
             <div class="hint" style="margin-top:8px">${esc(o.notes || '')}</div>
             <div class="hint" style="margin-top:8px">Method: <img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png?v=2026-12-10-2140" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:5px"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? ' · from <span class="mono">' + esc(o.sender_number) + '</span>' : ''}<br>
-              ${esc((o.created_at || '').replace('T',' ').slice(0,19))}<br>IP: ${esc(o.ip || '')}</div>
+              ${esc((o.created_at || '').replace('T',' ').slice(0,19))}<br>IP: ${esc(o.ip || '')}
+              ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
               <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
                  href="${window.API.base}/api/panel/screenshot/${encodeURIComponent(o.ref)}?token=${encodeURIComponent(token)}">${t('panel.viewShot')}</a>
@@ -134,6 +138,7 @@
             <div class="hint" style="margin-top:10px">Total: <strong>${window.money(o.total)}</strong> · ${esc(o.product_name)} &times; ${o.qty}</div>
           </div>
         </div>`;
+      cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
       cell.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try {
@@ -174,15 +179,85 @@
         <th>${t('panel.target')}</th><th>${t('panel.details')}</th></tr></thead><tbody>
         ${d.logs.map(l => `<tr>
           <td class="mono">${esc((l.ts || '').replace('T',' ').slice(0,19))}</td>
-          <td>${esc(l.actor)}<br><span class="hint">${esc(l.actor_type)}${l.ip ? ' · ' + esc(l.ip) : ''}</span></td>
+          <td>${esc(l.actor)}<br><span class="hint">${esc(l.actor_type)}${l.ip ? ' · ' + esc(l.ip) : ''}</span>${l.ip ? ` <button class="icon-btn" data-ban="${esc(l.ip)}" style="height:24px;padding:0 8px;font-size:11px">${t('panel.banShort')}</button>` : ''}</td>
           <td class="mono">${esc(l.action)}</td>
           <td class="mono">${esc(l.target || '')}</td>
           <td class="hint" style="max-width:420px">${esc(l.details || '')}</td>
         </tr>`).join('')}</tbody></table></div>`;
+      out.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
       $('logsInfo').textContent = (logsOffset + 1) + '–' + (logsOffset + d.logs.length) + ' / ' + d.total;
     } catch (err){ out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
   }
+
+  /* ---------- banned IPs ---------- */
+  let banList = [];
+
+  async function loadBans(){
+    const out = $('bansOut');
+    out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
+    try {
+      const d = await api('/api/panel/bans');
+      banList = d.bans || [];
+      renderBans();
+    } catch (err){ out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
+  }
+
+  function renderBans(){
+    const out = $('bansOut');
+    const q = ($('banSearch').value || '').trim().toLowerCase();
+    const rows = q ? banList.filter(b => (b.ip || '').toLowerCase().includes(q) || (b.reason || '').toLowerCase().includes(q)) : banList;
+    if (!rows.length){
+      out.innerHTML = '<div class="alert warn">' + (q ? t('panel.noBanMatch') : t('panel.noBans')) + '</div>';
+      return;
+    }
+    out.innerHTML = `<div style="overflow:auto"><table>
+      <thead><tr><th>IP</th><th>${t('panel.when')}</th><th>${t('panel.banReason')}</th><th></th></tr></thead><tbody>
+      ${rows.map(b => `<tr>
+        <td class="mono">${esc(b.ip)}</td>
+        <td class="mono">${esc((b.created_at || '').replace('T',' ').slice(0,19))}</td>
+        <td class="hint">${esc(b.reason || '')}</td>
+        <td><button class="icon-btn" data-unban="${esc(b.ip)}">${t('panel.unban')}</button></td>
+      </tr>`).join('')}</tbody></table></div>`;
+    out.querySelectorAll('[data-unban]').forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      try { await api('/api/panel/bans/' + encodeURIComponent(btn.dataset.unban), { method: 'DELETE' }); await loadBans(); }
+      catch (err){ btn.disabled = false; alert(err.message); }
+    });
+  }
+
+  let pendingBan = null;
+  function askBan(ip, reason){
+    pendingBan = { ip, reason: reason || '' };
+    $('banDialogIp').textContent = ip;
+    $('banDialog').hidden = false;
+    $('banConfirm').focus();
+  }
+
+  function wireBans(){
+    $('banSearch').addEventListener('input', renderBans);
+    $('banAdd').addEventListener('click', () => {
+      const ip = ($('banIp').value || '').trim();
+      const reason = ($('banReason').value || '').trim();
+      if (!ip) { $('banIp').focus(); return; }
+      askBan(ip, reason);
+    });
+    $('banCancel').addEventListener('click', () => { $('banDialog').hidden = true; pendingBan = null; });
+    $('banConfirm').addEventListener('click', async () => {
+      if (!pendingBan) return;
+      const btn = $('banConfirm');
+      btn.disabled = true;
+      try {
+        await api('/api/panel/bans', { method: 'POST', body: { ip: pendingBan.ip, reason: pendingBan.reason } });
+        $('banDialog').hidden = true; pendingBan = null;
+        $('banIp').value = ''; $('banReason').value = '';
+        if (!$('tab-bans').hidden) await loadBans();
+      } catch (err){ alert(err.message); }
+      btn.disabled = false;
+    });
+  }
+
   ACTIONS.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('lAction').appendChild(o); });
+  wireBans();
   $('applyLogs').onclick = () => { logsOffset = 0; loadLogs(); };
   $('resetLogs').onclick = () => { $('lActor').value=''; $('lAction').value=''; $('lQ').value=''; $('lFrom').value=''; $('lTo').value=''; logsOffset = 0; loadLogs(); };
   $('prevLogs').onclick = () => { logsOffset = Math.max(0, logsOffset - PAGE); loadLogs(); };

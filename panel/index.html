@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="cache-control" content="no-store, must-revalidate">
-<script>window.HEXA_PAGE_VERSION="2026-12-10-2300";</script>
+<script>window.HEXA_PAGE_VERSION="2026-12-10-2320";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HexaGO</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/css/app.css?v=2026-12-10-2300">
+<link rel="stylesheet" href="../assets/css/app.css?v=2026-12-10-2320">
 </head>
 <body data-page="panel">
 <header id="site-header"></header>
@@ -35,6 +35,7 @@
     <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
       <button class="icon-btn" data-tab="orders" data-i18n="panel.orders">Orders</button>
       <button class="icon-btn" data-tab="logs" data-i18n="panel.logs">Audit log</button>
+      <button class="icon-btn" data-tab="bans" data-i18n="panel.bans">Banned IPs</button>
       <button class="icon-btn" data-tab="settings" data-i18n="panel.settings">Settings</button>
     </div>
     <section id="tab-orders">
@@ -75,6 +76,18 @@
         <span class="pill" id="logsInfo"></span>
       </div>
     </section>
+    <section id="tab-bans" hidden style="max-width:900px">
+      <div class="toolbar">
+        <div class="field" style="flex:1;min-width:220px"><label data-i18n="panel.banSearch">Search banned IPs</label>
+          <input id="banSearch" type="text" placeholder="1.2.3.4" autocomplete="off"></div>
+        <div class="field" style="flex:1;min-width:200px"><label data-i18n="panel.banIp">IP address</label>
+          <input id="banIp" type="text" placeholder="1.2.3.4" autocomplete="off"></div>
+        <div class="field" style="flex:1;min-width:200px"><label data-i18n="panel.banReason">Reason</label>
+          <input id="banReason" type="text" autocomplete="off"></div>
+        <button class="btn btn-primary" id="banAdd" style="height:40px" data-i18n="panel.ban">Ban IP</button>
+      </div>
+      <div id="bansOut"></div>
+    </section>
     <section id="tab-settings" hidden style="max-width:560px">
       <div id="settingsAlert"></div>
       <form id="settingsForm">
@@ -88,13 +101,25 @@
     </section>
   </div>
 </main>
+<div id="banDialog" hidden style="position:fixed;inset:0;background:rgba(4,10,22,.6);z-index:90;display:flex;align-items:center;justify-content:center;padding:18px">
+  <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;box-shadow:var(--shadow)">
+    <h3 style="margin:0 0 10px" data-i18n="panel.banConfirmTitle">Ban this IP address?</h3>
+    <p class="mono" id="banDialogIp" style="margin:0 0 10px;font-weight:700"></p>
+    <p style="margin:0 0 12px;font-size:13.5px" data-i18n="panel.banWarn">Warning: mobile IP addresses in Egypt are often shared by many people. Banning an IP can block customers who did nothing wrong.</p>
+    <p dir="rtl" lang="ar" style="margin:0 0 14px;font-size:13.5px;color:var(--muted)">تحذير: عناوين IP الخاصة بشبكات المحمول في مصر كثيراً ما يشترك فيها عدد كبير من المستخدمين، وقد يؤدي حجب العنوان إلى منع عملاء لم يرتكبوا أي مخالفة.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" type="button" id="banCancel" data-i18n="panel.cancel">Cancel</button>
+      <button class="btn btn-primary" type="button" id="banConfirm" style="background:var(--danger);border-color:var(--danger)" data-i18n="panel.banConfirm">Ban IP</button>
+    </div>
+  </div>
+</div>
 <footer id="site-footer"></footer>
-<script src="../assets/js/config.js?v=2026-12-10-2300"></script>
-<script src="../assets/js/catalog.js?v=2026-12-10-2300"></script>
-<script src="../assets/js/i18n.js?v=2026-12-10-2300"></script>
-<script src="../assets/js/i18n-products.js?v=2026-12-10-2300"></script>
-<script src="../assets/js/api.js?v=2026-12-10-2300"></script>
-<script src="../assets/js/ui.js?v=2026-12-10-2300"></script>
-<script src="../assets/js/panel.js?v=2026-12-10-2300"></script>
+<script src="../assets/js/config.js?v=2026-12-10-2320"></script>
+<script src="../assets/js/catalog.js?v=2026-12-10-2320"></script>
+<script src="../assets/js/i18n.js?v=2026-12-10-2320"></script>
+<script src="../assets/js/i18n-products.js?v=2026-12-10-2320"></script>
+<script src="../assets/js/api.js?v=2026-12-10-2320"></script>
+<script src="../assets/js/ui.js?v=2026-12-10-2320"></script>
+<script src="../assets/js/panel.js?v=2026-12-10-2320"></script>
 </body>
 </html>
