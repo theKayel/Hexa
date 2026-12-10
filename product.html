@@ -8,6 +8,14 @@
 <title>Product | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2540">
+<style>
+  /* Total sits above the Order now button, at the size of a real total. */
+  .total-line{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+    border-top:1px solid var(--line);padding-top:14px;margin:0 0 12px}
+  .total-line span{color:var(--muted);font-size:14px;font-weight:600}
+  .total-line strong{font-size:23px;font-weight:800;color:var(--text);line-height:1.2}
+  .buyrow{margin:0 0 8px}
+</style>
 </head>
 <body data-page="product">
 <header id="site-header"></header>
@@ -35,6 +43,9 @@ function render(){
   qty = isTier ? p.min : 1;
   const calc = window.HEXA_priceFor(p.id, qty);
   let priceHtml, buyHtml, totalHtml = '';
+  const totalLine = amount => `<div class="total-line"><span>${t('common.total')}</span>
+      <strong id="totalOut">${window.money(amount)}</strong></div>`;
+  const num = n => (window.I18N.current === 'ar') ? Number(n).toLocaleString('ar-EG') : String(n);
 
   if (isContact){
     priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
@@ -47,8 +58,7 @@ function render(){
         <button type="button" id="plus" aria-label="plus">+</button>
       </div>
       <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = `<div style="font-size:15px;color:var(--muted);margin-top:6px">${t('common.total')}:
-      <strong style="color:var(--text);font-size:18px" id="totalOut">${window.money(calc.total)}</strong></div>`;
+    totalHtml = totalLine(calc.total);
   } else {
     priceHtml = window.money(p.price);
     buyHtml = `<div class="qty">
@@ -57,16 +67,14 @@ function render(){
         <button type="button" id="plus" aria-label="plus">+</button>
       </div>
       <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = `<div style="font-size:15px;color:var(--muted);margin-top:6px">${t('common.total')}:
-      <strong style="color:var(--text);font-size:18px" id="totalOut">${window.money(p.price)}</strong></div>`;
+    totalHtml = totalLine(p.price);
   }
 
   const tierNote = isTier
-    ? `<div class="notice" style="margin-bottom:16px">${t('p.' + p.id + '.desc')}<br>
-        <strong style="color:var(--text)">${window.money(p.tiers[0][2])} ${t('product.each')}</strong>
-        &middot; ${p.min}&ndash;${p.max} ${t('common.qty')}</div>` : '';
+    ? `<div class="notice" style="margin-bottom:16px">${t('product.tierRange')}:
+        <strong style="color:var(--text)">${num(p.min)}&ndash;${num(p.max)}</strong></div>` : '';
   const contactNote = isContact
-    ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contactEnterprise')}</div>` : '';
+    ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
 
   box.innerHTML = `
     <div class="shot"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}">
@@ -83,8 +91,8 @@ function render(){
         <li>${t('product.prepaid')}</li>
         <li>${t('product.secure')}</li>
       </ul>
-      <div class="buyrow">${buyHtml}</div>
       ${totalHtml}
+      <div class="buyrow">${buyHtml}</div>
     </div>`;
   wire();
 }
