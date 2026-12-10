@@ -89,7 +89,7 @@
           <td><strong>${esc(o.customer_name)}</strong><br><span class="hint">${esc(o.email)}<br>${esc(o.phone)}</span></td>
           <td>${esc(o.product_name)} &times; ${o.qty}</td>
           <td class="mono">${window.money(o.total)}</td>
-          <td><span class="badge ${esc(o.status)}">${esc(o.status)}</span></td>
+          <td><span class="badge ${esc(o.status)}">${esc(t('st.' + o.status) === 'st.' + o.status ? o.status : t('st.' + o.status))}</span></td>
           <td><button class="icon-btn" data-open="${esc(o.ref)}">${t('panel.open')}</button></td>
         </tr>
         <tr id="detail-${esc(o.ref)}" hidden><td colspan="7" style="background:var(--surface-2)"></td></tr>`).join('')}
@@ -154,7 +154,7 @@
   $('nextPage').onclick = () => { ordersOffset += PAGE; loadOrders(); };
 
   /* ---------- logs ---------- */
-  const ACTIONS = ['order.created','order.status_changed','order.viewed','invoice.downloaded','screenshot.viewed',
+  const ACTIONS = ['order.created','order.payment_submitted','order.status_changed','order.viewed','invoice.downloaded','screenshot.viewed',
                    'panel.login.success','panel.login.failed','panel.logout','settings.updated'];
   async function loadLogs(){
     const p = new URLSearchParams();
