@@ -65,6 +65,9 @@
     if (b.dataset.tab === 'orders') loadOrders();
     if (b.dataset.tab === 'logs') loadLogs();
     if (b.dataset.tab === 'bans') loadBans();
+    if (b.dataset.tab === 'notifs') loadNotifs(notifFilter);
+    if (b.dataset.tab === 'orders') { markSeen(); }
+    autoRefresh();
     if (b.dataset.tab === 'settings') loadSettings();
   });
 
@@ -189,6 +192,62 @@
     } catch (err){ out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
   }
 
+
+  /* ---------- notifications ---------- */
+  let notifFilter = 'all';
+  let refreshTimer = null;
+
+  async function refreshBadge(){
+    try {
+      const d = await api('/api/panel/notifications?filter=failed');
+      const n = (d.notifications || []).length;
+      const b = $('ordersBadge');
+      if (n > 0){ b.textContent = n; b.style.display = 'inline-block'; b.title = t('panel.notifFailed'); }
+      else b.style.display = 'none';
+    } catch (e) {}
+  }
+
+  async function markSeen(){
+    try { await api('/api/panel/notifications/seen', { method: 'POST' }); } catch (e) {}
+    refreshBadge();
+  }
+
+  async function loadNotifs(filter){
+    notifFilter = filter || 'all';
+    const out = $('notifsOut');
+    out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
+    try {
+      const d = await api('/api/panel/notifications?filter=' + encodeURIComponent(notifFilter));
+      const rows = d.notifications || [];
+      if (!rows.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noNotifs') + '</div>'; return; }
+      out.innerHTML = `<div style="overflow:auto"><table>
+        <thead><tr><th>${t('panel.when')}</th><th>${t('panel.event')}</th><th>Ref</th><th>Channel</th><th>Status</th><th>${t('panel.details')}</th><th></th></tr></thead><tbody>
+        ${rows.map(n => `<tr>
+          <td class="mono">${esc((n.ts || '').replace('T',' ').slice(0,19))}</td>
+          <td class="mono">${esc(n.kind)}</td>
+          <td class="mono">${esc(n.ref || '')}</td>
+          <td>${esc(n.channel)}</td>
+          <td><span class="badge ${n.status === 'sent' ? 'confirmed' : 'rejected'}">${esc(n.status)}</span>${n.attempts > 1 ? ' <span class="hint">x' + n.attempts + '</span>' : ''}</td>
+          <td class="hint" style="max-width:320px">${esc(n.error || '')}</td>
+          <td>${n.status === 'failed' ? `<button class="icon-btn" data-retry="${n.id}">${t('panel.retry')}</button>` : ''}</td>
+        </tr>`).join('')}</tbody></table></div>`;
+      out.querySelectorAll('[data-retry]').forEach(btn => btn.onclick = async () => {
+        btn.disabled = true;
+        try { await api('/api/panel/notifications/' + btn.dataset.retry + '/retry', { method: 'POST' }); await loadNotifs(notifFilter); await refreshBadge(); }
+        catch (err){ btn.disabled = false; alert(err.message); }
+      });
+    } catch (err){ out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
+  }
+
+  function autoRefresh(){
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => {
+      if ($('appView').hidden) return;
+      if (!$('tab-orders').hidden) loadOrders();
+      refreshBadge();
+    }, 20000);
+  }
+
   /* ---------- banned IPs ---------- */
   let banList = [];
 
@@ -258,6 +317,9 @@
 
   ACTIONS.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('lAction').appendChild(o); });
   wireBans();
+  $('notifAll').onclick = () => loadNotifs('all');
+  $('notifFailed').onclick = () => loadNotifs('failed');
+  refreshBadge();
   $('applyLogs').onclick = () => { logsOffset = 0; loadLogs(); };
   $('resetLogs').onclick = () => { $('lActor').value=''; $('lAction').value=''; $('lQ').value=''; $('lFrom').value=''; $('lTo').value=''; logsOffset = 0; loadLogs(); };
   $('prevLogs').onclick = () => { logsOffset = Math.max(0, logsOffset - PAGE); loadLogs(); };
