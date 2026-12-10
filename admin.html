@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | HexaGO</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="admin">
+<header id="site-header"></header>
+<main class="wrap" style="padding:32px 0 70px">
+  <div id="loginView" hidden style="max-width:420px;margin:8vh auto">
+    <h1 style="font-size:26px;margin:0 0 6px" data-i18n="admin.title">Admin dashboard</h1>
+    <p style="color:var(--muted);margin:0 0 20px" data-i18n="admin.login">Sign in</p>
+    <div id="loginAlert"></div>
+    <form id="loginForm">
+      <div class="field"><label for="pw" data-i18n="admin.password">Password</label>
+        <input id="pw" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Sign in</button>
+    </form>
+  </div>
+  <div id="appView" hidden>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+      <h1 style="font-size:24px;margin:0">Hexa admin</h1>
+      <span class="pill" id="whoami"></span>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="logoutBtn" data-i18n="admin.logout">Sign out</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
+      <button class="icon-btn" data-tab="orders" data-i18n="admin.orders">Orders</button>
+      <button class="icon-btn" data-tab="logs" data-i18n="admin.logs">Audit log</button>
+      <button class="icon-btn" data-tab="settings" data-i18n="admin.settings">Settings</button>
+    </div>
+    <section id="tab-orders">
+      <div class="toolbar">
+        <div class="field"><label data-i18n="admin.status">Status</label>
+          <select id="fStatus"><option value="" data-i18n="admin.all">All</option>
+            <option value="pending">pending</option><option value="confirmed">confirmed</option><option value="rejected">rejected</option>
+          </select></div>
+        <div class="field" style="flex:1;min-width:220px"><label data-i18n="admin.search">Search</label>
+          <input id="fQ" type="text" data-i18n-ph="admin.search"></div>
+        <div class="field"><label>From</label><input id="fFrom" type="date"></div>
+        <div class="field"><label>To</label><input id="fTo" type="date"></div>
+        <button class="btn btn-primary" id="applyOrders" style="height:40px" data-i18n="admin.filter">Filter</button>
+        <button class="btn btn-ghost" id="resetOrders" style="height:40px" data-i18n="admin.reset">Reset</button>
+      </div>
+      <div id="ordersOut"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;align-items:center">
+        <button class="icon-btn" id="prevPage" data-i18n="admin.prev">Previous</button>
+        <button class="icon-btn" id="nextPage" data-i18n="admin.next">Next</button>
+        <span class="pill" id="pageInfo"></span>
+      </div>
+    </section>
+    <section id="tab-logs" hidden>
+      <div class="toolbar">
+        <div class="field"><label data-i18n="admin.actor">User</label><input id="lActor" type="text" placeholder="email / admin / ip"></div>
+        <div class="field"><label data-i18n="admin.action">Action</label>
+          <select id="lAction"><option value="" data-i18n="admin.all">All</option></select></div>
+        <div class="field" style="flex:1;min-width:200px"><label data-i18n="admin.search">Search</label><input id="lQ" type="text" placeholder="ref, details"></div>
+        <div class="field"><label>From</label><input id="lFrom" type="date"></div>
+        <div class="field"><label>To</label><input id="lTo" type="date"></div>
+        <button class="btn btn-primary" id="applyLogs" style="height:40px" data-i18n="admin.filter">Filter</button>
+        <button class="btn btn-ghost" id="resetLogs" style="height:40px" data-i18n="admin.reset">Reset</button>
+      </div>
+      <div id="logsOut"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;align-items:center">
+        <button class="icon-btn" id="prevLogs" data-i18n="admin.prev">Previous</button>
+        <button class="icon-btn" id="nextLogs" data-i18n="admin.next">Next</button>
+        <span class="pill" id="logsInfo"></span>
+      </div>
+    </section>
+    <section id="tab-settings" hidden style="max-width:560px">
+      <div id="settingsAlert"></div>
+      <form id="settingsForm">
+        <div class="field"><label data-i18n="admin.vfNumber">Vodafone Cash number</label><input id="sVf" type="text" placeholder="010xxxxxxxx"></div>
+        <div class="field"><label data-i18n="admin.ipHandle">InstaPay handle</label><input id="sIp" type="text" placeholder="name@instapay"></div>
+        <div class="field"><label data-i18n="admin.wa">WhatsApp number</label><input id="sWa" type="text" placeholder="+201xxxxxxxxx"></div>
+        <div class="field"><label data-i18n="admin.mail">Contact email</label><input id="sMail" type="email"></div>
+        <button class="btn btn-primary" type="submit" data-i18n="admin.save">Save</button>
+      </form>
+      <p class="hint" style="margin-top:14px">Checkout stays blocked for customers until at least one of the two payment numbers is filled.</p>
+    </section>
+  </div>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/catalog.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/i18n-products.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>

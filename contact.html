@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact us | HexaGO</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="contact">
+<header id="site-header"></header>
+<main class="wrap legal">
+<article data-lang-block="en">
+  <h1>Contact us</h1>
+  <p>Questions about an order, bulk pricing, or a custom design? Message us and we will answer.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:22px">
+    <div class="card"><div class="body">
+      <h3>WhatsApp</h3>
+      <p class="desc">The fastest way to reach us about an order.</p>
+      <a class="btn btn-primary" id="waLink" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
+      <div class="mono" id="waNum" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
+    </div></div>
+    <div class="card"><div class="body">
+      <h3>Email</h3>
+      <p class="desc">For invoices, returns and anything you want in writing.</p>
+      <a class="btn btn-ghost" id="mailLink" href="#">Send email</a>
+      <div class="mono" id="mailAddr" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
+    </div></div>
+  </div>
+  <p class="note" style="margin-top:24px">We reply within one business day. For an order question, include your order reference (it looks like HX-XXXXXX).</p>
+</article>
+<article data-lang-block="ar" hidden>
+  <h1>تواصل معنا</h1>
+  <p>لديك سؤال عن طلب أو عن أسعار الكميات أو عن تصميم خاص؟ راسلنا وسنجيبك.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:22px">
+    <div class="card"><div class="body">
+      <h3>واتساب</h3>
+      <p class="desc">أسرع وسيلة للتواصل بخصوص طلب.</p>
+      <a class="btn btn-primary" id="waLink2" href="#" target="_blank" rel="noopener">افتح واتساب</a>
+      <div class="mono" id="waNum2" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
+    </div></div>
+    <div class="card"><div class="body">
+      <h3>البريد الإلكتروني</h3>
+      <p class="desc">للفواتير والاسترجاع وأي أمر تريده مكتوباً.</p>
+      <a class="btn btn-ghost" id="mailLink2" href="#">أرسل بريداً</a>
+      <div class="mono" id="mailAddr2" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div>
+    </div></div>
+  </div>
+  <p class="note" style="margin-top:24px">نرد خلال يوم عمل واحد. وإذا كان سؤالك عن طلب، أرفق الرقم المرجعي (بصيغة HX-XXXXXX).</p>
+</article>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+document.addEventListener('hexa:ready', async () => {
+  const s = await window.API.settings();
+  const wa = (s.whatsapp || window.HEXA_CONFIG.contactWhatsapp || '').replace(/[^\d+]/g, '');
+  const mail = s.email || window.HEXA_CONFIG.contactEmail;
+  const digits = wa.replace(/^\+/, '');
+  [['waLink', 'waNum', wa ? 'https://wa.me/' + digits : 'contact.html', wa ? '+' + digits : ''],
+   ['waLink2', 'waNum2', wa ? 'https://wa.me/' + digits : 'contact.html', wa ? '+' + digits : ''],
+   ['mailLink', 'mailAddr', 'mailto:' + mail, mail],
+   ['mailLink2', 'mailAddr2', 'mailto:' + mail, mail]].forEach(([a, n, href, txt]) => {
+    const el = document.getElementById(a); if (el) el.href = href;
+    const nb = document.getElementById(n); if (nb) nb.textContent = txt;
+  });
+  if (!wa) ['waLink','waLink2'].forEach(id => { const e = document.getElementById(id); if (e) { e.textContent = mail; e.href = 'mailto:' + mail; } });
+});
+</script>
+</body>
+</html>

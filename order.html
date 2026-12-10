@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your order | HexaGO</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="order">
+<header id="site-header"></header>
+<main class="wrap" style="padding:44px 0 70px">
+  <div id="orderView" style="max-width:760px;margin:0 auto"></div>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/catalog.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/i18n-products.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const ref = qs.get('ref'), token = qs.get('token');
+
+function statusBlock(o){
+  return `<span class="badge ${o.status}">${t('st.' + o.status)}</span>
+    <p style="color:var(--muted);margin:10px 0 0">${t('st.' + o.status + 'Note')}</p>`;
+}
+
+async function show(){
+  const view = document.getElementById('orderView');
+  view.innerHTML = '<p>' + t('common.loading') + '...</p>';
+  try {
+    const o = await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(token));
+    view.innerHTML = `
+      <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.title')}</h1>
+      <p style="color:var(--muted);margin:0 0 22px">${t('order.sub')}</p>
+      <div class="summary" style="position:static;max-width:none">
+        <div class="line"><span>${t('order.ref')}</span><strong class="mono" style="color:var(--text)">${o.ref}</strong></div>
+        <div class="line"><span>${t('ck.product')}</span><span style="color:var(--text)">${t('p.' + o.product_id + '.name')} &times; ${o.qty}</span></div>
+        <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
+        <div class="line"><span>${t('order.status')}</span><span style="text-align:end">${statusBlock(o)}</span></div>
+        <div class="line"><span>${t('ck.deliveryNote')}</span><span></span></div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+        <a class="btn btn-primary" href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?token=${encodeURIComponent(token)}" target="_blank" rel="noopener">${t('order.invoice')}</a>
+        <a class="btn btn-ghost" href="index.html#shop">${t('nav.shop')}</a>
+        <a class="btn btn-ghost" href="contact.html">${t('ft.contact')}</a>
+      </div>`;
+    if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
+  } catch (e){
+    view.innerHTML = lookupForm(t('order.notFound'));
+    wireLookup();
+  }
+}
+
+function lookupForm(msg){
+  return `
+    <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.lookupTitle')}</h1>
+    <p style="color:var(--muted);margin:0 0 22px">${t('order.lookupSub')}</p>
+    ${msg ? '<div class="alert err">' + msg + '</div>' : ''}
+    <form id="lk" style="max-width:460px">
+      <div class="field"><label>${t('order.ref')}</label><input id="lkRef" type="text" placeholder="HX-XXXXXX" required></div>
+      <div class="field"><label>${t('order.code')}</label><input id="lkTok" type="text" required></div>
+      <button class="btn btn-primary" type="submit">${t('order.check')}</button>
+    </form>`;
+}
+function wireLookup(){
+  const f = document.getElementById('lk');
+  if (!f) return;
+  f.onsubmit = e => { e.preventDefault();
+    const r = document.getElementById('lkRef').value.trim().toUpperCase();
+    const tk = document.getElementById('lkTok').value.trim();
+    location.href = 'order.html?ref=' + encodeURIComponent(r) + '&token=' + encodeURIComponent(tk);
+  };
+}
+document.addEventListener('hexa:ready', () => {
+  if (ref && token) show();
+  else { document.getElementById('orderView').innerHTML = lookupForm(''); wireLookup(); }
+});
+</script>
+</body>
+</html>

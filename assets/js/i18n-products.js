@@ -1,0 +1,41 @@
+/* Product names and copy (EN + MSA). Loaded after i18n.js. */
+Object.assign(window.I18N.en, {
+  'p.hexa-card.name':'Hexa Card',
+  'p.hexa-card.desc':'Our signature NFC card, with the Hexa logo printed on the front. Ready to ship.',
+  'p.hexa-custom.name':'Hexa Custom',
+  'p.hexa-custom.desc':'Your own logo printed on a premium NFC card, made for your brand.',
+  'p.hexa-trio.name':'Hexa Trio',
+  'p.hexa-trio.desc':'Three cards printed with your logo, at a lower price per card.',
+  'p.hexa-pack.name':'Hexa Pack',
+  'p.hexa-pack.desc':'Five to nine cards, 180 EGP per card. For a small team or a family.',
+  'p.hexa-business.name':'Hexa Business',
+  'p.hexa-business.desc':'Ten to nineteen cards, 150 EGP per card. For a full team or a stand at an event.',
+  'p.hexa-enterprise.name':'Hexa Enterprise',
+  'p.hexa-enterprise.desc':'Twenty cards and up. We quote you directly for the best price per card.',
+  'p.nfc-medal.name':'NFC Medal',
+  'p.nfc-medal.desc':'The round NFC medal: a blue disc with the NFC mark on a metal ring. Tap it like a card. One fixed design, not customisable.',
+  'p.hexa-duo.name':'Hexa Duo',
+  'p.hexa-duo.desc':'The Hexa Card plus the NFC Medal, together at a lower price than buying them separately.',
+  'product.contactEnterprise':'Twenty cards and up is quoted directly. Message us with the quantity and your logo, and we send a price the same day.'
+});
+Object.assign(window.I18N.ar, {
+  'p.hexa-card.name':'كارت Hexa',
+  'p.hexa-card.desc':'كارت NFC بتوقيعنا، مطبوع عليه شعار Hexa من الأمام، وجاهز للشحن.',
+  'p.hexa-custom.name':'Hexa Custom',
+  'p.hexa-custom.desc':'شعارك مطبوعاً على كارت NFC فاخر، مصنوع لعلامتك التجارية.',
+  'p.hexa-trio.name':'Hexa Trio',
+  'p.hexa-trio.desc':'ثلاثة كروت مطبوعة بشعارك، بسعر أقل للكارت.',
+  'p.hexa-pack.name':'Hexa Pack',
+  'p.hexa-pack.desc':'من خمسة إلى تسعة كروت، ١٨٠ جنيهاً للكارت. لفريق صغير أو للعائلة.',
+  'p.hexa-business.name':'Hexa Business',
+  'p.hexa-business.desc':'من عشرة إلى تسعة عشر كارتاً، ١٥٠ جنيهاً للكارت. لفريق كامل أو لجناح في معرض.',
+  'p.hexa-enterprise.name':'Hexa Enterprise',
+  'p.hexa-enterprise.desc':'عشرون كارتاً وأكثر. نرسل لك عرض سعر مباشرة بأفضل سعر للكارت.',
+  'p.nfc-medal.name':'NFC Medal',
+  'p.nfc-medal.desc':'The round NFC medal: a blue disc with the NFC mark on a metal ring. Tap it like a card. One fixed design, not customisable.',
+  'p.nfc-medal.name':'ميدالية NFC',
+  'p.nfc-medal.desc':'ميدالية NFC دائرية: قرص أزرق عليه علامة NFC وحلقة معدنية. تعمل باللمس مثل الكارت، بتصميم واحد ثابت وغير قابل للتخصيص.',
+  'p.hexa-duo.name':'Hexa Duo',
+  'p.hexa-duo.desc':'كارت Hexa مع ميدالية NFC، بسعر أقل من شرائهما منفصلين.',
+  'product.contactEnterprise':'من عشرين كارتاً وأكثر نرسل عرض سعر مباشرة. راسلنا بالكمية وبشعارك، ونرسل السعر في اليوم نفسه.'
+});

@@ -1,0 +1,163 @@
+/* Shared chrome, theme, language, small helpers. */
+(function(){
+  const C = window.HEXA_CONFIG;
+  const root = document.documentElement;
+
+  /* ---------- theme ---------- */
+  function applyTheme(t){
+    root.setAttribute('data-theme', t);
+    localStorage.setItem('hexa_theme', t);
+    const b = document.getElementById('themeBtn');
+    if (b) b.setAttribute('aria-label', t === 'dark' ? 'Light theme' : 'Dark theme');
+    if (b) b.innerHTML = t === 'dark' ? sunIcon() : moonIcon();
+  }
+  window.toggleTheme = function(){
+    applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  };
+  const savedTheme = localStorage.getItem('hexa_theme');
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(savedTheme || (sysDark ? 'dark' : 'light'));
+
+  /* ---------- language ---------- */
+  function applyLang(l){
+    window.I18N.current = l;
+    localStorage.setItem('hexa_lang', l);
+    root.setAttribute('lang', l);
+    root.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+    applyI18n();
+    document.querySelectorAll('[data-lang-block]').forEach(el => {
+      el.hidden = el.getAttribute('data-lang-block') !== l;
+    });
+    const lb = document.getElementById('langBtn');
+    if (lb) lb.textContent = l === 'ar' ? 'English' : 'العربية';
+    document.dispatchEvent(new CustomEvent('hexa:lang', { detail:{ lang:l } }));
+  }
+  window.setLang = applyLang;
+  window.toggleLang = function(){ applyLang(window.I18N.current === 'ar' ? 'en' : 'ar'); };
+
+  window.applyI18n = function(scope){
+    const s = scope || document;
+    s.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = window.t(el.getAttribute('data-i18n')); });
+    s.querySelectorAll('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', window.t(el.getAttribute('data-i18n-ph'))); });
+    s.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', window.t(el.getAttribute('data-i18n-aria'))); });
+    if (document.title && document.body && document.body.dataset.titleKey){
+      document.title = window.t(document.body.dataset.titleKey) + ' | HexaGO';
+    }
+  };
+
+  /* ---------- icons ---------- */
+  function moonIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'; }
+  function sunIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'; }
+  function searchIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'; }
+  const hexMark = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 20.5 7v10L12 21.8 3.5 17V7L12 2.2z" stroke="url(#hg)" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.4v9.2M8.1 9.6v4.8M15.9 9.6v4.8" stroke="url(#hg)" stroke-width="1.8" stroke-linecap="round"/><defs><linearGradient id="hg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>';
+
+  /* ---------- money ---------- */
+  window.money = function(n){
+    const v = Number(n) || 0;
+    const s = v.toLocaleString(window.I18N.current === 'ar' ? 'ar-EG' : 'en-US');
+    return window.I18N.current === 'ar' ? s + ' ج.م' : s + ' ' + (C.currency || 'EGP');
+  };
+
+  /* ---------- toast ---------- */
+  let toastEl;
+  window.toast = function(msg){
+    if (!toastEl){ toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.classList.add('on');
+    clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('on'), 2200);
+  };
+
+  /* ---------- chrome ---------- */
+  function chrome(){
+    const h = document.getElementById('site-header');
+    if (h) h.outerHTML = `
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="index.html">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></a>
+    <nav class="nav">
+      <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
+      <a href="index.html#how" data-i18n="nav.how">How it works</a>
+      <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
+      <a href="returns.html" data-i18n="nav.returns">Returns</a>
+      <a href="contact.html" data-i18n="nav.contact">Contact</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">${searchIcon()}</button>
+    <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
+    <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>
+  </div>
+</header>
+<div id="searchOverlay" hidden style="position:fixed;inset:0;background:rgba(4,10,22,.55);backdrop-filter:blur(4px);z-index:60;padding:12vh 16px">
+  <div class="wrap" style="max-width:640px">
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)">
+      <input id="searchInput" type="text" data-i18n-ph="common.searchPh" placeholder="Search products" autocomplete="off">
+      <div id="searchResults" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>`;
+    const f = document.getElementById('site-footer');
+    if (f) f.outerHTML = `
+<footer class="site">
+  <div class="wrap cols">
+    <div>
+      <div class="brand" style="margin-bottom:8px">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></div>
+      <p style="color:var(--muted);font-size:13.5px;max-width:26em" data-i18n="ft.about">Premium NFC cards.</p>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© ${new Date().getFullYear()} HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span></p>
+    </div>
+    <div>
+      <h4 data-i18n="ft.shop">Shop</h4>
+      <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
+      <a href="index.html#how" data-i18n="nav.how">How it works</a>
+      <a href="order.html" data-i18n="order.lookupTitle">Track an order</a>
+      <a href="contact.html" data-i18n="ft.contact">Contact us</a>
+    </div>
+    <div>
+      <h4 data-i18n="ft.legal">Legal</h4>
+      <a href="terms.html" data-i18n="nav.terms">Terms of Service</a>
+      <a href="returns.html" data-i18n="nav.returns">Returns &amp; Refunds</a>
+      <a href="privacy.html" data-i18n="nav.privacy">Privacy Policy</a>
+      <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
+      <a href="admin.html" style="opacity:.6" data-i18n="nav.admin">Admin</a>
+    </div>
+  </div>
+</footer>`;
+    const themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) themeBtn.onclick = window.toggleTheme;
+    const langBtn = document.getElementById('langBtn');
+    if (langBtn) langBtn.onclick = window.toggleLang;
+    applyTheme(root.getAttribute('data-theme'));
+    wireSearch();
+  }
+
+  function wireSearch(){
+    const btn = document.getElementById('searchBtn'), ov = document.getElementById('searchOverlay'),
+          inp = document.getElementById('searchInput'), res = document.getElementById('searchResults');
+    if (!btn || !ov) return;
+    const close = () => { ov.hidden = true; document.body.style.overflow = ''; };
+    btn.onclick = () => { ov.hidden = false; document.body.style.overflow = 'hidden'; inp.value = ''; render(''); setTimeout(() => inp.focus(), 30); };
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    function render(q){
+      const list = (window.HEXA_CATALOG || []).filter(p => {
+        if (!q.trim()) return true;
+        const hay = (window.t('p.' + p.id + '.name') + ' ' + window.t('p.' + p.id + '.desc') + ' ' + p.id).toLowerCase();
+        return hay.includes(q.trim().toLowerCase());
+      });
+      res.innerHTML = list.length ? list.map(p => {
+        const price = p.type === 'tier' ? window.money(p.tiers[0][2]) + ' <small>' + window.t('product.each') + '</small>'
+          : p.type === 'contact' ? window.t('product.quote') : window.money(p.price);
+        return `<a href="product.html?id=${p.id}" style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;color:inherit;text-decoration:none">
+          <img src="${p.img}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--surface-2)">
+          <span style="flex:1"><strong style="display:block;font-size:14px">${window.t('p.' + p.id + '.name')}</strong>
+          <span style="font-size:12.5px;color:var(--muted)">${price}</span></span></a>`;
+      }).join('') : `<div style="color:var(--muted);font-size:13.5px;padding:8px">${window.t('common.noresults')}</div>`;
+    }
+    inp.addEventListener('input', e => render(e.target.value));
+  }
+
+  /* ---------- init ---------- */
+  document.addEventListener('DOMContentLoaded', function(){
+    chrome();
+    applyLang(window.I18N.current);
+    document.dispatchEvent(new CustomEvent('hexa:ready'));
+  });
+})();
