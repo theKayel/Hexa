@@ -176,8 +176,8 @@
       <a href="returns.html" data-i18n="nav.returns">Returns</a>
       <a href="contact.html" data-i18n="nav.contact">Contact</a>
     </nav>
-    <div class="spacer"></div>
     <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" title="Menu">${menuIcon()}</button>
+    <div class="spacer"></div>
     <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">${searchIcon()}</button>
     <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
     <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>

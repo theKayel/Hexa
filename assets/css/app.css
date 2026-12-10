@@ -180,3 +180,7 @@ html[dir="rtl"] .side-panel{transform:translateX(100%)}
 .badge.in_production,.badge.shipped{background:#e8f0fe;color:#1a4fb4;border-color:#c3d7fb}
 .badge.delivered{background:#e6f6ec;color:#12703a;border-color:#bfe6cd}
 .badge.cancelled{background:#f2f2f4;color:#555;border-color:#dcdce2}
+
+.menu-btn{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;margin-inline-start:8px}
+.menu-btn:hover{background:var(--surface)}
+@media(max-width:640px){.menu-btn{width:44px;height:44px}}
