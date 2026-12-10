@@ -85,9 +85,16 @@
 const qs = new URLSearchParams(location.search);
 const pid = qs.get('id');
 const p = (window.HEXA_CATALOG || []).find(x => x.id === pid);
-let qty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
-let calc = p ? window.HEXA_priceFor(p.id, qty) : null;
+const QTY_MAX_FIXED = 99;
+const rawQty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
+const qty = (p && p.type === 'fixed') ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
+const calc = p ? window.HEXA_priceFor(p.id, qty) : null;
 let submitting = false;
+
+/* The page shows and sends the quantity the price was computed for, after the
+   product's own range is applied. The Worker rejects anything else. */
+function orderQty(){ return (calc && calc.qty) ? calc.qty : qty; }
+function qtyClamped(){ return !!(calc && !calc.contact && calc.qty && calc.qty !== rawQty); }
 const GOVS = [['cairo','Cairo'],['giza','Giza'],['alexandria','Alexandria'],['dakahlia','Dakahlia'],['redsea','Red Sea'],['beheira','Beheira'],['fayoum','Fayoum'],['gharbia','Gharbia'],['ismailia','Ismailia'],['menoufia','Menoufia'],['minya','Minya'],['qalyubia','Qalyubia'],['newvalley','New Valley'],['suez','Suez'],['aswan','Aswan'],['assiut','Assiut'],['benisuef','Beni Suef'],['portsaid','Port Said'],['damietta','Damietta'],['sharkia','Sharkia'],['southsinai','South Sinai'],['kafrelsheikh','Kafr El Sheikh'],['matrouh','Matrouh'],['luxor','Luxor'],['qena','Qena'],['northsinai','North Sinai'],['sohag','Sohag']];
 
 
@@ -107,8 +114,9 @@ function renderSummary(){
     <div style="display:flex;gap:12px;margin-bottom:16px">
       <img src="${p.img}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
       <div><strong style="font-size:14.5px">${t('p.' + p.id + '.name')}</strong>
-      <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${qty}</div></div>
+      <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${orderQty()}</div></div>
     </div>
+    ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t(p.type === 'fixed' ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, orderQty())}</p>` : ''}
     <div class="line"><span>${t('ck.unit')}</span><span>${window.money(unit)}</span></div>
     <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
     <div class="line total"><span>${t('common.total')}</span><span>${window.money(total)}</span></div>
@@ -170,32 +178,53 @@ function serverMessage(err){
   return t('ck.netErr');
 }
 
+/* Turnstile tokens are single-use server-side, so a failed submit has to clear the
+   widget or every retry is refused until the widget refreshes itself. */
+function resetTurnstile(){
+  try {
+    if (window.turnstile && typeof window.turnstile.reset === 'function'){
+      if (window.HEXA_TS_ID) window.turnstile.reset(window.HEXA_TS_ID);
+      else window.turnstile.reset();
+    }
+  } catch (e) {}
+  if (typeof window.hexaMountTurnstile === 'function'){ try { window.hexaMountTurnstile(); } catch (e) {} }
+}
+
+/* No token yet: keep the button usable and say what to do, instead of leaving it dead. */
+function showTurnstileProblem(){
+  const box = document.getElementById('formAlert');
+  if (box){
+    box.innerHTML = '<div class="alert err">' + t('ck.tsRetry') + '</div>';
+    box.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+  submitting = false;
+  const btn = document.getElementById('submitBtn');
+  if (btn){ btn.textContent = t('ck.submit'); syncSubmit(); }
+  resetTurnstile();
+}
+
 async function submit(e){
   e.preventDefault();
   if (submitting) return;
   if (!validate()) return;
   const btn = document.getElementById('submitBtn');
   if (btn.disabled) return;
+  const tsToken = (window.turnstile && window.turnstile.getResponse) ? window.turnstile.getResponse() : '';
+  if (!tsToken){ showTurnstileProblem(); return; }
   submitting = true; btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> ' + t('ck.submitting');
   const body = {
-    productId: p.id, qty: qty,
+    productId: p.id, qty: orderQty(),
     name: document.getElementById('name').value.trim(),
     email: document.getElementById('email').value.trim(),
     phone: document.getElementById('phone').value.trim(),
     address: document.getElementById('address').value.trim(),
     city: document.getElementById('city').value.trim(),
     notes: document.getElementById('notes').value.trim(),
-    lang: window.I18N.current
+    lang: window.I18N.current,
+    turnstileToken: tsToken
   };
   try {
-    body.turnstileToken = (window.turnstile && window.turnstile.getResponse()) ? window.turnstile.getResponse() : '';
-    if (!body.turnstileToken) {
-      const el = document.querySelector('.cf-turnstile');
-      if (el) el.scrollIntoView({ block: 'center' });
-      window.toast && window.toast(t('srv.TURNSTILE'));
-      return;
-    }
     const res = await window.API.post('/api/orders', body, {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey() }, timeout: 45000
     });
@@ -207,6 +236,7 @@ async function submit(e){
     box.innerHTML = '<div class="alert err">' + serverMessage(err) + '</div>';
     box.scrollIntoView({ behavior:'smooth', block:'center' });
     submitting = false; btn.textContent = t('ck.submit'); syncSubmit();
+    resetTurnstile();
   }
 }
 
@@ -235,8 +265,10 @@ document.addEventListener('hexa:lang', renderAll);
   function hexaMountTurnstile(){
     var el = document.getElementById('tsBox');
     if (!el || !window.turnstile || el.getAttribute('data-mounted') === '1') return;
-    el.setAttribute('data-mounted','1');
-    try { window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto' }); } catch (e) {}
+    try {
+      window.HEXA_TS_ID = window.turnstile.render(el, { sitekey: '0x4AAAAAAGpxQz1f7F6LQI87', theme: 'auto' });
+      el.setAttribute('data-mounted','1');
+    } catch (e) {}
   }
   window.addEventListener('load', hexaMountTurnstile);
   document.addEventListener('DOMContentLoaded', hexaMountTurnstile);
