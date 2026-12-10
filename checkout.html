@@ -65,6 +65,7 @@
           </label>
           <div class="err" data-i18n="ck.errAgree">Please accept the terms.</div>
         </div>
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGpxQz1f7F6LQI87" data-theme="auto" style="margin:6px 0 14px"></div>
         <button class="btn btn-primary" type="submit" id="submitBtn" style="width:100%;height:52px;font-size:16px" data-i18n="ck.submit">Place order</button>
         <p class="hint" style="margin-top:12px" data-i18n="ck.nextStepNote">The next step shows the exact amount and the transfer number. Nothing is charged until you send the transfer.</p>
       </form>
@@ -78,6 +79,7 @@
 <script src="assets/js/i18n.js?v=2026-12-10-2430"></script>
 <script src="assets/js/i18n-products.js?v=2026-12-10-2430"></script>
 <script src="assets/js/api.js?v=2026-12-10-2430"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script src="assets/js/ui.js?v=2026-12-10-2430"></script>
 <script>
 const qs = new URLSearchParams(location.search);
@@ -187,6 +189,13 @@ async function submit(e){
     lang: window.I18N.current
   };
   try {
+    body.turnstileToken = (window.turnstile && window.turnstile.getResponse()) ? window.turnstile.getResponse() : '';
+    if (!body.turnstileToken) {
+      const el = document.querySelector('.cf-turnstile');
+      if (el) el.scrollIntoView({ block: 'center' });
+      window.toast && window.toast(t('srv.TURNSTILE'));
+      return;
+    }
     const res = await window.API.post('/api/orders', body, {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey() }, timeout: 45000
     });
