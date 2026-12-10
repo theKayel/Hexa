@@ -28,7 +28,7 @@ let qty = 1;
 
 function render(){
   const box = document.getElementById('pdp');
-  if (!p){ box.innerHTML = '<p style="padding:60px 0">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
+  if (!p){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
   document.title = t('p.' + p.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';
   const isContact = p.type === 'contact';
