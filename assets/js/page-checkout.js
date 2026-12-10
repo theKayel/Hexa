@@ -81,6 +81,7 @@ function validate(){
   const emailOk = !emailVal || /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(emailVal); invalid('f-email', !emailOk); if (!emailOk) problems.push(t('ck.errEmail'));
   const addrOk = v('address').length >= 10; invalid('f-address', !addrOk); if (!addrOk) problems.push(t('ck.errAddress'));
   const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); if (!cityOk) problems.push(t('ck.errCity'));
+  const notesOk = v('notes').length >= 3; invalid('f-notes', !notesOk); if (!notesOk) problems.push(t('ck.errNotes'));
   const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); if (!agreeOk) problems.push(t('ck.errAgree'));
   showProblems(problems);
   return problems.length === 0;
