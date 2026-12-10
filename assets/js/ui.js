@@ -147,6 +147,22 @@
 
   window.HEXA_saveOrder = saveOrder;
 
+
+  /* ---------- service worker (network-first HTML) ---------- */
+  function swBoot(){
+    if (!('serviceWorker' in navigator)) return;
+    const on = !window.HEXA_CONFIG || window.HEXA_CONFIG.swEnabled !== false;
+    if (!on){
+      const s = document.createElement('script');
+      s.src = '/sw-kill.js';
+      document.head.appendChild(s);
+      return;
+    }
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(){});
+    });
+  }
+
   function chrome(){
     const h = document.getElementById('site-header');
     if (h) h.outerHTML = `
@@ -202,7 +218,7 @@
     <div>
       <div class="brand" style="margin-bottom:8px">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></div>
       <p style="color:var(--muted);font-size:13.5px;max-width:26em" data-i18n="ft.about">Premium NFC cards.</p>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© ${new Date().getFullYear()} HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span></p>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© ${new Date().getFullYear()} HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span><br><span style="opacity:.65">Build ${window.HEXA_PAGE_VERSION || ''}</span></p>
     </div>
     <div>
       <h4 data-i18n="ft.shop">Shop</h4>
@@ -258,6 +274,7 @@
   document.addEventListener('DOMContentLoaded', function(){
     chrome();
   wireMenu();
+    swBoot();
     applyLang(window.I18N.current);
     document.dispatchEvent(new CustomEvent('hexa:ready'));
   });
