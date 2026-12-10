@@ -1,5 +1,4 @@
 User-agent: *
-Disallow: /panel/
 Allow: /
 
 Sitemap: https://hexagosolutions.tech/sitemap.xml

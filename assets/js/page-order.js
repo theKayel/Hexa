@@ -1,0 +1,124 @@
+const qs = new URLSearchParams(location.search);
+const ref = qs.get('ref'), token = qs.get('token');
+let code = token || '';
+let currentOrder = null;   // last order loaded, so a language switch can redraw it
+let lookupMsgKey = '';     // translation key for the message above the lookup form
+let viewState = 'init';    // 'init' | 'loading' | 'order' | 'lookup'
+
+function statusBlock(o){
+  const status = String(o.status || '');
+  const cls = /^[a-z_]+$/.test(status) ? status : 'pending';
+  const labelKey = 'st.' + status;
+  const label = t(labelKey);
+  const noteKey = labelKey + 'Note';
+  const note = t(noteKey);
+  return `<span class="badge ${cls}">${label === labelKey ? status : label}</span>` +
+    (note && note !== noteKey ? `<p style="color:var(--muted);margin:10px 0 0">${note}</p>` : '');
+}
+
+function renderOrder(o){
+  const view = document.getElementById('orderView');
+  viewState = 'order';
+  currentOrder = o;
+  view.innerHTML = `
+      <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.title')}</h1>
+      <p style="color:var(--muted);margin:0 0 22px">${t('order.sub')}</p>
+      <div class="summary" style="position:static;max-width:none">
+        <div class="line"><span>${t('order.ref')}</span><strong class="mono" style="color:var(--text)">${String(o.ref).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</strong></div>
+        <div class="line"><span>${t('order.code')}</span><span style="display:flex;gap:8px;align-items:center;color:var(--text)">
+          <strong class="mono" id="accessCode">${String(code).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</strong>
+          <button class="btn btn-ghost" type="button" id="copyCode" style="height:30px;padding:0 11px;font-size:12.5px">${t('pay.copy')}</button></span></div>
+        <div class="line"><span>${t('ck.product')}</span><span style="color:var(--text)">${t('p.' + o.product_id + '.name')} <span class="bidi-ltr">&times; ${window.num(o.qty)}</span></span></div>
+        <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
+        ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text)"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2541" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:6px">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
+        <div class="line"><span>${t('order.status')}</span><span style="text-align:end">${statusBlock(o)}</span></div>
+        <div class="line"><span>${t('ck.deliveryNote')}</span><span></span></div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+        ${o.status === 'pending_payment' ? `<a class="btn btn-primary" href="pay.html?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(token)}">${t('order.payNow')}</a>` : ''}
+        <a class="btn btn-primary" href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?token=${encodeURIComponent(token)}" target="_blank" rel="noopener">${t('order.invoice')}</a>
+        <a class="btn btn-ghost" href="index.html#shop">${t('nav.shop')}</a>
+        <a class="btn btn-ghost" href="contact.html">${t('ft.contact')}</a>
+      </div>`;
+    if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
+    const cb = document.getElementById('copyCode');
+    if (cb) cb.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(code); }
+      catch (e) {
+        const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e2) {}
+        document.body.removeChild(ta);
+      }
+      cb.textContent = t('pay.copied');
+      setTimeout(() => { cb.textContent = t('pay.copy'); }, 1600);
+    });
+}
+
+async function show(){
+  const view = document.getElementById('orderView');
+  viewState = 'loading';
+  view.innerHTML = '<p>' + t('common.loading') + '...</p>';
+  try {
+    const o = await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(token));
+    if (!code) { const el = document.getElementById('codeInput'); if (el) code = el.value.trim(); }
+    lookupMsgKey = '';
+    renderOrder(o);
+  } catch (e){
+    currentOrder = null;
+    lookupMsgKey = (e && e.status === 404) ? 'order.notFound' : 'order.netErr';
+    renderLookup();
+  }
+}
+
+function renderLookup(){
+  const view = document.getElementById('orderView');
+  const prevRef = (document.getElementById('lkRef') || {}).value || '';
+  const prevTok = (document.getElementById('lkTok') || {}).value || '';
+  viewState = 'lookup';
+  view.innerHTML = lookupForm(lookupMsgKey ? t(lookupMsgKey) : '');
+  wireLookup();
+  const r = document.getElementById('lkRef'), tk = document.getElementById('lkTok');
+  if (r && prevRef) r.value = prevRef;
+  if (tk && prevTok) tk.value = prevTok;
+}
+
+function lookupForm(msg){
+  return `
+    <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.lookupTitle')}</h1>
+    <p style="color:var(--muted);margin:0 0 22px">${t('order.lookupSub')}</p>
+    ${msg ? '<div class="alert err">' + msg + '</div>' : ''}
+    <div id="lkAlert"></div>
+    <form id="lk" style="max-width:460px" novalidate>
+      <div class="field"><label>${t('order.ref')}</label><input id="lkRef" type="text" placeholder="HX-XXXXXX" required></div>
+      <div class="field"><label>${t('order.code')}</label><input id="lkTok" type="text" required></div>
+      <button class="btn btn-primary" type="submit">${t('order.check')}</button>
+    </form>`;
+}
+function wireLookup(){
+  const f = document.getElementById('lk');
+  if (!f) return;
+  f.onsubmit = e => { e.preventDefault();
+    const r = document.getElementById('lkRef').value.trim().toUpperCase();
+    const tk = document.getElementById('lkTok').value.trim();
+    const box = document.getElementById('lkAlert');
+    if (!r || !tk){
+      if (box) box.innerHTML = '<div class="alert err">' + t('order.errMissing') + '</div>';
+      const empty = !r ? document.getElementById('lkRef') : document.getElementById('lkTok');
+      if (empty) empty.focus();
+      return;
+    }
+    if (box) box.innerHTML = '';
+    location.href = 'order.html?ref=' + encodeURIComponent(r) + '&token=' + encodeURIComponent(tk);
+  };
+}
+document.addEventListener('hexa:ready', () => {
+  if (ref && token) show();
+  else { currentOrder = null; lookupMsgKey = ''; renderLookup(); }
+});
+
+/* The order card and the lookup form are drawn by script, so a language switch has to
+   redraw them: applyI18n only reaches the markup that is in the page. */
+document.addEventListener('hexa:lang', () => {
+  if (viewState === 'order' && currentOrder) renderOrder(currentOrder);
+  else if (viewState === 'lookup') renderLookup();
+});
