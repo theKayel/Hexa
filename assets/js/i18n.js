@@ -57,7 +57,7 @@ en: {
   'pay.wait':'Confirm becomes available in {s} seconds.','pay.waitBtn':'Please wait {s}s','pay.ready':'You can confirm now.','pay.confirm':'Confirm transfer','pay.sending':'Sending...',
   'pay.afterNote':'After you confirm, our team checks the transfer and updates your order status.',
   'st.pending_payment':'Awaiting payment','st.pending_paymentNote':'Send the transfer, then confirm it on the payment page. We check it and update the status.',
-  'order.payNow':'Complete payment','order.method':'Payment method',
+  'order.payNow':'Complete payment','order.method':'Payment method','order.code':'Access code',
   'srv.ALREADY_PAID':'Payment was already submitted for this order. Check the order status.',
   'srv.SENDER':'Enter the Egyptian wallet number you paid from.',
 
@@ -140,7 +140,7 @@ ar: {
   'pay.wait':'يتاح زر التأكيد خلال {s} ثانية.','pay.waitBtn':'انتظر {s} ثانية','pay.ready':'يمكنك التأكيد الآن.','pay.confirm':'تأكيد التحويل','pay.sending':'جارٍ الإرسال...',
   'pay.afterNote':'بعد التأكيد يتحقق فريقنا من التحويل ويحدّث حالة الطلب.',
   'st.pending_payment':'بانتظار الدفع','st.pending_paymentNote':'أجرِ التحويل ثم أكّده من صفحة الدفع، ونتحقق منه ونحدّث الحالة.',
-  'order.payNow':'إتمام الدفع','order.method':'طريقة الدفع',
+  'order.payNow':'إتمام الدفع','order.method':'طريقة الدفع','order.code':'كود الوصول',
   'srv.ALREADY_PAID':'تم إرسال الدفع لهذا الطلب من قبل. تحقق من حالة الطلب.',
   'srv.SENDER':'أدخل رقم المحفظة المصري الذي حوّلت منه.',
 

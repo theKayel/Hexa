@@ -3,11 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="cache-control" content="no-store, must-revalidate">
-<script>window.HEXA_PAGE_VERSION="2026-12-10-2145";</script>
+<script>window.HEXA_PAGE_VERSION="2026-12-10-2200";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pay for your order | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2145">
+<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2200">
+<style>
+  .pay-amount-wrap{display:block;margin-top:14px;padding:16px 18px;border-radius:14px;background:rgba(245,179,1,.14);border:1.5px solid rgba(245,179,1,.45)}
+  .pay-amount-label{display:block;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .pay-amount{display:block;margin-top:8px;font-size:clamp(28px,7vw,38px);line-height:1.05;font-weight:800;color:#8a6300;word-break:break-word}
+  html[data-theme="dark"] .pay-amount{color:#ffd23f}
+  @media (max-width:420px){ .pay-amount-wrap{padding:14px} .pay-amount{font-size:30px} }
+</style>
+
 </head>
 <body data-page="pay">
 <header id="site-header"></header>
@@ -46,12 +54,12 @@
   </div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=2026-12-10-2145"></script>
-<script src="assets/js/catalog.js?v=2026-12-10-2145"></script>
-<script src="assets/js/i18n.js?v=2026-12-10-2145"></script>
-<script src="assets/js/i18n-products.js?v=2026-12-10-2145"></script>
-<script src="assets/js/api.js?v=2026-12-10-2145"></script>
-<script src="assets/js/ui.js?v=2026-12-10-2145"></script>
+<script src="assets/js/config.js?v=2026-12-10-2200"></script>
+<script src="assets/js/catalog.js?v=2026-12-10-2200"></script>
+<script src="assets/js/i18n.js?v=2026-12-10-2200"></script>
+<script src="assets/js/i18n-products.js?v=2026-12-10-2200"></script>
+<script src="assets/js/api.js?v=2026-12-10-2200"></script>
+<script src="assets/js/ui.js?v=2026-12-10-2200"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const ref = qs.get('ref') || '';
@@ -77,12 +85,15 @@ function renderAmount(){
       ${p ? `<img src="${p.img}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2)">` : ''}
       <div><strong style="font-size:14.5px">${pname}</strong><div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${order.qty}</div></div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:800;font-size:20px"><span>${t('pay.exact')}</span><span>${window.money(order.total)}</span></div>
-    <p class="hint" style="margin:10px 0 0">${t('pay.exactNote')}</p>`;
+    <div class="pay-amount-wrap">
+      <span class="pay-amount-label">${t('pay.exact')}</span>
+      <span class="pay-amount">${window.money(order.total)}</span>
+    </div>
+    <p class="hint" style="margin:12px 0 0">${t('pay.exactNote')}</p>`;
 }
 
 function pmIcon(id){
-  return `<img src="assets/img/pm-${id}.png?v=2026-12-10-2145" alt="" width="22" height="22" style="border-radius:6px;vertical-align:-6px;margin-inline-end:8px;display:inline-block">`;
+  return `<img src="assets/img/pm-${id}.png?v=2026-12-10-2200" alt="" width="22" height="22" style="border-radius:6px;vertical-align:-6px;margin-inline-end:8px;display:inline-block">`;
 }
 
 function renderPay(){

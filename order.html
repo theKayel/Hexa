@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="cache-control" content="no-store, must-revalidate">
-<script>window.HEXA_PAGE_VERSION="2026-12-10-2145";</script>
+<script>window.HEXA_PAGE_VERSION="2026-12-10-2200";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Your order | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2145">
+<link rel="stylesheet" href="assets/css/app.css?v=2026-12-10-2200">
 </head>
 <body data-page="order">
 <header id="site-header"></header>
@@ -15,15 +15,16 @@
   <div id="orderView" style="max-width:760px;margin:0 auto"></div>
 </main>
 <footer id="site-footer"></footer>
-<script src="assets/js/config.js?v=2026-12-10-2145"></script>
-<script src="assets/js/catalog.js?v=2026-12-10-2145"></script>
-<script src="assets/js/i18n.js?v=2026-12-10-2145"></script>
-<script src="assets/js/i18n-products.js?v=2026-12-10-2145"></script>
-<script src="assets/js/api.js?v=2026-12-10-2145"></script>
-<script src="assets/js/ui.js?v=2026-12-10-2145"></script>
+<script src="assets/js/config.js?v=2026-12-10-2200"></script>
+<script src="assets/js/catalog.js?v=2026-12-10-2200"></script>
+<script src="assets/js/i18n.js?v=2026-12-10-2200"></script>
+<script src="assets/js/i18n-products.js?v=2026-12-10-2200"></script>
+<script src="assets/js/api.js?v=2026-12-10-2200"></script>
+<script src="assets/js/ui.js?v=2026-12-10-2200"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const ref = qs.get('ref'), token = qs.get('token');
+let code = token || '';
 
 function statusBlock(o){
   return `<span class="badge ${o.status}">${t('st.' + o.status)}</span>
@@ -35,14 +36,18 @@ async function show(){
   view.innerHTML = '<p>' + t('common.loading') + '...</p>';
   try {
     const o = await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(token));
+    if (!code) { const el = document.getElementById('codeInput'); if (el) code = el.value.trim(); }
     view.innerHTML = `
       <h1 style="font-size:clamp(24px,3vw,32px);margin:0 0 6px">${t('order.title')}</h1>
       <p style="color:var(--muted);margin:0 0 22px">${t('order.sub')}</p>
       <div class="summary" style="position:static;max-width:none">
         <div class="line"><span>${t('order.ref')}</span><strong class="mono" style="color:var(--text)">${o.ref}</strong></div>
+        <div class="line"><span>${t('order.code')}</span><span style="display:flex;gap:8px;align-items:center;color:var(--text)">
+          <strong class="mono" id="accessCode">${code}</strong>
+          <button class="btn btn-ghost" type="button" id="copyCode" style="height:30px;padding:0 11px;font-size:12.5px">${t('pay.copy')}</button></span></div>
         <div class="line"><span>${t('ck.product')}</span><span style="color:var(--text)">${t('p.' + o.product_id + '.name')} &times; ${o.qty}</span></div>
         <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
-        ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text)"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2145" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:6px">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
+        ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text)"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2200" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:6px">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
         <div class="line"><span>${t('order.status')}</span><span style="text-align:end">${statusBlock(o)}</span></div>
         <div class="line"><span>${t('ck.deliveryNote')}</span><span></span></div>
       </div>
@@ -53,6 +58,17 @@ async function show(){
         <a class="btn btn-ghost" href="contact.html">${t('ft.contact')}</a>
       </div>`;
     if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
+    const cb = document.getElementById('copyCode');
+    if (cb) cb.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(code); }
+      catch (e) {
+        const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e2) {}
+        document.body.removeChild(ta);
+      }
+      cb.textContent = t('pay.copied');
+      setTimeout(() => { cb.textContent = t('pay.copy'); }, 1600);
+    });
   } catch (e){
     const msg = (e && e.status === 404) ? t('order.notFound') : t('order.netErr');
     view.innerHTML = lookupForm(msg);
