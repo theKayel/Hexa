@@ -74,6 +74,13 @@
     return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
   }
 
+  function sideTrackBlock(){
+    return `<div class="side-track">
+      <h4 data-i18n="menu.track">Track your orders</h4>
+      <div id="sideOrders"><p class="hint" data-i18n="menu.noOrders">No orders saved in this browser.</p></div>
+    </div>`;
+  }
+
   function storedOrders(){
     try { const a = JSON.parse(localStorage.getItem('hexa_orders') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
   }
@@ -176,6 +183,7 @@
       <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
       <a href="returns.html" data-i18n="nav.returns">Returns</a>
       <a href="contact.html" data-i18n="nav.contact">Contact</a>
+      <a href="order.html" class="nav-track" data-i18n="nav.track">Track order</a>
     </nav>
     <div class="spacer"></div>
     <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">${searchIcon()}</button>
@@ -198,17 +206,15 @@
       <strong data-i18n="menu.title">Menu</strong>
       <button class="icon-btn" type="button" data-close="1" aria-label="Close">✕</button>
     </div>
+    ${sideTrackBlock()}
     <nav class="side-nav">
       <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
       <a href="index.html#how" data-i18n="nav.how">How it works</a>
       <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
       <a href="returns.html" data-i18n="nav.returns">Returns</a>
+      <a href="faq.html" data-i18n="nav.faq">FAQ</a>
       <a href="contact.html" data-i18n="ft.contact">Contact us</a>
     </nav>
-    <div class="side-track">
-      <h4 data-i18n="menu.track">Track your orders</h4>
-      <div id="sideOrders"><p class="hint" data-i18n="menu.noOrders">No orders saved in this browser.</p></div>
-    </div>
   </aside>
 </div>`;
     const f = document.getElementById('site-footer');
@@ -218,13 +224,14 @@
     <div>
       <div class="brand" style="margin-bottom:8px">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></div>
       <p style="color:var(--muted);font-size:13.5px;max-width:26em" data-i18n="ft.about">Premium NFC cards.</p>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© ${new Date().getFullYear()} HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span><br><span style="opacity:.65">Build ${window.HEXA_PAGE_VERSION || ''}</span></p>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:14px">© ${new Date().getFullYear()} HexaGO Solutions. <span data-i18n="ft.rights">All rights reserved.</span></p>
     </div>
     <div>
       <h4 data-i18n="ft.shop">Shop</h4>
       <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
       <a href="index.html#how" data-i18n="nav.how">How it works</a>
       <a href="order.html" data-i18n="order.lookupTitle">Track an order</a>
+      <a href="faq.html" data-i18n="ft.faq">FAQ</a>
       <a href="contact.html" data-i18n="ft.contact">Contact us</a>
     </div>
     <div>
@@ -240,8 +247,22 @@
     if (themeBtn) themeBtn.onclick = window.toggleTheme;
     const langBtn = document.getElementById('langBtn');
     if (langBtn) langBtn.onclick = window.toggleLang;
+    injectChromeStyles();
     applyTheme(root.getAttribute('data-theme'));
     wireSearch();
+  }
+
+  function injectChromeStyles(){
+    if (document.getElementById('hexaChromeStyles')) return;
+    const s = document.createElement('style');
+    s.id = 'hexaChromeStyles';
+    s.textContent = [
+      '.nav .nav-track{color:var(--accent)}',
+      '.nav .nav-track:hover{text-decoration:underline}',
+      '@media(max-width:960px){.nav .nav-track{display:none}}',
+      '.side-menu .side-track{border-top:0;padding-top:0;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}'
+    ].join('');
+    document.head.appendChild(s);
   }
 
   function wireSearch(){
