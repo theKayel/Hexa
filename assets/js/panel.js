@@ -133,9 +133,27 @@
     $('appView').hidden = which !== 'app';
   }
 
-  function logout(){
+  function clearSession(){
     token = ''; sessionStorage.removeItem(TOKEN_KEY); show('login');
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    // Do not leave customer rows sitting behind the login form.
+    ['ordersOut', 'logsOut', 'notifsOut', 'bansOut'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
+    ['whoami', 'pageInfo', 'logsInfo'].forEach(id => { const el = $(id); if (el) el.textContent = ''; });
+  }
+
+  function logout(){ clearSession(); }
+
+  /* Sign out has to end the session on the server: clearing sessionStorage
+     alone left the token valid for hours. */
+  async function signOut(btn){
+    if (btn) btn.disabled = true;
+    try {
+      if (token) {
+        await fetch(window.API.base + '/api/panel/logout', { method: 'POST', headers: auth(), mode: 'cors', cache: 'no-store' });
+      }
+    } catch (e) { /* the local session still goes */ }
+    clearSession();
+    if (btn) btn.disabled = false;
   }
 
   /* ---------- login ---------- */
@@ -163,7 +181,7 @@
       box.innerHTML = '<div class="alert err">' + msg + '</div>';
     }
   });
-  $('logoutBtn').onclick = logout;
+  $('logoutBtn').onclick = () => signOut($('logoutBtn'));
 
   /* ---------- tabs ---------- */
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
