@@ -187,7 +187,7 @@
       <a href="index.html#how" data-i18n="nav.how">How it works</a>
       <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
       <a href="returns.html" data-i18n="nav.returns">Returns</a>
-      <a href="contact.html" data-i18n="nav.contact">Contact us</a>
+      <a href="contact.html" data-i18n="ft.contact">Contact us</a>
     </nav>
     <div class="side-track">
       <h4 data-i18n="menu.track">Track your orders</h4>
