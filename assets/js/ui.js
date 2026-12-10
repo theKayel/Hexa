@@ -168,9 +168,12 @@
   fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
     .then(function(r){ return r.json(); })
     .then(function(d){
-      if (d && d.version && d.version !== mine && !sessionStorage.getItem('hexa_reload_' + d.version)){
+      if (d && d.version && d.version !== mine){
+        var u = new URL(location.href);
+        if (u.searchParams.get('_v') === d.version) return;
         sessionStorage.setItem('hexa_reload_' + d.version, '1');
-        location.reload();
+        u.searchParams.set('_v', d.version);
+        location.replace(u.toString());
       }
     })
     .catch(function(){});
