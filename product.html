@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://hexa-store-api.hexagosolutions.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta http-equiv="cache-control" content="no-store, must-revalidate">
-<script>window.HEXA_PAGE_VERSION="2026-12-10-2541";</script>
+<script src="assets/js/version.js?v=2026-12-10-2541"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Product | HexaGO</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -29,103 +31,6 @@
 <script src="assets/js/i18n-products.js?v=2026-12-10-2541"></script>
 <script src="assets/js/api.js?v=2026-12-10-2541"></script>
 <script src="assets/js/ui.js?v=2026-12-10-2541"></script>
-<script>
-const id = new URLSearchParams(location.search).get('id');
-const p = (window.HEXA_CATALOG || []).find(x => x.id === id);
-let qty = 1;
-
-function render(){
-  const box = document.getElementById('pdp');
-  if (!p){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
-  document.title = t('p.' + p.id + '.name') + ' | HexaGO';
-  const isTier = p.type === 'tier';
-  const isContact = p.type === 'contact';
-  qty = isTier ? p.min : 1;
-  const calc = window.HEXA_priceFor(p.id, qty);
-  let priceHtml, buyHtml, totalHtml = '';
-  const totalLine = amount => `<div class="total-line"><span>${t('common.total')}</span>
-      <strong id="totalOut">${window.money(amount)}</strong></div>`;
-  const num = n => (window.I18N.current === 'ar') ? Number(n).toLocaleString('ar-EG') : String(n);
-
-  if (isContact){
-    priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
-    buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
-  } else if (isTier){
-    priceHtml = window.money(calc.unit) + ' <small>' + t('product.each') + '</small>';
-    buyHtml = `<div class="qty">
-        <button type="button" id="minus" aria-label="minus">&minus;</button>
-        <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
-        <button type="button" id="plus" aria-label="plus">+</button>
-      </div>
-      <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = totalLine(calc.total);
-  } else {
-    priceHtml = window.money(p.price);
-    buyHtml = `<div class="qty">
-        <button type="button" id="minus" aria-label="minus">&minus;</button>
-        <input id="qty" type="text" inputmode="numeric" value="1" aria-label="${t('common.qty')}">
-        <button type="button" id="plus" aria-label="plus">+</button>
-      </div>
-      <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = totalLine(p.price);
-  }
-
-  const tierNote = isTier
-    ? `<div class="notice" style="margin-bottom:16px">${t('product.tierRange')}:
-        <strong style="color:var(--text)"><span class="bidi-ltr">${num(p.min)}&ndash;${num(p.max)}</span></strong></div>` : '';
-  const contactNote = isContact
-    ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
-
-  box.innerHTML = `
-    <div class="shot"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}">
-      <p class="tiny" style="padding:0 12px 10px">${t('product.imageNote')}</p>
-    </div>
-    <div>
-      <h1>${t('p.' + p.id + '.name')}</h1>
-      <p class="lead">${t('p.' + p.id + '.desc')}</p>
-      <div class="price" style="font-size:26px;margin-bottom:14px">${priceHtml}</div>
-      ${contactNote}${tierNote}
-      <ul class="ticks">
-        <li>${t('product.ship')}</li>
-        <li>${t('product.warranty')}</li>
-        <li>${t('product.prepaid')}</li>
-        <li>${t('product.secure')}</li>
-      </ul>
-      ${totalHtml}
-      <div class="buyrow">${buyHtml}</div>
-    </div>`;
-  wire();
-}
-
-function wire(){
-  const q = document.getElementById('qty');
-  if (!q) return;
-  /* Arabic keyboards type ٥ where the page expects 5: accept both. */
-  const digits = v => String(v == null ? '' : v)
-    .replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
-    .replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0);
-  const clamp = v => {
-    let n = parseInt(digits(v), 10); if (isNaN(n)) n = p.type === 'tier' ? p.min : 1;
-    if (p.type === 'tier') n = Math.min(Math.max(n, p.min), p.max);
-    else n = Math.min(Math.max(n, 1), 99);
-    return n;
-  };
-  function upd(){
-    qty = clamp(q.value); q.value = window.num(qty);
-    const c = window.HEXA_priceFor(p.id, qty);
-    const out = document.getElementById('totalOut');
-    if (out) out.textContent = c && !c.contact ? window.money(c.total) : '-';
-  }
-  document.getElementById('minus').onclick = () => { q.value = clamp(qty - 1); upd(); };
-  document.getElementById('plus').onclick = () => { q.value = clamp(qty + 1); upd(); };
-  q.oninput = upd; q.onblur = upd;
-  document.getElementById('orderBtn').onclick = () => {
-    location.href = 'checkout.html?id=' + encodeURIComponent(p.id) + '&qty=' + encodeURIComponent(qty);
-  };
-  upd();
-}
-document.addEventListener('hexa:ready', render);
-document.addEventListener('hexa:lang', render);
-</script>
+<script src="assets/js/page-product.js?v=2026-12-10-2541"></script>
 </body>
 </html>
