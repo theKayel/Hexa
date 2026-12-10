@@ -63,6 +63,54 @@
 
   function auth(){ return token ? { Authorization: 'Bearer ' + token } : {}; }
 
+  /* Credentials travel in headers, never in a URL: a token in a query string
+     ends up in history, in the Referer header and in any link that gets
+     forwarded. Fetch the bytes with the Authorization header, then hand the
+     browser a blob URL that carries no credential. */
+  async function fetchBlob(path){
+    const r = await fetch(window.API.base + path, { headers: auth(), mode: 'cors', cache: 'no-store' });
+    if (r.status === 401){ logout(); throw new Error('Session expired'); }
+    if (!r.ok){
+      let msg = 'HTTP ' + r.status;
+      try { const d = await r.json(); if (d && d.error) msg = d.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    return r.blob();
+  }
+
+  function saveBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function imageExt(type){
+    return type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
+  }
+
+  async function openScreenshot(ref){
+    const w = window.open('', '_blank');   // opened synchronously so the popup blocker allows it
+    try {
+      const blob = await fetchBlob('/api/panel/screenshot/' + encodeURIComponent(ref));
+      const url = URL.createObjectURL(blob);
+      if (w) w.location.href = url;
+      else saveBlob(blob, 'screenshot-' + ref + imageExt(blob.type));
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (err){
+      if (w) w.close();
+      window.toast(err.message);
+    }
+  }
+
+  async function downloadInvoice(ref, btn){
+    if (btn) btn.disabled = true;
+    try { saveBlob(await fetchBlob('/api/invoice/' + encodeURIComponent(ref) + '.pdf'), 'invoice-' + ref + '.pdf'); }
+    catch (err){ window.toast(err.message); }
+    finally { if (btn) btn.disabled = false; }
+  }
+
   async function api(path, opts){
     opts = opts || {};
     const r = await fetch(window.API.base + path, {
@@ -189,10 +237,8 @@
               ${esc(stamp(o.created_at, true))}<br>IP: ${esc(o.ip || '')}
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/panel/screenshot/${encodeURIComponent(o.ref)}?ptoken=${encodeURIComponent(sessionStorage.getItem(TOKEN_KEY) || token || '')}">${t('panel.viewShot')}</a>
-              <a class="btn btn-ghost" style="height:36px" target="_blank" rel="noopener"
-                 href="${window.API.base}/api/invoice/${encodeURIComponent(o.ref)}.pdf?ptoken=${encodeURIComponent(token)}">Invoice PDF</a>
+              <button class="btn btn-ghost" style="height:36px" type="button" data-shot="${esc(o.ref)}">${t('panel.viewShot')}</button>
+              <button class="btn btn-ghost" style="height:36px" type="button" data-invoice="${esc(o.ref)}">${t('panel.invoice')}</button>
             </div>
           </div>
           <div>
@@ -209,6 +255,8 @@
           </div>
         </div>`;
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
+      cell.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => openScreenshot(b.dataset.shot));
+      cell.querySelectorAll('[data-invoice]').forEach(b => b.onclick = () => downloadInvoice(b.dataset.invoice, b));
       cell.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try {
