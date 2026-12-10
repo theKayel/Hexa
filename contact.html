@@ -58,7 +58,7 @@
 document.addEventListener('hexa:ready', async () => {
   const s = await window.API.settings();
   const wa = (s.whatsapp || window.HEXA_CONFIG.contactWhatsapp || '').replace(/[^\d+]/g, '');
-  const mail = s.email || window.HEXA_CONFIG.contactEmail;
+  const mail = (s.email || '').trim();
   const digits = wa.replace(/^\+/, '');
   [['waLink', 'waNum', wa ? 'https://wa.me/' + digits : 'contact.html', wa ? '+' + digits : ''],
    ['waLink2', 'waNum2', wa ? 'https://wa.me/' + digits : 'contact.html', wa ? '+' + digits : ''],
@@ -67,7 +67,9 @@ document.addEventListener('hexa:ready', async () => {
     const el = document.getElementById(a); if (el) el.href = href;
     const nb = document.getElementById(n); if (nb) nb.textContent = txt;
   });
-  if (!wa) ['waLink','waLink2'].forEach(id => { const e = document.getElementById(id); if (e) { e.textContent = mail; e.href = 'mailto:' + mail; } });
+  if (!wa) ['waLink','waLink2'].forEach(id => { const e = document.getElementById(id); if (e) { e.textContent = mail || 'Contact us'; e.href = mail ? 'mailto:' + mail : 'contact.html'; } });
+  // hide the email buttons entirely until a real address is set in the dashboard
+  if (!mail) ['mailLink','mailLink2'].forEach(id => { const e = document.getElementById(id); if (e) { const row = e.closest('.cta-row') || e.parentElement; if (row) row.style.display = 'none'; } });
 });
 </script>
 </body>
