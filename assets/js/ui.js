@@ -128,7 +128,7 @@
         go.disabled = true;
         try {
           await window.API.get('/api/orders/' + encodeURIComponent(ref) + '?token=' + encodeURIComponent(code));
-          location.href = 'order.html?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(code);
+          location.href = '/order?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(code);
         } catch (e) {
           go.disabled = false;
           fail(e && e.status === 404 ? t('order.notFound') : t('order.netErr'));
@@ -138,7 +138,7 @@
       return;
     }
     box.innerHTML = list.map(o => `
-      <a class="side-order" href="order.html?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(o.code)}">
+      <a class="side-order" href="/order?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(o.code)}">
         <span class="so-main"><strong class="mono">${o.ref}</strong>
           <span class="so-sub">${o.product ? t('p.' + o.product + '.name') : ''}</span></span>
         <span class="so-status" data-ref="${o.ref}">${t('menu.loading')}</span>
@@ -193,18 +193,18 @@
   <div class="wrap bar">
     <div class="hdr-top">
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" title="Menu">${menuIcon()}</button>
-      <a class="brand" href="index.html">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></a>
+      <a class="brand" href="/">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></a>
       <span class="hdr-gap"></span>
       <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
       <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>
     </div>
     <nav class="nav">
-      <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
-      <a href="index.html#how" data-i18n="nav.how">How it works</a>
-      <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
-      <a href="returns.html" data-i18n="nav.returns">Returns</a>
-      <a href="contact.html" data-i18n="nav.contact">Contact</a>
-      <a href="order.html" class="nav-track" data-i18n="nav.track">Track order</a>
+      <a href="/#shop" data-i18n="nav.shop">Shop</a>
+      <a href="/#how" data-i18n="nav.how">How it works</a>
+      <a href="/delivery" data-i18n="nav.delivery">Delivery</a>
+      <a href="/returns" data-i18n="nav.returns">Returns</a>
+      <a href="/contact" data-i18n="nav.contact">Contact</a>
+      <a href="/order" class="nav-track" data-i18n="nav.track">Track order</a>
     </nav>
     <div class="hdr-main">
       <div class="hdr-search">
@@ -213,7 +213,7 @@
                data-i18n-ph="common.searchPh" placeholder="Search products" aria-label="Search products">
         <div id="hdrResults" class="hdr-results" hidden></div>
       </div>
-      <a class="icon-btn cart-btn" id="cartBtn" href="cart.html" aria-label="Cart" title="Cart">${cartIcon()}<span id="cartCount" class="cart-count" hidden>0</span></a>
+      <a class="icon-btn cart-btn" id="cartBtn" href="/cart" aria-label="Cart" title="Cart">${cartIcon()}<span id="cartCount" class="cart-count" hidden>0</span></a>
     </div>
   </div>
 </header>
@@ -226,12 +226,12 @@
     </div>
     ${sideTrackBlock()}
     <nav class="side-nav">
-      <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
-      <a href="index.html#how" data-i18n="nav.how">How it works</a>
-      <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
-      <a href="returns.html" data-i18n="nav.returns">Returns</a>
-      <a href="faq.html" data-i18n="nav.faq">FAQ</a>
-      <a href="contact.html" data-i18n="ft.contact">Contact us</a>
+      <a href="/#shop" data-i18n="nav.shop">Shop</a>
+      <a href="/#how" data-i18n="nav.how">How it works</a>
+      <a href="/delivery" data-i18n="nav.delivery">Delivery</a>
+      <a href="/returns" data-i18n="nav.returns">Returns</a>
+      <a href="/faq" data-i18n="nav.faq">FAQ</a>
+      <a href="/contact" data-i18n="ft.contact">Contact us</a>
     </nav>
   </aside>
 </div>`;
@@ -246,18 +246,18 @@
     </div>
     <div>
       <h4 data-i18n="ft.shop">Shop</h4>
-      <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
-      <a href="index.html#how" data-i18n="nav.how">How it works</a>
-      <a href="order.html" data-i18n="order.lookupTitle">Track an order</a>
-      <a href="faq.html" data-i18n="ft.faq">FAQ</a>
-      <a href="contact.html" data-i18n="ft.contact">Contact us</a>
+      <a href="/#shop" data-i18n="nav.shop">Shop</a>
+      <a href="/#how" data-i18n="nav.how">How it works</a>
+      <a href="/order" data-i18n="order.lookupTitle">Track an order</a>
+      <a href="/faq" data-i18n="ft.faq">FAQ</a>
+      <a href="/contact" data-i18n="ft.contact">Contact us</a>
     </div>
     <div>
       <h4 data-i18n="ft.legal">Legal</h4>
-      <a href="terms.html" data-i18n="nav.terms">Terms of Service</a>
-      <a href="returns.html" data-i18n="nav.returns">Returns &amp; Refunds</a>
-      <a href="privacy.html" data-i18n="nav.privacy">Privacy Policy</a>
-      <a href="delivery.html" data-i18n="nav.delivery">Delivery</a>
+      <a href="/terms" data-i18n="nav.terms">Terms of Service</a>
+      <a href="/returns" data-i18n="nav.returns">Returns &amp; Refunds</a>
+      <a href="/privacy" data-i18n="nav.privacy">Privacy Policy</a>
+      <a href="/delivery" data-i18n="nav.delivery">Delivery</a>
     </div>
   </div>
 </footer>`;
@@ -302,7 +302,7 @@
         const banded = (p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers[0];
         const price = banded ? window.money(p.tiers[0][2])
           : p.type === 'contact' ? window.t('product.quote') : window.money(p.price);
-        return `<a class="hdr-hit" href="product.html?id=${encodeURIComponent(p.id)}">
+        return `<a class="hdr-hit" href="/product?id=${encodeURIComponent(p.id)}">
           <img src="${p.img}" alt="" width="44" height="44">
           <span class="hdr-hit-t"><strong>${window.t('p.' + p.id + '.name')}</strong><em>${price}</em></span></a>`;
       }).join('') : `<div class="hdr-none">${window.t('common.noresults')}</div>`;
@@ -319,7 +319,7 @@
         e.preventDefault();
         const first = res.querySelector('a.hdr-hit');
         if (first) location.href = first.getAttribute('href');
-        else { close(); location.href = 'index.html#shop'; }
+        else { close(); location.href = '/#shop'; }
       }
     });
     document.addEventListener('click', e => {

@@ -3,7 +3,7 @@ document.addEventListener('hexa:ready', async () => {
   const wa = (s.whatsapp || window.HEXA_CONFIG.contactWhatsapp || '').replace(/[^\d+]/g, '');
   const mail = (s.email || '').trim();
   const digits = wa.replace(/^\+/, '');
-  const waHref = wa ? 'https://wa.me/' + digits : 'contact.html';
+  const waHref = wa ? 'https://wa.me/' + digits : '/contact';
   ['waLink', 'waLink2'].forEach(id => { const e = document.getElementById(id); if (e) e.href = waHref; });
   ['mailLink', 'mailLink2'].forEach(id => { const e = document.getElementById(id); if (e) e.href = 'mailto:' + mail; });
   // the number is never written into the page; WhatsApp is the only way in

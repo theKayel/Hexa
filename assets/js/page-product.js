@@ -114,7 +114,7 @@ function render(){
   const b = baseEntry();
   /* Switched off in the panel: the product is not in the shop, so its page must
      not sell it either. The same answer as an id that does not exist. */
-  if (!b || b.hidden){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
+  if (!b || b.hidden){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="/">' + t('common.home') + '</a></p>'; return; }
   const p = current() || b;
   document.title = t('p.' + b.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';
@@ -145,7 +145,7 @@ function render(){
     totalHtml = totalLine(0);
   } else if (isContact){
     priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
-    buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
+    buyHtml = `<a class="btn btn-primary" href="/contact">${t('product.contactCta')}</a>`;
   } else if (isLadder || isTier){
     priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
     buyHtml = `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
@@ -326,7 +326,7 @@ function wire(p){
       if (box && box.scrollIntoView) box.scrollIntoView({ behavior:'smooth', block:'center' });
       return;
     }
-    location.href = 'checkout.html?id=' + encodeURIComponent(p.id) + '&qty=' + encodeURIComponent(qty);
+    location.href = '/checkout?id=' + encodeURIComponent(p.id) + '&qty=' + encodeURIComponent(qty);
   };
   upd();
 }

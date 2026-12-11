@@ -95,10 +95,10 @@ function renderOrder(o){
         <div class="line"><span>${t('ck.deliveryNote')}</span><span></span></div>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
-        ${o.status === 'pending_payment' ? `<a class="btn btn-primary" href="pay.html?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(token)}">${t('order.payNow')}</a>` : ''}
+        ${o.status === 'pending_payment' ? `<a class="btn btn-primary" href="/pay?ref=${encodeURIComponent(o.ref)}&token=${encodeURIComponent(token)}">${t('order.payNow')}</a>` : ''}
         <button class="btn btn-primary" type="button" id="invoiceBtn">${t('order.invoice')}</button>
-        <a class="btn btn-ghost" href="index.html#shop">${t('nav.shop')}</a>
-        <a class="btn btn-ghost" href="contact.html">${t('ft.contact')}</a>
+        <a class="btn btn-ghost" href="/#shop">${t('nav.shop')}</a>
+        <a class="btn btn-ghost" href="/contact">${t('ft.contact')}</a>
       </div>
       <div id="invoiceNote" style="margin-top:12px"></div>`;
     if (qs.get('new') === '1') view.insertAdjacentHTML('afterbegin', '<div class="alert ok">' + t('order.thanks') + '</div>');
@@ -171,7 +171,7 @@ function wireLookup(){
       return;
     }
     if (box) box.innerHTML = '';
-    location.href = 'order.html?ref=' + encodeURIComponent(r) + '&token=' + encodeURIComponent(tk);
+    location.href = '/order?ref=' + encodeURIComponent(r) + '&token=' + encodeURIComponent(tk);
   };
 }
 document.addEventListener('hexa:ready', () => {

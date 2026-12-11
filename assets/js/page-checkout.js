@@ -93,7 +93,7 @@ function renderSummary(){
     ${priceOk && c && c.off > 0 ? `<div class="line"><span>${t('ck.discount')}</span><span>${t('product.off').replace('{p}', window.num(String(Math.round(c.off * 100))))}</span></div>` : ''}
     ${shipLine()}
     <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total + shipCost()) : '&#8212;'}${(priceOk && c && c.off > 0 && c.before) ? ' <s class="was-total">' + window.money(c.before) + '</s>' : ''}</span></div>
-    ${logoNow() ? `<div class="line" style="align-items:center"><span>${t('ck.logo')}</span><span style="display:flex;align-items:center;gap:8px"><img src="${logoNow().data}" alt="" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"><a href="product.html?id=${encodeURIComponent(p.id)}&var=${encodeURIComponent(p.id)}" style="font-size:12.5px">${t('product.logoChange')}</a></span></div>` : ''}
+    ${logoNow() ? `<div class="line" style="align-items:center"><span>${t('ck.logo')}</span><span style="display:flex;align-items:center;gap:8px"><img src="${logoNow().data}" alt="" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"><a href="/product?id=${encodeURIComponent(p.id)}&var=${encodeURIComponent(p.id)}" style="font-size:12.5px">${t('product.logoChange')}</a></span></div>` : ''}
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
@@ -142,7 +142,7 @@ function fillCities(){
 }
 
 function renderAll(){ renderSummary(); fillCities(); window.applyI18n(); syncSubmit(); }
-/* The price must be on screen before an order can be placed. checkout.html?id=... is
+/* The price must be on screen before an order can be placed. /checkout?id=... is
    a public URL, so a bookmark must not lead to a form that orders at a price the
    customer never saw. */
 function priceOkNow(){
@@ -293,7 +293,7 @@ async function submit(e){
       if (window.HEXA_CART) window.HEXA_CART.clear();
       if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, 'cart');
     } else if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, p.id);
-    location.href = 'pay.html?ref=' + encodeURIComponent(res.ref) + '&token=' + encodeURIComponent(res.token);
+    location.href = '/pay?ref=' + encodeURIComponent(res.ref) + '&token=' + encodeURIComponent(res.token);
   } catch (err) {
     const box = document.getElementById('formAlert');
     if (err && err.status === 409 && err.data && err.data.code === 'IDEM_CONFLICT'){
@@ -305,7 +305,7 @@ async function submit(e){
       d.className = 'alert err';
       d.appendChild(document.createTextNode(t('srv.IDEM_CONFLICT') + ' '));
       const a = document.createElement('a');
-      a.href = 'order.html?ref=' + encodeURIComponent(err.data.ref || '') + '&token=' + encodeURIComponent(err.data.token || '');
+      a.href = '/order?ref=' + encodeURIComponent(err.data.ref || '') + '&token=' + encodeURIComponent(err.data.token || '');
       a.textContent = t('srv.IDEM_CONFLICT_LINK') + ' ' + (err.data.ref || '');
       d.appendChild(a);
       box.replaceChildren(d);
@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 document.addEventListener('hexa:ready', function(){
   if (cartMode){
-    if (!cartNow().lines.length){ location.replace('cart.html'); return; }
+    if (!cartNow().lines.length){ location.replace('/cart'); return; }
     renderAll();
     loadZones();
     document.getElementById('ckForm').addEventListener('submit', submit);
@@ -340,7 +340,7 @@ document.addEventListener('hexa:ready', function(){
   }
   if (!p || !calcNow() || calcNow().contact){
     document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('common.noresults') +
-      ' <a href="index.html">' + t('common.home') + '</a></p></div>';
+      ' <a href="/">' + t('common.home') + '</a></p></div>';
     return;
   }
   renderAll();

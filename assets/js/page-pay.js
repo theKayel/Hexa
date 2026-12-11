@@ -19,7 +19,7 @@ function alertError(msg, withHome){
   if (withHome){
     d.appendChild(document.createTextNode(' '));
     const a = document.createElement('a');
-    a.href = 'index.html';
+    a.href = '/';
     a.textContent = t('common.home');
     d.appendChild(a);
   }
@@ -271,7 +271,7 @@ async function confirm(){
       headers: { 'Idempotency-Key': idemKey() }, timeout: 60000
     });
     sessionStorage.removeItem('hexa_idem_pay');
-    location.href = 'order.html?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(token) + '&new=1';
+    location.href = '/order?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(token) + '&new=1';
   } catch (err) {
     alertError(serverMessage(err));
     document.getElementById('payAlert').scrollIntoView({ behavior:'smooth', block:'center' });
@@ -282,7 +282,7 @@ async function confirm(){
 document.addEventListener('hexa:ready', async function(){
   if (!ref || !token){
     document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('order.notFound') +
-      ' <a href="index.html">' + t('common.home') + '</a></p></div>';
+      ' <a href="/">' + t('common.home') + '</a></p></div>';
     return;
   }
   renderShortfall();
@@ -294,7 +294,7 @@ document.addEventListener('hexa:ready', async function(){
     return;
   }
   if (order.status && order.status !== 'pending_payment' && order.status !== 'pending'){
-    location.replace('order.html?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(token));
+    location.replace('/order?ref=' + encodeURIComponent(ref) + '&token=' + encodeURIComponent(token));
     return;
   }
   try { settings = await window.API.settings(true); } catch (e) { settings = null; }

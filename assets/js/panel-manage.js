@@ -1,7 +1,7 @@
 /* Panel: Manage products.
    This file owns the whole section: its strings, its markup, its tab button and its
    behaviour. It edits nothing else in the panel, so the nav work, panel.js and
-   panel/index.html stay untouched. It needs assets/css/panel-manage.css, which it
+   panel// stay untouched. It needs assets/css/panel-manage.css, which it
    links itself at boot. */
 (function(){
   'use strict';

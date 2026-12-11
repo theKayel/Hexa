@@ -33,16 +33,16 @@ function renderShop(){
   grid.innerHTML = window.HEXA_CATALOG.filter(p => !p.variant_of && !p.hidden).map(p => {
     const badge = p.badge ? '<span class="badge confirmed" style="align-self:flex-start">' + t('b.' + p.badge) + '</span>' : '';
     return `<article class="card">
-      <a class="thumb" href="product.html?id=${p.id}"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}" loading="lazy"></a>
+      <a class="thumb" href="/product?id=${p.id}"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}" loading="lazy"></a>
       <div class="body">
         ${badge}
-        <h3><a href="product.html?id=${p.id}" style="color:inherit;text-decoration:none">${t('p.' + p.id + '.name')}</a></h3>
+        <h3><a href="/product?id=${p.id}" style="color:inherit;text-decoration:none">${t('p.' + p.id + '.name')}</a></h3>
         <p class="desc">${t('p.' + p.id + '.desc')}</p>
         ${minQtyLine(p)}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px">
           ${priceLine(p)}
           ${priceOk(p)
-            ? `<a class="btn btn-ghost" style="height:44px;padding:0 16px;font-size:14px" href="product.html?id=${p.id}">${t('product.order')}</a>`
+            ? `<a class="btn btn-ghost" style="height:44px;padding:0 16px;font-size:14px" href="/product?id=${p.id}">${t('product.order')}</a>`
             : (window.HEXA_PRICES_KNOWN && p.type !== 'contact'
                 ? `<button class="btn btn-ghost" type="button" data-retry-price="1" style="height:44px;padding:0 16px;font-size:14px">${t('common.retry')}</button>`
                 : `<span class="btn btn-ghost is-disabled" role="link" aria-disabled="true" title="${t('price.unavailable')}" style="height:44px;padding:0 16px;font-size:14px;opacity:.5;cursor:not-allowed">${t('product.order')}</span>`)}

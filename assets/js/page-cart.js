@@ -6,7 +6,7 @@ function renderCart(){
   const c = window.HEXA_CART.priced();
   if (!c.lines.length){
     box.innerHTML = '<div class="alert warn" style="margin:0 0 16px">' + t('cart.empty') + '</div>' +
-      '<a class="btn btn-primary" href="index.html#shop">' + t('cart.shop') + '</a>';
+      '<a class="btn btn-primary" href="/#shop">' + t('cart.shop') + '</a>';
     return;
   }
   const rows = c.lines.map(l => {
@@ -26,7 +26,7 @@ function renderCart(){
         <div class="cartline-main">
           <div class="cartline-name">${name}</div>
           ${l.known ? `<div class="hint cartline-unit">${unit} &times; ${window.num(l.qty)}</div>` : `<div class="hint cartline-unit">&#8212;</div>`}
-          ${logo ? `<div class="hint">${t('cart.logoSet')}</div>` : (p && p.requires_image ? `<div class="hint" style="color:var(--warn)">${t('cart.logoMissing')} <a href="product.html?id=${encodeURIComponent(l.id)}">${t('cart.addLogo')}</a></div>` : '')}
+          ${logo ? `<div class="hint">${t('cart.logoSet')}</div>` : (p && p.requires_image ? `<div class="hint" style="color:var(--warn)">${t('cart.logoMissing')} <a href="/product?id=${encodeURIComponent(l.id)}">${t('cart.addLogo')}</a></div>` : '')}
         </div>
         <div class="cartline-actions">
           <div class="qty">
@@ -68,7 +68,7 @@ function renderCart(){
     renderCart();
   });
   const go = document.getElementById('cartGo');
-  if (go) go.onclick = () => { location.href = 'checkout.html?cart=1'; };
+  if (go) go.onclick = () => { location.href = '/checkout?cart=1'; };
   /* The header count is repainted from the same list this page just drew, so the
      badge and the lines can never disagree. */
   if (window.HEXA_CART) window.HEXA_CART.paint();
