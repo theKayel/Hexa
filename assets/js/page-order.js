@@ -50,6 +50,31 @@ function showInvoiceNote(msg){
   box.appendChild(d);
 }
 
+/* What the customer bought, named by product rather than by the summary string
+   the checkout wrote: a cart of two products reads as two lines. */
+function lineName(l){
+  const key = 'p.' + l.product_id + '.name';
+  const s = t(key);
+  return (s && s !== key) ? s : (l.name || l.product_id || '');
+}
+function productRows(o){
+  const lines = Array.isArray(o.lines) ? o.lines.filter(Boolean) : [];
+  if (lines.length === 1){
+    const l = lines[0];
+    const c = (window.HEXA_CATALOG || []).find(x => x.id === l.product_id);
+    return `<div class="line"><span>${t('ck.product')}</span><span style="color:var(--text);display:inline-flex;align-items:center;gap:9px">
+      ${c && c.img ? `<img src="${c.img}" alt="" width="34" height="34" style="border-radius:8px;object-fit:cover;background:var(--surface-2)">` : ''}
+      <span>${lineName(l)} <span class="bidi-ltr">&times; ${window.num(l.qty)}</span></span></span></div>`;
+  }
+  if (lines.length > 1){
+    const rows = lines.map(l => `<div class="line order-line"><span>${lineName(l)} <span class="bidi-ltr">&times; ${window.num(l.qty)}</span></span><span style="color:var(--text);white-space:nowrap">${window.money(l.total)}</span></div>`).join('');
+    return `<div class="line order-linehead"><span>${t('order.products')}</span><span></span></div>${rows}`;
+  }
+  /* An order from before the lines table: its own stored summary is all there is. */
+  const name = o.product_id === 'multi' ? (o.product_name || '') : lineName({ product_id:o.product_id, name:o.product_name });
+  return `<div class="line"><span>${t('ck.product')}</span><span style="color:var(--text)">${name} <span class="bidi-ltr">&times; ${window.num(o.qty)}</span></span></div>`;
+}
+
 function renderOrder(o){
   const view = document.getElementById('orderView');
   viewState = 'order';
@@ -62,9 +87,8 @@ function renderOrder(o){
         <div class="line kv"><span class="kv-label">${t('order.code')}</span><span class="kv-value">
           <strong class="mono" id="accessCode">${String(code).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</strong>
           <button class="btn btn-ghost" type="button" id="copyCode" style="height:30px;padding:0 11px;font-size:12.5px;flex:none">${t('pay.copy')}</button></span></div>
-        <div class="line"><span>${t('ck.product')}</span><span style="color:var(--text);display:inline-flex;align-items:center;gap:9px">
-          ${(function(){ const c = (window.HEXA_CATALOG || []).find(x => x.id === o.product_id); return c && c.img ? `<img src="${c.img}" alt="" width="34" height="34" style="border-radius:8px;object-fit:cover;background:var(--surface-2)">` : ''; })()}
-          <span>${t('p.' + o.product_id + '.name')} <span class="bidi-ltr">&times; ${window.num(o.qty)}</span></span></span></div>
+        ${productRows(o)}
+        ${o.shipping > 0 ? `<div class="line"><span>${t('ck.ship')}</span><span style="color:var(--text)">${window.money(o.shipping)}</span></div>` : ''}
         <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
         ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text);display:inline-flex;align-items:center;gap:7px"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2541" alt="" width="20" height="20" style="border-radius:5px;flex:none">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
         <div class="line"><span>${t('order.status')}</span><span style="text-align:end">${statusBlock(o)}</span></div>

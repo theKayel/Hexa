@@ -31,11 +31,23 @@ function renderAmount(){
   if (!order){ box.innerHTML = ''; return; }
   const p = (window.HEXA_CATALOG || []).find(x => x.id === order.product_id);
   const pname = p ? t('p.' + p.id + '.name') : (order.product_name || '');
+  /* Each product on its own line with its own quantity. The summary string the
+     checkout stores ("name +1") is not shown to the customer: it says nothing
+     about what the second product is. */
+  const lines = Array.isArray(order.lines) ? order.lines.filter(Boolean) : [];
+  const one = lines.length === 1 ? lines[0] : null;
+  const items = lines.length
+    ? lines.map(l => {
+        const key = 'p.' + l.product_id + '.name';
+        const nm = (t(key) && t(key) !== key) ? t(key) : (l.name || l.product_id);
+        return `<div class="pay-item"><strong>${nm}</strong><span>${t('ck.qty')}: ${window.num(l.qty)}</span></div>`;
+      }).join('')
+    : `<div class="pay-item"><strong>${pname}</strong><span>${t('ck.qty')}: ${window.num(order.qty)}</span></div>`;
   box.innerHTML = `
     <h3 style="margin:0 0 12px;font-size:16px">${t('pay.orderRef')}: <span class="mono">${order.ref}</span></h3>
-    <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
-      ${p ? `<img src="${p.img}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2)">` : ''}
-      <div><strong style="font-size:14.5px">${pname}</strong><div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(order.qty)}</div></div>
+    <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px">
+      ${one && p ? `<img src="${p.img}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2);flex:none">` : ''}
+      <div style="min-width:0;flex:1">${items}</div>
     </div>
     <div class="pay-amount-wrap">
       <span class="pay-amount-label">${t('pay.exact')}</span>
