@@ -11,6 +11,8 @@
   const PRICE_MAX = 99999;
   const DESC_MAX = 800;
   const REASON_MAX = 200;
+  const PHOTO_MAX_SIDE = 1200;          // longest edge after downscaling
+  const PHOTO_MAX_BYTES = 300 * 1024;   // the API's hard cap, checked before upload
 
   /* ---------- strings ----------
      Merged into the panel's dictionaries so the language toggle keeps working
@@ -30,10 +32,22 @@
     'panel.mgAdded':'Product added.',
     'panel.mgName':'Name',
     'panel.mgPrice':'Price (EGP)',
+    'panel.mgPricePerCard':'Price per card (EGP)',
     'panel.mgQuote':'Quoted on request',
     'panel.mgPriceNote':'This product has no fixed price: it is quoted on request.',
     'panel.mgNoChange':'Nothing changed.',
     'panel.mgDesc':'Description',
+    'panel.mgPhoto':'Photo',
+    'panel.mgPickPhoto':'Choose photo',
+    'panel.mgChangePhoto':'Change photo',
+    'panel.mgRemovePhoto':'Remove',
+    'panel.mgNoPhoto':'No photo',
+    'panel.mgPhotoHint':'JPG or PNG. It is resized before upload.',
+    'panel.mgImgType':'That file is not an image.',
+    'panel.mgImgBad':'That image could not be opened. Try a JPG or PNG.',
+    'panel.mgImgBig':'That image is still too large after resizing. Try a smaller one.',
+    'panel.mgImgBusy':'Preparing the photo...',
+    'panel.mgPhotoFail':'The photo could not be loaded.',
     'panel.mgDescHint':'Shown on the product page. 800 characters at most.',
     'panel.mgDescLong':'Keep the description to 800 characters or fewer.',
     'panel.mgDelete':'Delete',
@@ -71,10 +85,22 @@
     'panel.mgAdded':'تمت إضافة المنتج.',
     'panel.mgName':'الاسم',
     'panel.mgPrice':'السعر (ج.م)',
+    'panel.mgPricePerCard':'سعر الكارت (ج.م)',
     'panel.mgQuote':'يُسعَّر عند الطلب',
     'panel.mgPriceNote':'هذا المنتج بلا سعر ثابت: يُسعَّر عند الطلب.',
     'panel.mgNoChange':'لا يوجد تغيير.',
     'panel.mgDesc':'الوصف',
+    'panel.mgPhoto':'الصورة',
+    'panel.mgPickPhoto':'اختيار صورة',
+    'panel.mgChangePhoto':'تغيير الصورة',
+    'panel.mgRemovePhoto':'إزالة',
+    'panel.mgNoPhoto':'بدون صورة',
+    'panel.mgPhotoHint':'JPG أو PNG. تُصغَّر قبل الرفع.',
+    'panel.mgImgType':'هذا الملف ليس صورة.',
+    'panel.mgImgBad':'تعذّر فتح هذه الصورة. جرّب JPG أو PNG.',
+    'panel.mgImgBig':'الصورة ما زالت كبيرة بعد التصغير. جرّب صورة أصغر.',
+    'panel.mgImgBusy':'جارٍ تجهيز الصورة...',
+    'panel.mgPhotoFail':'تعذّر تحميل الصورة.',
     'panel.mgDescHint':'يظهر في صفحة المنتج. 800 حرف كحد أقصى.',
     'panel.mgDescLong':'اجعل الوصف 800 حرف أو أقل.',
     'panel.mgDelete':'حذف',
@@ -205,13 +231,24 @@
           <div class="mg-body">
             <p class="mg-id" id="mgIdRow"></p>
             <div id="mgErr"></div>
+            <div class="mg-photo">
+              <div class="mg-prev" id="mgPrev"></div>
+              <div class="mg-photo-side">
+                <div class="mg-photo-btns">
+                  <button type="button" class="icon-btn" id="mgPick" data-i18n="panel.mgPickPhoto">Choose photo</button>
+                  <button type="button" class="icon-btn mg-danger" id="mgPhotoClear" data-i18n="panel.mgRemovePhoto">Remove</button>
+                </div>
+                <p class="hint" id="mgPhotoNote" data-i18n="panel.mgPhotoHint">JPG or PNG. It is resized before upload.</p>
+              </div>
+              <input type="file" id="mgFile" accept="image/*" hidden>
+            </div>
             <div class="field">
               <label for="mgName" data-i18n="panel.mgName">Name</label>
               <input id="mgName" type="text" maxlength="60" autocomplete="off" spellcheck="false" dir="auto">
               <div class="err" id="mgNameErr"></div>
             </div>
             <div class="field">
-              <label for="mgPrice" data-i18n="panel.mgPrice">Price (EGP)</label>
+              <label for="mgPrice" id="mgPriceLabel" data-i18n="panel.mgPrice">Price (EGP)</label>
               <input id="mgPrice" type="number" inputmode="numeric" step="1" min="1" max="99999">
               <p class="hint" id="mgPriceNote" hidden data-i18n="panel.mgPriceNote">This product has no fixed price: it is quoted on request.</p>
               <div class="err" id="mgPriceErr"></div>
@@ -297,7 +334,7 @@
     }
     out.innerHTML = products.map(p => `
       <div class="mg-row${p.active ? '' : ' is-deleted'}" role="button" tabindex="0" data-id="${esc(p.id)}" aria-label="${esc(p.name)}">
-        <span class="mg-thumb">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>
+        ${thumbHtml(p)}
         <span class="mg-main">
           <span class="mg-name" dir="auto">${esc(p.name)}</span>
           <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgDeletedBadge')) + '</span>'}</span>
@@ -314,6 +351,33 @@
       });
     });
     renderCount();
+    loadThumbs();
+  }
+
+  function thumbHtml(p){
+    const initial = esc((p.name || '?').trim().charAt(0).toUpperCase());
+    if (p.photo_version > 0){
+      const key = p.id + ':' + p.photo_version;
+      if (photoCache.has(key)) return '<span class="mg-thumb"><img src="' + esc(photoCache.get(key)) + '" alt=""></span>';
+      return '<span class="mg-thumb" data-photo="' + esc(p.id) + '" data-ver="' + p.photo_version + '">' + initial + '</span>';
+    }
+    return '<span class="mg-thumb">' + initial + '</span>';
+  }
+
+  function loadThumbs(){
+    document.querySelectorAll('#mgList [data-photo]').forEach(async el => {
+      const id = el.getAttribute('data-photo');
+      const ver = el.getAttribute('data-ver');
+      const key = id + ':' + ver;
+      let url = photoCache.get(key);
+      if (!url){
+        url = await fetchPhoto(id, ver);
+        if (!url) return;
+        photoCache.set(key, url);
+      }
+      if (!document.contains(el)) return;
+      el.innerHTML = '<img src="' + esc(url) + '" alt="">';
+    });
   }
 
   function renderCount(){
@@ -322,6 +386,153 @@
     const n = products.length;
     el.textContent = (window.num ? window.num(n) : String(n)) + ' ' + T('panel.mgCount');
     el.style.display = n ? '' : 'none';
+  }
+
+  /* ---------- photo ----------
+     The API serves a product photo at /api/products/:id/photo, but the panel's CSP
+     allows img-src 'self' data: blob: only, so an <img> pointing at the API host is
+     blocked. Fetch it with the session header and show it through a blob URL, the
+     same way panel.js opens a transfer screenshot. */
+  let photoData;                  // undefined = unchanged, null = remove, string = new data URL
+  let photoUrl = '';              // what is on screen
+  let photoBusy = false;
+  const photoCache = new Map();   // "id:version" -> blob URL, shared with the list
+
+  function bytesOf(dataUrl){
+    const i = dataUrl.indexOf(',');
+    return i < 0 ? 0 : Math.floor((dataUrl.length - i - 1) * 3 / 4);
+  }
+
+  function revokePhotoUrl(){
+    if (photoUrl && photoUrl.indexOf('blob:') === 0) URL.revokeObjectURL(photoUrl);
+    photoUrl = '';
+  }
+
+  function setPreview(src, note){
+    const box = $('mgPrev');
+    if (!box) return;
+    box.innerHTML = src
+      ? '<img src="' + esc(src) + '" alt="">'
+      : '<span class="mg-prev-empty">' + esc(note || T('panel.mgNoPhoto')) + '</span>';
+  }
+
+  function resetPhoto(p){
+    revokePhotoUrl();
+    photoData = undefined;
+    photoBusy = false;
+    $('mgPhotoNote').textContent = T('panel.mgPhotoHint');
+    $('mgPick').textContent = T('panel.mgPickPhoto');
+    $('mgPhotoClear').style.display = 'none';
+    setPreview('', T('panel.mgNoPhoto'));
+    if (p && p.photo_version > 0) loadPhotoInto(p);
+  }
+
+  async function fetchPhoto(id, version){
+    try {
+      const r = await fetch(window.API.base + '/api/products/' + encodeURIComponent(id) + '/photo?v=' + encodeURIComponent(version), {
+        headers: token() ? { Authorization: 'Bearer ' + token() } : {},
+        mode: 'cors',
+        cache: 'force-cache'
+      });
+      if (r.status === 401){ sessionEnded(); return ''; }
+      if (!r.ok) return '';
+      return URL.createObjectURL(await r.blob());
+    } catch (e){ return ''; }
+  }
+
+  async function loadPhotoInto(p){
+    const key = p.id + ':' + p.photo_version;
+    if (photoCache.has(key)){
+      photoUrl = photoCache.get(key);
+      setPreview(photoUrl, '');
+      $('mgPhotoClear').style.display = '';
+      $('mgPick').textContent = T('panel.mgChangePhoto');
+      return;
+    }
+    setPreview('', T('common.loading'));
+    const url = await fetchPhoto(p.id, p.photo_version);
+    /* He may have closed the sheet or opened another product while this was in flight. */
+    if (!editing || editing.id !== p.id) return;
+    if (!url){ setPreview('', T('panel.mgPhotoFail')); return; }
+    photoCache.set(key, url);
+    if (photoData !== undefined) return;
+    photoUrl = url;
+    setPreview(url, '');
+    $('mgPhotoClear').style.display = '';
+    $('mgPick').textContent = T('panel.mgChangePhoto');
+  }
+
+  /* Shrink to at most 1200x1200 and re-encode until it fits the API's 300 KB cap.
+     WebP when the browser can encode it, JPEG otherwise. */
+  function downscale(file){
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type || '')) return reject(new Error(T('panel.mgImgType')));
+      const src = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(src);
+        const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+        if (!w0 || !h0) return reject(new Error(T('panel.mgImgBad')));
+        let scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w0, h0));
+        let q = 0.82;
+        for (let i = 0; i < 6; i++){
+          const cw = Math.max(1, Math.round(w0 * scale));
+          const ch = Math.max(1, Math.round(h0 * scale));
+          const c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          const ctx = c.getContext('2d');
+          /* JPEG has no transparency, and a transparent PNG would come out black. */
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          let data = c.toDataURL('image/webp', q);
+          if (data.indexOf('data:image/webp') !== 0) data = c.toDataURL('image/jpeg', q);
+          if (bytesOf(data) <= PHOTO_MAX_BYTES) return resolve(data);
+          q = Math.max(0.5, q - 0.12);
+          scale = scale * 0.8;
+        }
+        reject(new Error(T('panel.mgImgBig')));
+      };
+      img.onerror = () => { URL.revokeObjectURL(src); reject(new Error(T('panel.mgImgBad'))); };
+      img.src = src;
+    });
+  }
+
+  async function onPhotoPicked(file){
+    if (!file || photoBusy) return;
+    photoBusy = true;
+    $('mgPhotoNote').textContent = T('panel.mgImgBusy');
+    $('mgPick').disabled = true;
+    try {
+      const data = await downscale(file);
+      photoData = data;
+      revokePhotoUrl();
+      photoUrl = data;
+      setPreview(data, '');
+      $('mgPhotoClear').style.display = '';
+      $('mgPick').textContent = T('panel.mgChangePhoto');
+      $('mgPhotoNote').textContent = (window.num ? window.num(Math.round(bytesOf(data) / 1024)) : Math.round(bytesOf(data) / 1024)) + ' KB';
+      dirty = true;
+    } catch (err){
+      $('mgPhotoNote').textContent = T('panel.mgPhotoHint');
+      $('mgErr').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+      window.toast(err.message);
+    } finally {
+      photoBusy = false;
+      $('mgPick').disabled = false;
+      const f = $('mgFile');
+      if (f) f.value = '';
+    }
+  }
+
+  function clearPhoto(){
+    photoData = null;
+    revokePhotoUrl();
+    setPreview('', T('panel.mgNoPhoto'));
+    $('mgPhotoClear').style.display = 'none';
+    $('mgPick').textContent = T('panel.mgPickPhoto');
+    $('mgPhotoNote').textContent = T('panel.mgPhotoHint');
+    dirty = true;
   }
 
   /* ---------- editor ---------- */
@@ -340,11 +551,13 @@
     dirty = false;
     const contact = !!(p && p.type === 'contact');
     $('mgDlgTitle').textContent = mode === 'new' ? T('panel.mgAddTitle') : T('panel.mgEditTitle');
+    $('mgPriceLabel').textContent = (p && p.type === 'tier') ? T('panel.mgPricePerCard') : T('panel.mgPrice');
     $('mgName').value = p ? p.name : '';
     $('mgPrice').value = (p && p.price !== null) ? String(p.price) : '';
     $('mgPrice').disabled = contact;
     $('mgPriceNote').hidden = !contact;
     $('mgDescription').value = p ? p.description : '';
+    resetPhoto(p);
     $('mgIdRow').textContent = p ? (T('panel.mgId') + ': ' + p.id) : '';
     $('mgIdRow').style.display = p ? '' : 'none';
     $('mgDelete').style.display = p ? '' : 'none';
@@ -440,17 +653,21 @@
     if (!ok) return null;
     if (editorMode === 'new'){
       /* A product added here has one price, so it is a fixed-price product. */
-      return { type: 'fixed', name: name, price: Number(rawPrice), description: description };
+      const fresh = { type: 'fixed', name: name, price: Number(rawPrice), description: description };
+      if (photoData !== undefined) fresh.photo = photoData;
+      return fresh;
     }
     const body = {};
     if (name !== editing.name) body.name = name;
     if (!contact && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
     if (description !== (editing.description || '')) body.description = description;
+    if (photoData !== undefined) body.photo = photoData;
     return body;
   }
 
   async function save(){
     if (saving) return;
+    if (photoBusy){ window.toast(T('panel.mgImgBusy')); return; }
     if (editorMode === 'edit' && !editing) return;
     const body = readForm();
     if (!body) return;
@@ -592,6 +809,9 @@
     form.addEventListener('input', () => { dirty = true; });
     $('mgDescription').addEventListener('input', updateDescCount);
     $('mgNew').addEventListener('click', openNew);
+    $('mgPick').addEventListener('click', () => $('mgFile').click());
+    $('mgPhotoClear').addEventListener('click', clearPhoto);
+    $('mgFile').addEventListener('change', e => onPhotoPicked(e.target.files && e.target.files[0]));
     $('mgDelete').addEventListener('click', () => showConfirm(true));
     $('mgDelCancel').addEventListener('click', () => showConfirm(false));
     $('mgDelGo').addEventListener('click', removeProduct);
@@ -606,6 +826,11 @@
     document.addEventListener('hexa:lang', () => {
       if (tabBtn) tabBtn.textContent = T('panel.mgTab');
       renderCount();
+      if ($('mgDlg') && $('mgDlg').classList.contains('on')){
+        $('mgPriceLabel').textContent = (editing && editing.type === 'tier') ? T('panel.mgPricePerCard') : T('panel.mgPrice');
+        if (!photoBusy && photoData === undefined) $('mgPhotoNote').textContent = T('panel.mgPhotoHint');
+        $('mgPick').textContent = (photoData !== null && (photoData || photoUrl)) ? T('panel.mgChangePhoto') : T('panel.mgPickPhoto');
+      }
       if (!editing && editorMode !== 'new') return;
       $('mgDlgTitle').textContent = editorMode === 'new' ? T('panel.mgAddTitle') : T('panel.mgEditTitle');
       $('mgSave').textContent = saving ? T('panel.mgSaving') : (editorMode === 'new' ? T('panel.mgAdd') : T('panel.mgSave'));
