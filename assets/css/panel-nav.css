@@ -1,0 +1,22 @@
+/* Panel section nav: one row you can swipe sideways, marked with the open section.
+   Loaded by panel/index.html only. */
+.panel-nav{position:relative;margin:0 0 18px;max-width:100%}
+.panel-nav-track{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+  scrollbar-width:none;padding:3px 0}
+.panel-nav-track::-webkit-scrollbar{display:none}
+.panel-nav-track>*{flex:0 0 auto;scroll-snap-align:center}
+.panel-nav-track .icon-btn{white-space:nowrap}
+.panel-nav-btn[aria-current="true"]{border-color:var(--accent);color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 14%,var(--surface-2));box-shadow:inset 0 0 0 1px var(--accent)}
+.panel-nav-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel-nav::before,.panel-nav::after{content:"";position:absolute;top:0;bottom:0;width:44px;pointer-events:none;
+  opacity:0;transition:opacity .15s ease;z-index:2}
+.panel-nav::before{left:0;background:linear-gradient(90deg,var(--bg) 45%,transparent)}
+.panel-nav::after{right:0;background:linear-gradient(270deg,var(--bg) 45%,transparent)}
+.panel-nav.fade-start::before{opacity:1}
+.panel-nav.fade-end::after{opacity:1}
+[dir="rtl"] .panel-nav.fade-start::before{opacity:0}
+[dir="rtl"] .panel-nav.fade-start::after{opacity:1}
+[dir="rtl"] .panel-nav.fade-end::after{opacity:0}
+[dir="rtl"] .panel-nav.fade-end::before{opacity:1}
