@@ -478,6 +478,14 @@
     }
   }
 
+  /* The row shows the description in the panel's own language. He writes both,
+     and an Arabic panel that printed the English text made it look as though the
+     Arabic one was missing. */
+  function rowDesc(p){
+    const ar = (window.I18N && window.I18N.current === 'ar');
+    return ar ? (p.description_ar || p.description || '') : (p.description || p.description_ar || '');
+  }
+
   function renderList(){
     const out = $('mgList');
     if (!out) return;
@@ -492,7 +500,7 @@
         <span class="mg-main">
           <span class="mg-name" dir="auto">${esc(p.name)}</span>
           <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono" dir="ltr">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgHiddenBadge')) + '</span>'}</span>
-          ${p.description ? '<span class="mg-desc" dir="auto">' + esc(p.description) + '</span>' : ''}
+          ${rowDesc(p) ? '<span class="mg-desc" dir="auto">' + esc(rowDesc(p)) + '</span>' : ''}
         </span>
         <button class="icon-btn" type="button" tabindex="-1">${esc(T('panel.mgEdit'))}</button>
       </div>`).join('');
