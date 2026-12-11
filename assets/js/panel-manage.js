@@ -31,6 +31,8 @@
     'panel.mgAdd':'Add product',
     'panel.mgAdded':'Product added.',
     'panel.mgName':'Name',
+    'panel.mgHasCustom':'Has a custom version',
+    'panel.mgHasCustomHint':'Adds a second option on the product page where the customer uploads their own logo.',
     'panel.mgNameAr':'Name (Arabic)',
     'panel.mgPrice':'Price (EGP)',
     'panel.mgPricePerCard':'Price per card (EGP)',
@@ -117,6 +119,8 @@
     'panel.mgAdd':'إضافة منتج',
     'panel.mgAdded':'تمت إضافة المنتج.',
     'panel.mgName':'الاسم',
+    'panel.mgHasCustom':'له نسخة مخصصة',
+    'panel.mgHasCustomHint':'يضيف اختياراً تانياً في صفحة المنتج يرفع فيه العميل شعاره.',
     'panel.mgNameAr':'الاسم (بالعربية)',
     'panel.mgPrice':'السعر (ج.م)',
     'panel.mgPricePerCard':'سعر الكارت (ج.م)',
@@ -401,6 +405,13 @@
               <input type="checkbox" id="mgActive" checked>
               <span data-i18n="panel.mgActive">Shown in the shop</span>
             </label>
+            <div class="field" id="mgCustomField" hidden>
+              <label class="mg-toggle" id="mgHasCustomWrap">
+                <input type="checkbox" id="mgHasCustom">
+                <span data-i18n="panel.mgHasCustom">Has a custom version</span>
+              </label>
+              <p class="hint" data-i18n="panel.mgHasCustomHint">Adds a second option on the product page where the customer uploads their own logo.</p>
+            </div>
             <div class="field">
               <label for="mgDescription" data-i18n="panel.mgDesc">Description</label>
               <textarea id="mgDescription" rows="4" maxlength="800" dir="auto"></textarea>
@@ -880,6 +891,9 @@
     dirty = false;
     const contact = !!(p && p.type === 'contact');
     if (mode === 'new'){ newType = 'fixed'; draftBands = null; }
+    /* A custom twin is made once, when the product is created. */
+    if ($('mgCustomField')) $('mgCustomField').hidden = mode !== 'new';
+    if ($('mgHasCustom')) $('mgHasCustom').checked = false;
     $('mgDlgTitle').textContent = mode === 'new' ? T('panel.mgAddTitle') : T('panel.mgEditTitle');
     $('mgPriceLabel').textContent = T('panel.mgPrice');
     $('mgName').value = p ? p.name : '';
@@ -1074,6 +1088,7 @@
     if (descriptionAr !== (editing.description_ar || '')) body.description_ar = descriptionAr;
     if ($('mgActive').checked !== editing.active) body.active = $('mgActive').checked;
     if (photoData !== undefined) body.photo = photoData;
+    if (editorMode === 'new') body.has_custom = !!($('mgHasCustom') && $('mgHasCustom').checked);
     return body;
   }
 
@@ -1099,8 +1114,27 @@
     paintError();
     try {
       let res;
-      if (isNew) res = await api('/api/panel/products', { method: 'POST', body: body });
+      const wantCustom = isNew && !!body.has_custom;
+      const baseBody = Object.assign({}, body);
+      delete baseBody.has_custom;
+      if (isNew) res = await api('/api/panel/products', { method: 'POST', body: baseBody });
       else res = await api('/api/panel/products/' + encodeURIComponent(id), { method: 'PATCH', body: body });
+      /* The custom version is a product of its own: it is the one that asks for a
+         logo, and the product page pairs it with its base as Original / Custom. */
+      if (wantCustom){
+        const base = res.product || res;
+        const twin = Object.assign({}, baseBody, {
+          name: String(baseBody.name || base.name) + ' Custom',
+          name_ar: baseBody.name_ar ? String(baseBody.name_ar) + ' مخصص' : '',
+          description_ar: baseBody.description_ar || '',
+          variant_of: base.id,
+          requires_image: true,
+          copy_photo_from: base.id
+        });
+        delete twin.photo;
+        try { await api('/api/panel/products', { method: 'POST', body: twin }); }
+        catch (e2){ window.toast(T('panel.mgHasCustomHint') + ' — ' + ((e2.data && e2.data.error) || e2.message)); }
+      }
       const saved = norm(res.product || res);
       const i = products.findIndex(x => x.id === id);
       if (isNew) products.push(saved);

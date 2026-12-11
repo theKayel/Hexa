@@ -38,10 +38,14 @@ function variantList(){
   return [b].concat((window.HEXA_variantsOf ? window.HEXA_variantsOf(b.id) : []));
 }
 function current(){ return entry(selId) || baseEntry(); }
-function label(id){
-  const key = 'v.' + id;
+/* In a pair of variants the names are always the same two words, whatever the
+   products are called: the plain one is Original, the one that takes a logo is
+   Custom. A product with no twin keeps its own name. */
+function label(v, pair){
+  if (pair) return v.variant_of ? t('product.custom') : t('product.orig');
+  const key = 'v.' + v.id;
   const s = t(key);
-  return (s && s !== key) ? s : t('p.' + id + '.name');
+  return (s && s !== key) ? s : t('p.' + v.id + '.name');
 }
 
 /* ---------- the logo a custom card is printed from ----------
@@ -158,11 +162,15 @@ function render(){
   }
 
   const variants = variantList();
-  const variantHtml = variants.length > 1
-    ? `<div class="field" style="margin-bottom:14px">
-        <label>${t('product.variant')}</label>
-        <div class="mg-seg" id="varSeg" role="radiogroup" aria-label="${t('product.variant')}">
-          ${variants.map(v => `<button type="button" class="mg-seg-btn${v.id === p.id ? ' is-on' : ''}" data-v="${v.id}" role="radio" aria-checked="${v.id === p.id}">${label(v.id)}</button>`).join('')}
+  const pair = variants.length > 1;
+  const variantHtml = pair
+    ? `<div class="field varpick-field">
+        <span class="varpick-label" id="varPickLabel">${t('product.variant')}</span>
+        <div class="varpick" role="radiogroup" aria-labelledby="varPickLabel">
+          ${variants.map(v => `<label class="varopt">
+            <input type="radio" name="varpick" value="${v.id}"${v.id === p.id ? ' checked' : ''}>
+            <span class="varopt-body"><span class="varopt-tick" aria-hidden="true"></span><span class="varopt-txt">${label(v, true)}</span></span>
+          </label>`).join('')}
         </div>
       </div>`
     : '';
@@ -216,9 +224,10 @@ function render(){
 }
 
 function wire(p){
-  document.querySelectorAll('#varSeg .mg-seg-btn').forEach(btn => {
-    btn.onclick = function(){
-      const next = btn.getAttribute('data-v');
+  document.querySelectorAll('.varpick input[name=varpick]').forEach(btn => {
+    btn.onchange = function(){
+      if (!btn.checked) return;
+      const next = btn.value;
       if (next === selId) return;
       selId = next;
       /* The chosen variant belongs in the URL: a refresh must keep the custom
