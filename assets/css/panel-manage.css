@@ -37,7 +37,7 @@
   padding:14px 16px;border-bottom:1px solid var(--line)}
 .mg-sheet-head h3{margin:0;font-size:17px}
 #mgForm{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.mg-body{flex:1 1 auto;min-height:0;padding:16px 16px 4px;overflow:auto;-webkit-overflow-scrolling:touch}
+.mg-body{flex:1 1 auto;min-height:0;padding:16px 16px 22px;overflow:auto;-webkit-overflow-scrolling:touch;scroll-padding-bottom:22px}
 .mg-id{margin:0 0 14px;font-size:12px;color:var(--muted)}
 #mgForm input:disabled{opacity:.65;background:var(--surface-2);cursor:not-allowed}
 .mg-foot{display:flex;align-items:center;gap:10px;padding:12px 16px;

@@ -491,7 +491,7 @@
         ${thumbHtml(p)}
         <span class="mg-main">
           <span class="mg-name" dir="auto">${esc(p.name)}</span>
-          <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgHiddenBadge')) + '</span>'}</span>
+          <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono" dir="ltr">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgHiddenBadge')) + '</span>'}</span>
           ${p.description ? '<span class="mg-desc" dir="auto">' + esc(p.description) + '</span>' : ''}
         </span>
         <button class="icon-btn" type="button" tabindex="-1">${esc(T('panel.mgEdit'))}</button>
@@ -820,12 +820,30 @@
     return { ok:true, value:out };
   }
 
-  function bandError(chk){
+  /* The last refusal, kept so it can be painted again in whichever language the
+     panel is in now. A message stuck in the language it was raised in is the one
+     thing he would read as broken. */
+  let lastError = null;
+  let lastField = null;
+  function errorText(e){
+    const lang = (window.I18N && window.I18N.current) || 'ar';
+    const ar = (e && e.ar) || '';
+    const en = (e && e.en) || ar;
+    return lang === 'en' ? en : ar;
+  }
+  function paintError(){
+    const box = $('mgErr');
+    if (!box) return;
+    box.innerHTML = lastError ? '<div class="alert err">' + esc(errorText(lastError)) + '</div>' : '';
+    if (lastField) fieldError(lastField.id, errorText(lastField));
+  }
+
+  function bandError(chk, silent){
     if ($('mgBandsErr')) $('mgBandsErr').textContent = chk.msg || '';
     document.querySelectorAll('#mgBandRows .mg-band').forEach((r, i) => r.classList.toggle('invalid', chk.band === i));
     /* The message is what he has to read, so bring it into view, not just the row. */
     if ($('mgBandsErr') && $('mgBandsErr').scrollIntoView) $('mgBandsErr').scrollIntoView({ block:'nearest' });
-    window.toast(chk.msg || '');
+    if (!silent) window.toast(chk.msg || '');
     return false;
   }
 
@@ -1068,7 +1086,9 @@
     const id = isNew ? '' : editing.id;
     btn.disabled = true;
     btn.textContent = T('panel.mgSaving');
-    $('mgErr').innerHTML = '';
+    lastError = null;
+    lastField = null;
+    paintError();
     try {
       let res;
       if (isNew) res = await api('/api/panel/products', { method: 'POST', body: body });
@@ -1089,14 +1109,21 @@
       if (err.status === 401) return;
       /* The worker writes the band rule in Arabic; the English sheet uses its own
          wording of the same sentence. */
-      const lang = (window.I18N && window.I18N.current) || 'ar';
-      const text = (lang === 'en' && err.data && err.data.error_en) ? err.data.error_en : err.message;
-      $('mgErr').innerHTML = '<div class="alert err">' + esc(text) + '</div>';
+      /* The worker sends the same refusal in both languages; which one shows
+         depends on the panel's language now, not when the answer arrived. */
+      const arText = (err.data && err.data.error) || err.message;
+      const enText = (err.data && err.data.error_en) || arText;
+      lastError = { ar: arText, en: enText };
+      paintError();
+      const text = errorText(lastError);
       /* The API names the field it rejected; mark that field, not a random one. */
-      const FIELD = { name: 'mgName', price: 'mgPrice', description: 'mgDescription', min_qty: 'mgMinQty' };
+      const FIELD = { name: 'mgName', price: 'mgPrice', description: 'mgDescription', min_qty: 'mgMinQty', first_qty: 'mgGradQty' };
       if (err.field === 'tiers'){
-        bandError({ msg: text, band: (err.data && typeof err.data.band === 'number') ? err.data.band : -1 });
-      } else if (err.field && FIELD[err.field]) fieldError(FIELD[err.field], text);
+        bandError({ msg: text, band: (err.data && typeof err.data.band === 'number') ? err.data.band : -1 }, true);
+      } else if (err.field && FIELD[err.field]){
+        lastField = { id: FIELD[err.field], ar: arText, en: enText };
+        fieldError(FIELD[err.field], text);
+      }
       window.toast(text);
     } finally {
       saving = false;
@@ -1247,6 +1274,17 @@
     document.addEventListener('hexa:lang', () => {
       if (tabBtn) tabBtn.textContent = T('panel.mgTab');
       renderCount();
+      /* The list, the refusal and the placeholder are all text this section drew
+         itself, so they are redrawn here rather than left in the old language. */
+      try { renderList(); } catch (e) {}
+      paintError();
+      const berr = $('mgBandsErr');
+      if (berr && berr.textContent.trim()){
+        const chk = checkBands(readBands());
+        if (!chk.ok) bandError(chk, true);
+      }
+      const prevBox = $('mgPrev');
+      if (prevBox && !prevBox.querySelector('img') && editorMode === 'new' && !photoData) setPreview('', T('panel.mgNoPhoto'));
       if ($('mgDlg') && $('mgDlg').classList.contains('on')){
         setTypeUI();
         $('mgPriceLabel').textContent = T('panel.mgPrice');
