@@ -341,3 +341,46 @@ html:not([dir="rtl"]) .lang-switch{font-family:"Segoe UI",Tahoma,system-ui,Arial
   font-size:12.5px;font-weight:700;color:var(--muted);background:var(--surface-2);
   border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
 @media(max-width:760px){.min-qty{font-size:12px;padding:3px 9px}}
+
+/* ---------- header: two rows on a phone, one row from tablet up ---------- */
+header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:auto;padding-block:8px}
+.hdr-top{display:flex;align-items:center;gap:8px;width:100%}
+.hdr-top .hdr-gap{flex:1}
+.hdr-main{display:flex;align-items:center;gap:8px;width:100%}
+/* The cart keeps the physical right edge in both languages; the rest of the row
+   mirrors with the page, so neither direction looks like a flipped accident. */
+[dir="rtl"] .hdr-main{flex-direction:row-reverse}
+.hdr-search{position:relative;flex:1;min-width:0}
+.hdr-search input{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--text);font:inherit;font-size:14px;padding:0 14px 0 38px}
+[dir="rtl"] .hdr-search input{padding:0 38px 0 14px}
+.hdr-search input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.hdr-search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.hdr-search-icon{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none;display:flex}
+.hdr-search-icon svg{width:16px;height:16px}
+.hdr-results{position:absolute;top:calc(100% + 6px);inset-inline:0;background:var(--surface);
+  border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:50;
+  max-height:60vh;overflow:auto}
+.hdr-hit{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;color:inherit}
+.hdr-hit:hover{background:var(--surface-2);text-decoration:none}
+.hdr-hit img{border-radius:8px;object-fit:cover;background:var(--surface-2);flex:none}
+.hdr-hit-t{display:flex;flex-direction:column;min-width:0}
+.hdr-hit-t strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-hit-t em{font-size:12px;color:var(--muted);font-style:normal}
+.hdr-none{padding:10px;color:var(--muted);font-size:13px}
+.cart-btn{position:relative;flex:none}
+@media(min-width:821px){
+  header.site .bar{flex-wrap:nowrap;height:64px;gap:14px;padding-block:0}
+  .hdr-top,.hdr-main{display:contents}
+  .hdr-top .hdr-gap{display:none}
+  .menu-btn{order:1}
+  .brand{order:2}
+  .nav{order:3;display:flex}
+  .hdr-search{order:4;flex:1;max-width:320px;margin-inline-start:auto}
+  .cart-btn{order:5}
+  .lang-switch{order:6}
+  #themeBtn{order:7}
+  [dir="rtl"] .hdr-search{order:5}
+  [dir="rtl"] .cart-btn{order:4}
+}

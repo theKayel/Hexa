@@ -191,8 +191,13 @@
     if (h) h.outerHTML = `
 <header class="site">
   <div class="wrap bar">
-    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" title="Menu">${menuIcon()}</button>
-    <a class="brand" href="index.html">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></a>
+    <div class="hdr-top">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" title="Menu">${menuIcon()}</button>
+      <a class="brand" href="index.html">${hexMark}<span>HEXA<span style="color:var(--accent)">.</span></span></a>
+      <span class="hdr-gap"></span>
+      <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
+      <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>
+    </div>
     <nav class="nav">
       <a href="index.html#shop" data-i18n="nav.shop">Shop</a>
       <a href="index.html#how" data-i18n="nav.how">How it works</a>
@@ -201,21 +206,17 @@
       <a href="contact.html" data-i18n="nav.contact">Contact</a>
       <a href="order.html" class="nav-track" data-i18n="nav.track">Track order</a>
     </nav>
-    <div class="spacer"></div>
-    <a class="icon-btn cart-btn" id="cartBtn" href="cart.html" aria-label="Cart" title="Cart">${cartIcon()}<span id="cartCount" class="cart-count" hidden>0</span></a>
-    <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">${searchIcon()}</button>
-    <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
-    <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>
-  </div>
-</header>
-<div id="searchOverlay" hidden style="position:fixed;inset:0;background:rgba(4,10,22,.55);backdrop-filter:blur(4px);z-index:60;padding:12vh 16px">
-  <div class="wrap" style="max-width:640px">
-    <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)">
-      <input id="searchInput" type="text" data-i18n-ph="common.searchPh" placeholder="Search products" autocomplete="off">
-      <div id="searchResults" style="margin-top:12px"></div>
+    <div class="hdr-main">
+      <div class="hdr-search">
+        <span class="hdr-search-icon" aria-hidden="true">${searchIcon()}</span>
+        <input id="hdrSearch" type="search" autocomplete="off" enterkeyhint="search"
+               data-i18n-ph="common.searchPh" placeholder="Search products" aria-label="Search products">
+        <div id="hdrResults" class="hdr-results" hidden></div>
+      </div>
+      <a class="icon-btn cart-btn" id="cartBtn" href="cart.html" aria-label="Cart" title="Cart">${cartIcon()}<span id="cartCount" class="cart-count" hidden>0</span></a>
     </div>
   </div>
-</div>
+</header>
 <div class="side-menu" id="sideMenu" aria-hidden="true">
   <div class="side-backdrop" data-close="1"></div>
   <aside class="side-panel" role="dialog" aria-modal="true" aria-label="Menu">
@@ -283,31 +284,48 @@
     document.head.appendChild(s);
   }
 
+  /* The header search is a real field: type, see matches under it, tap one. */
   function wireSearch(){
-    const btn = document.getElementById('searchBtn'), ov = document.getElementById('searchOverlay'),
-          inp = document.getElementById('searchInput'), res = document.getElementById('searchResults');
-    if (!btn || !ov) return;
-    const close = () => { ov.hidden = true; document.body.style.overflow = ''; };
-    btn.onclick = () => { ov.hidden = false; document.body.style.overflow = 'hidden'; inp.value = ''; render(''); setTimeout(() => inp.focus(), 30); };
-    ov.onclick = (e) => { if (e.target === ov) close(); };
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    const inp = document.getElementById('hdrSearch');
+    const res = document.getElementById('hdrResults');
+    if (!inp || !res) return;
+    let timer = null;
+    const close = () => { res.hidden = true; res.innerHTML = ''; };
     function render(q){
+      const query = String(q || '').trim().toLowerCase();
+      if (!query){ close(); return; }
       const list = (window.HEXA_CATALOG || []).filter(p => {
-        if (!q.trim()) return true;
         const hay = (window.t('p.' + p.id + '.name') + ' ' + window.t('p.' + p.id + '.desc') + ' ' + p.id).toLowerCase();
-        return hay.includes(q.trim().toLowerCase());
-      });
+        return hay.includes(query);
+      }).slice(0, 6);
       res.innerHTML = list.length ? list.map(p => {
         const banded = (p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers[0];
         const price = banded ? window.money(p.tiers[0][2])
           : p.type === 'contact' ? window.t('product.quote') : window.money(p.price);
-        return `<a href="product.html?id=${p.id}" style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;color:inherit;text-decoration:none">
-          <img src="${p.img}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--surface-2)">
-          <span style="flex:1"><strong style="display:block;font-size:14px">${window.t('p.' + p.id + '.name')}</strong>
-          <span style="font-size:12.5px;color:var(--muted)">${price}</span></span></a>`;
-      }).join('') : `<div style="color:var(--muted);font-size:13.5px;padding:8px">${window.t('common.noresults')}</div>`;
+        return `<a class="hdr-hit" href="product.html?id=${encodeURIComponent(p.id)}">
+          <img src="${p.img}" alt="" width="44" height="44">
+          <span class="hdr-hit-t"><strong>${window.t('p.' + p.id + '.name')}</strong><em>${price}</em></span></a>`;
+      }).join('') : `<div class="hdr-none">${window.t('common.noresults')}</div>`;
+      res.hidden = false;
     }
-    inp.addEventListener('input', e => render(e.target.value));
+    inp.addEventListener('input', e => {
+      clearTimeout(timer);
+      const v = e.target.value;
+      timer = setTimeout(() => render(v), 120);
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Escape'){ inp.value = ''; close(); inp.blur(); }
+      if (e.key === 'Enter'){
+        e.preventDefault();
+        const first = res.querySelector('a.hdr-hit');
+        if (first) location.href = first.getAttribute('href');
+        else { close(); location.href = 'index.html#shop'; }
+      }
+    });
+    document.addEventListener('click', e => {
+      if (!res.hidden && !e.target.closest('.hdr-search')) close();
+    });
+    document.addEventListener('hexa:lang', () => { if (inp.value.trim()) render(inp.value); });
   }
 
   /* ---------- init ---------- */
