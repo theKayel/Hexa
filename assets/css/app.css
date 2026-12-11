@@ -405,3 +405,22 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
 .varopt input:checked + .varopt-body .varopt-tick::after{opacity:1}
 .varopt:hover .varopt-body{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .varopt input:focus-visible + .varopt-body{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- cart line: one row on a wide screen, two on a phone ---------- */
+.cartline{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;
+  gap:14px;padding:14px;margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.cartline-img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--surface-2)}
+.cartline-main{min-width:0}
+.cartline-name{font-weight:700;overflow-wrap:anywhere}
+.cartline-unit{margin-top:2px;white-space:nowrap}
+.cartline-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.cartline-total{font-weight:800;white-space:nowrap;text-align:end;min-width:0}
+.cartline-remove{flex:none}
+@media(max-width:600px){
+  .cartline{grid-template-columns:56px minmax(0,1fr);gap:12px}
+  .cartline-img{width:56px;height:56px}
+  .cartline-actions{grid-column:1 / -1;justify-content:space-between;gap:8px}
+  .cartline-actions .qty button{width:40px;height:42px}
+  .cartline-actions .qty input[type=text]{width:46px;height:42px}
+  .cartline-total{flex:1;text-align:end}
+}

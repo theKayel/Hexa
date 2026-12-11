@@ -18,20 +18,25 @@ function renderCart(){
     const logo = (window.HEXA_logoFor ? window.HEXA_logoFor(l.id) : null);
     /* Not .card: that class stacks its children in a column, and a cart line is a
        row. The row is written out here so it cannot inherit the card's direction. */
-    return `<div style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:14px;padding:14px;margin:0 0 12px;align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--surface)">
-        <img src="${img}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
-        <div style="flex:1 1 auto;min-width:0">
-          <div style="font-weight:700">${name}</div>
-          ${l.known ? `<div class="hint" style="margin-top:2px">${unit} &times; ${window.num(l.qty)}</div>` : `<div class="hint" style="margin-top:2px">&#8212;</div>`}
-          ${logo ? `<div class="hint" style="margin-top:4px">${t('cart.logoSet')}</div>` : (p && p.requires_image ? `<div class="hint" style="margin-top:4px;color:var(--warn)">${t('cart.logoMissing')} <a href="product.html?id=${encodeURIComponent(l.id)}">${t('cart.addLogo')}</a></div>` : '')}
+    /* Laid out by .cartline in the stylesheet: on a phone the controls drop to
+       their own row, so the name and the unit price never get squeezed into a
+       column two characters wide. */
+    return `<div class="cartline">
+        <img class="cartline-img" src="${img}" alt="">
+        <div class="cartline-main">
+          <div class="cartline-name">${name}</div>
+          ${l.known ? `<div class="hint cartline-unit">${unit} &times; ${window.num(l.qty)}</div>` : `<div class="hint cartline-unit">&#8212;</div>`}
+          ${logo ? `<div class="hint">${t('cart.logoSet')}</div>` : (p && p.requires_image ? `<div class="hint" style="color:var(--warn)">${t('cart.logoMissing')} <a href="product.html?id=${encodeURIComponent(l.id)}">${t('cart.addLogo')}</a></div>` : '')}
         </div>
-        <div class="qty" style="flex:0 0 auto">
-          <button type="button" data-minus="${l.id}" aria-label="minus">&minus;</button>
-          <input type="text" inputmode="numeric" value="${window.num(l.qty)}" data-qty="${l.id}" aria-label="${t('common.qty')}">
-          <button type="button" data-plus="${l.id}" aria-label="plus">+</button>
+        <div class="cartline-actions">
+          <div class="qty">
+            <button type="button" data-minus="${l.id}" aria-label="minus">&minus;</button>
+            <input type="text" inputmode="numeric" value="${window.num(l.qty)}" data-qty="${l.id}" aria-label="${t('common.qty')}">
+            <button type="button" data-plus="${l.id}" aria-label="plus">+</button>
+          </div>
+          <div class="cartline-total">${total}</div>
+          <button class="icon-btn cartline-remove" type="button" data-remove="${l.id}" aria-label="${t('cart.remove')}" title="${t('cart.remove')}">&#10005;</button>
         </div>
-        <div style="min-width:92px;text-align:end;font-weight:800">${total}</div>
-        <button class="icon-btn" type="button" data-remove="${l.id}" aria-label="${t('cart.remove')}" title="${t('cart.remove')}">&#10005;</button>
       </div>`;
   }).join('');
 
