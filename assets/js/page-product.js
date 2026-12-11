@@ -117,8 +117,13 @@ function render(){
   qty = Math.min(Math.max(lo, 1), hi);
   const calc = window.HEXA_priceFor(p.id, qty);
   let priceHtml, buyHtml, totalHtml = '';
+  /* The total, and beside it what the same order would have cost at the first
+     price. The struck number is the base the percentage is computed from, so the
+     two can never disagree. */
+  const wasTotal = c => (c && c.off > 0 && c.before)
+    ? ' <s class="was-total" id="wasOut">' + window.money(c.before) + '</s>' : '';
   const totalLine = (amount, c) => `<div class="total-line"><span>${t('common.total')}${offBadge(c)}</span>
-      <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}</strong></div>`;
+      <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}${wasTotal(c)}</strong></div>`;
 
   const qtyBox = `<div class="qty">
         <button type="button" id="minus" aria-label="minus">&minus;</button>
@@ -137,18 +142,18 @@ function render(){
     buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
   } else if (isLadder || isTier){
     priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
-    buyHtml = qtyBox + `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
+    buyHtml = `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
     totalHtml = totalLine(calc.total, calc);
   } else if (isGrad){
     /* The per-piece price on screen is the average for the quantity chosen, and
        the two numbers it comes from are printed underneath, so the customer can
        see why 50 costs 1,300 and not 1,500. */
     priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
-    buyHtml = qtyBox + `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
+    buyHtml = `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
     totalHtml = totalLine(calc.total, calc);
   } else {
     priceHtml = window.money(p.price);
-    buyHtml = qtyBox + `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
+    buyHtml = `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
     totalHtml = totalLine(calc && calc.total != null ? calc.total : p.price, calc);
   }
 
@@ -170,24 +175,6 @@ function render(){
   const contactNote = isContact
     ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
 
-  /* The graduated structure and a few totals, so the falling average is visible
-     and not something the customer has to work out. */
-  let gradHtml = '';
-  if (isGrad && priceOk && calc && calc.graduated){
-    const g = calc.graduated;
-    const points = [];
-    [lo, Math.max(lo, 50), Math.max(lo, 80), Math.max(lo, 100)].forEach(q => {
-      if (points.indexOf(q) === -1) points.push(q);
-    });
-    gradHtml = `<div class="notice" style="margin:0 0 16px;display:block">
-        <div style="font-weight:700;margin-bottom:8px">${t('product.graduated')}</div>
-        <div class="line" style="font-size:13px"><span>${t('product.gradFirst').replace('{n}', num(g.first_qty))}</span><span>${window.money(g.first_price * g.first_qty)}</span></div>
-        <div class="line" style="font-size:13px"><span>${t('product.gradExtra')}</span><span>${window.money(g.extra_price)}</span></div>
-        <div style="font-weight:700;margin:12px 0 6px">${t('product.priceTable')}</div>
-        ${points.map(q => `<div class="line" style="font-size:13px"><span>${num(q)} ${t('product.pieces')}</span><span>${window.money(window.HEXA_priceFor(p.id, q).total)}</span></div>`).join('')}
-      </div>`;
-  }
-
   box.innerHTML = `
     <div class="shot"><img src="${p.img}" alt="${t('p.' + b.id + '.name')}">
       <p class="tiny" style="padding:0 12px 10px">${t('product.imageNote')}</p>
@@ -197,7 +184,7 @@ function render(){
       <p class="lead">${t('p.' + p.id + '.desc')}</p>
       ${variantHtml}
       <div class="price" style="font-size:26px;margin-bottom:14px">${priceHtml}</div>
-      ${contactNote}${tierNote}${gradHtml}
+      ${contactNote}${tierNote}
       <ul class="ticks">
         <li>${t('product.ship')}</li>
         <li>${t('product.warranty')}</li>
@@ -205,6 +192,7 @@ function render(){
         <li>${t('product.secure')}</li>
       </ul>
       ${uploadBlock(p)}
+      ${qtyBox}
       ${totalHtml}
       <div class="buyrow">${buyHtml}</div>
     </div>`;
@@ -285,7 +273,7 @@ function wire(p){
     qty = clamp(q.value); q.value = window.num(qty);
     const c = window.HEXA_priceFor(p.id, qty);
     const out = document.getElementById('totalOut');
-    if (out) out.textContent = c && !c.contact ? window.money(c.total) : '-';
+    if (out) out.innerHTML = (c && !c.contact ? window.money(c.total) : '-') + wasTotal(c);
     const unitOut = document.getElementById('unitOut');
     if (unitOut && c && !c.contact) unitOut.textContent = window.money(c.unit);
     const offOut = document.getElementById('offOut');

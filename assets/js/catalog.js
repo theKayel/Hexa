@@ -43,8 +43,11 @@ window.HEXA_priceFor = function(id, qty){
     const band = bands.find(t => qty >= t[0] && (!t[1] || qty <= t[1]));
     if (!band) return { unavailable:true, qty:qty };
     const base = bands[0][2];
-    return { unit:band[2], total:band[2] * qty, qty:qty, base:base,
-             off: base > 0 ? (base - band[2]) / base : 0 };
+    /* The same base decides the percentage and the struck-through total: what
+       this quantity would cost at the first band's per-card price. */
+    const full = base * qty;
+    return { unit:band[2], total:band[2] * qty, qty:qty, base:base, before:full,
+             off: full > 0 ? (full - band[2] * qty) / full : 0 };
   }
 
   /* A graduated block: the first block at one price, every piece past it at
@@ -54,9 +57,13 @@ window.HEXA_priceFor = function(id, qty){
     const g = p.graduated;
     if (!g || !(g.first_qty > 0) || !(g.first_price > 0) || !(g.extra_price > 0)) return { unavailable:true, qty:qty };
     const total = g.first_price * g.first_qty + g.extra_price * Math.max(0, qty - g.first_qty);
-    return { unit:Math.round(total / qty), total:total, qty:qty, base:g.first_price,
+    /* The discount is what the whole order saves against the first-block price,
+       not the gap between two rounded per-card numbers: at 88 pieces the rounded
+       unit says 23% while the order really saves 22%. */
+    const full = g.first_price * qty;
+    return { unit:Math.round(total / qty), total:total, qty:qty, base:g.first_price, before:full,
              graduated:{ first_qty:g.first_qty, first_price:g.first_price, extra_price:g.extra_price },
-             off: g.first_price > 0 ? (g.first_price - Math.round(total / qty)) / g.first_price : 0 };
+             off: full > 0 ? (full - total) / full : 0 };
   }
 
   if (p.type === 'tier'){
