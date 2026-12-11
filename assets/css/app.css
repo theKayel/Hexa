@@ -321,11 +321,14 @@ html:not([dir="rtl"]) .lang-switch{font-family:"Segoe UI",Tahoma,system-ui,Arial
 .line{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .line > span:last-child,.line > strong{white-space:nowrap}
 /* The label on the left and the amount on the right, with the gap the flex
-   layout makes. Every page uses this row, not only the product page. */
-.total-line{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+   layout makes. Every page uses this row, not only the product page. On a phone
+   the amount moves to its own line rather than squeezing into a sliver. */
+.total-line{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;row-gap:6px;
   border-top:1px solid var(--line);padding-top:14px;margin:0 0 12px}
-.total-line span{color:var(--muted);font-size:14px;font-weight:600}
-.total-line strong{font-size:23px;font-weight:800;color:var(--text);line-height:1.2}
+.total-line span{color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap}
+.total-line strong{font-size:23px;font-weight:800;color:var(--text);line-height:1.2;white-space:nowrap}
+.off-badge{white-space:nowrap}
+.was-total{white-space:nowrap}
 
 /* The total before the discount, beside the total being charged. Red and small,
    and never the same size as the number he pays. */
