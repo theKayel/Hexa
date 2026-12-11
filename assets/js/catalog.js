@@ -54,6 +54,14 @@ window.HEXA_priceFor = function(id, qty){
 
   let apiList = null;
 
+  /* A product with a photo uploaded from the panel carries photo_version. Its photo
+     is served by the API, so the bundled jpg only stays while there is no upload. */
+  function photoSrc(id, version){
+    return Number(version) > 0
+      ? API + '/api/products/' + encodeURIComponent(id) + '/photo?v=' + Number(version)
+      : '';
+  }
+
   function setText(id, field, en, ar){
     if (!window.I18N || !window.I18N.en || !window.I18N.ar) return;
     const key = 'p.' + id + '.' + field;
@@ -73,6 +81,8 @@ window.HEXA_priceFor = function(id, qty){
       if (api.name) entry.name = String(api.name);
       if (api.description != null) entry.description = String(api.description);
       if (api.photo_version != null) entry.photo_version = Number(api.photo_version);
+      const src = photoSrc(entry.id, entry.photo_version);
+      if (src) entry.img = src;
       const apiPrice = Number(api.price);
       /* Only a real, positive price counts. A missing price or a zero leaves the
          local entry alone, so a half-filled record can never zero a card. */
@@ -95,7 +105,7 @@ window.HEXA_priceFor = function(id, qty){
         id: id,
         type: quoted ? 'contact' : 'fixed',
         price: quoted ? null : Number(api.price),
-        img: PLACEHOLDER,
+        img: photoSrc(id, api.photo_version) || PLACEHOLDER,
         badge: '',
         photo_version: Number(api.photo_version) || 0,
         name: String(api.name || id),
