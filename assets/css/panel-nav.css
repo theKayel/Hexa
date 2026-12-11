@@ -20,3 +20,18 @@
 [dir="rtl"] .panel-nav.fade-start::after{opacity:1}
 [dir="rtl"] .panel-nav.fade-end::after{opacity:0}
 [dir="rtl"] .panel-nav.fade-end::before{opacity:1}
+
+/* Phone: no sideways swipe, no cut-off tab. All seven sections sit in an even grid
+   so nothing is clipped at either edge and no section hides past the screen. */
+@media(max-width:600px){
+  .panel-nav{margin:0 0 14px}
+  .panel-nav-track{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;
+    overflow:visible;padding:0;scroll-snap-type:none}
+  .panel-nav-track>*{min-width:0}
+  .panel-nav-track .icon-btn{width:100%;height:34px;padding:0 8px;font-size:13px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tabwrap{position:relative;display:block;min-width:0}
+  .tabwrap .icon-btn{display:block;width:100%}
+  .tabdot{position:absolute;top:-7px;inset-inline-end:-5px;margin:0;z-index:1;line-height:18px}
+  .panel-nav::before,.panel-nav::after{display:none}
+}
