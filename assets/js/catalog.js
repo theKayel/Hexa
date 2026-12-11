@@ -72,8 +72,17 @@ window.HEXA_priceFor = function(id, qty){
       if (!api) return;
       if (api.name) entry.name = String(api.name);
       if (api.description != null) entry.description = String(api.description);
-      if (api.price != null && isFinite(Number(api.price))) entry.price = Number(api.price);
       if (api.photo_version != null) entry.photo_version = Number(api.photo_version);
+      const apiPrice = Number(api.price);
+      /* Only a real, positive price counts. A missing price or a zero leaves the
+         local entry alone, so a half-filled record can never zero a card. */
+      const hasPrice = api.price != null && api.price !== '' && isFinite(apiPrice) && apiPrice > 0;
+      if (hasPrice) entry.price = apiPrice;
+      /* A tier product's band (min/max) stays local, but its per-card price is the
+         number he edits as "Price per card", so the shop has to charge it. */
+      if (hasPrice && entry.type === 'tier' && Array.isArray(entry.tiers) && entry.tiers.length){
+        entry.tiers = entry.tiers.map(row => [row[0], row[1], apiPrice]);
+      }
       delete byId[entry.id];
       changed = true;
     });
