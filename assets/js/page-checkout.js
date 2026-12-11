@@ -4,13 +4,15 @@ const p = (window.HEXA_CATALOG || []).find(x => x.id === pid);
 const QTY_MAX_FIXED = 99;
 const rawQty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
 const qty = (p && p.type === 'fixed') ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
-const calc = p ? window.HEXA_priceFor(p.id, qty) : null;
+/* A function, not a constant: at parse time catalog.js has not answered yet, so a
+   const would freeze the "price unavailable" answer for the life of the page. */
+function calcNow(){ return p ? window.HEXA_priceFor(p.id, qty) : null; }
 let submitting = false;
 
 /* The page shows and sends the quantity the price was computed for, after the
    product's own range is applied. The Worker rejects anything else. */
-function orderQty(){ return (calc && calc.qty) ? calc.qty : qty; }
-function qtyClamped(){ return !!(calc && !calc.contact && calc.qty && calc.qty !== rawQty); }
+function orderQty(){ const c = calcNow(); return (c && c.qty) ? c.qty : qty; }
+function qtyClamped(){ const c = calcNow(); return !!(c && !c.contact && c.qty && c.qty !== rawQty); }
 const GOVS = [['cairo','Cairo'],['giza','Giza'],['alexandria','Alexandria'],['dakahlia','Dakahlia'],['redsea','Red Sea'],['beheira','Beheira'],['fayoum','Fayoum'],['gharbia','Gharbia'],['ismailia','Ismailia'],['menoufia','Menoufia'],['minya','Minya'],['qalyubia','Qalyubia'],['newvalley','New Valley'],['suez','Suez'],['aswan','Aswan'],['assiut','Assiut'],['benisuef','Beni Suef'],['portsaid','Port Said'],['damietta','Damietta'],['sharkia','Sharkia'],['southsinai','South Sinai'],['kafrelsheikh','Kafr El Sheikh'],['matrouh','Matrouh'],['luxor','Luxor'],['qena','Qena'],['northsinai','North Sinai'],['sohag','Sohag']];
 
 
@@ -23,9 +25,10 @@ function idemKey(){
 function renderSummary(){
   const box = document.getElementById('summary');
   if (!p){ box.innerHTML = '<p>' + t('common.noresults') + '</p>'; return; }
-  const priceOk = window.HEXA_PRICES_KNOWN && (p.type === 'contact' || p.priceKnown === true) && !(calc && calc.unavailable);
-  const unit = priceOk ? (calc && !calc.contact ? calc.unit : (p.tiers ? p.tiers[0][2] : p.price)) : 0;
-  const total = calc && !calc.contact ? calc.total : 0;
+  const c = calcNow();
+  const priceOk = window.HEXA_PRICES_KNOWN && (p.type === 'contact' || p.priceKnown === true) && !(c && c.unavailable);
+  const unit = priceOk ? (c && !c.contact ? c.unit : (p.tiers ? p.tiers[0][2] : p.price)) : 0;
+  const total = priceOk && c && !c.contact ? c.total : 0;
   box.innerHTML = `
     <h3 style="margin:0 0 14px;font-size:16px">${t('ck.summary')}</h3>
     <div style="display:flex;gap:12px;margin-bottom:16px">
@@ -56,7 +59,8 @@ function renderAll(){ renderSummary(); fillCities(); window.applyI18n(); syncSub
    a public URL, so a bookmark must not lead to a form that orders at a price the
    customer never saw. */
 function priceOkNow(){
-  return !!(window.HEXA_PRICES_KNOWN && p && (p.type === 'contact' || p.priceKnown === true) && !(calc && calc.unavailable));
+  const c = calcNow();
+  return !!(window.HEXA_PRICES_KNOWN && p && (p.type === 'contact' || p.priceKnown === true) && !(c && c.unavailable));
 }
 
 function syncSubmit(){
@@ -208,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('hexa:ready', function(){
-  if (!p || !calc || calc.contact){
+  if (!p || !calcNow() || calcNow().contact){
     document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('common.noresults') +
       ' <a href="index.html">' + t('common.home') + '</a></p></div>';
     return;

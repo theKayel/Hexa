@@ -44,7 +44,9 @@ function renderShop(){
     });
   });
   grid.querySelectorAll('[data-retry-price]').forEach(b => b.addEventListener('click', function(){
+    /* Acknowledge the tap: the grid repaints whether the retry lands or fails. */
     b.disabled = true;
+    b.textContent = t('common.loading');
     if (window.HEXA_catalogRetry) window.HEXA_catalogRetry();
   }));
 }

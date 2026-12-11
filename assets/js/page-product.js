@@ -79,7 +79,11 @@ function render(){
     if (window.HEXA_CATALOG_PLACEHOLDER) shot.src = window.HEXA_CATALOG_PLACEHOLDER;
   });
   const retry = document.getElementById('retryPrice');
-  if (retry) retry.onclick = function(){ retry.disabled = true; if (window.HEXA_catalogRetry) window.HEXA_catalogRetry(); };
+  if (retry) retry.onclick = function(){
+    retry.disabled = true;
+    retry.textContent = t('common.loading');
+    if (window.HEXA_catalogRetry) window.HEXA_catalogRetry();
+  };
   wire();
 }
 

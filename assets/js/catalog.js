@@ -146,17 +146,24 @@ window.HEXA_priceFor = function(id, qty){
   /* A price may not be shown before it is known. The pages check this flag and
      print a dash until it is true: the cache sets it before the first paint, and
      the fetch (or its 6s timeout, or a failure) sets it for the rest. */
+  function announce(){
+    document.dispatchEvent(new CustomEvent('hexa:catalog'));
+  }
+
   function known(){
     if (window.HEXA_PRICES_KNOWN) return;
     window.HEXA_PRICES_KNOWN = true;
-    document.dispatchEvent(new CustomEvent('hexa:catalog'));
+    announce();
   }
 
   /* One automatic retry after a failure, plus a control the page can point at, so a
      blip does not leave the shop without prices until a reload. */
   let retryTimer = null;
+  let autoRetried = false;
   function retrySoon(){
-    if (retryTimer) return;
+    /* One automatic retry per page load; after that the Try again control is his. */
+    if (retryTimer || autoRetried) return;
+    autoRetried = true;
     retryTimer = setTimeout(function(){ retryTimer = null; load(); }, 3000);
   }
   window.HEXA_catalogRetry = function(){
@@ -178,11 +185,13 @@ window.HEXA_priceFor = function(id, qty){
           merge(list);
           applyText();
         }
-        if (!list || !list.length){ known(); retrySoon(); return; }
+        if (!list || !list.length){ known(); retrySoon(); announce(); return; }
         if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
         known();
+        /* Repaint even when the flag was already set: this is a retry landing. */
+        announce();
       })
-      .catch(() => { known(); retrySoon(); })
+      .catch(() => { known(); retrySoon(); announce(); })
       .then(() => { if (timer) clearTimeout(timer); });
   }
 
