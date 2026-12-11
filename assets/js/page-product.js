@@ -175,7 +175,7 @@ function render(){
   /* A product sold in blocks of thirty must say so before anyone tries to buy
      one: the quantity box starts at the minimum, and this line names it. */
   const minNote = lo > 1
-    ? `<div class="notice" style="margin-bottom:12px">${t('product.minQty').replace('{n}', num(lo))}</div>` : '';
+    ? `<div style="margin-bottom:10px"><span class="pill">${t('product.minQty').replace('{n}', num(lo))}</span></div>` : '';
   const contactNote = isContact
     ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
 
