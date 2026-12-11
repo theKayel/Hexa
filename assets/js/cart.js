@@ -120,6 +120,7 @@
   };
 
   document.addEventListener('DOMContentLoaded', paint);
+  window.addEventListener('load', paint);
   document.addEventListener('hexa:ready', paint);
   document.addEventListener('hexa:catalog', paint);
 })();

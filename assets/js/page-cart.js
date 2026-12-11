@@ -64,6 +64,9 @@ function renderCart(){
   });
   const go = document.getElementById('cartGo');
   if (go) go.onclick = () => { location.href = 'checkout.html?cart=1'; };
+  /* The header count is repainted from the same list this page just drew, so the
+     badge and the lines can never disagree. */
+  if (window.HEXA_CART) window.HEXA_CART.paint();
 }
 document.addEventListener('hexa:ready', renderCart);
 document.addEventListener('hexa:lang', renderCart);

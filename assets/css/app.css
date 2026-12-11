@@ -308,7 +308,15 @@ header.site .wrap{padding-inline-start:4px}
 /* The language button reads "العربية" on the English pages: keeping it on
    the system stack means English pages never download the Arabic font. */
 html:not([dir="rtl"]) .lang-switch{font-family:"Segoe UI",Tahoma,system-ui,Arial,sans-serif}
-/* The cart count sits on the cart button, small enough not to move the header. */
-.cart-btn{position:relative}
-.cart-count{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;border-radius:999px;
-  background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;padding:0 4px}
+/* The cart count sits on the cart button, small enough not to move the header.
+   The button must not clip it: two digits have to be readable. */
+.cart-btn{position:relative;overflow:visible}
+.cart-count{position:absolute;top:-5px;inset-inline-end:-6px;min-width:20px;height:18px;box-sizing:border-box;
+  border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:18px;
+  text-align:center;padding:0 5px;white-space:nowrap;box-shadow:0 0 0 2px var(--surface)}
+/* The label on the left and the amount on the right, with the gap the flex
+   layout makes. Every page uses this row, not only the product page. */
+.total-line{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  border-top:1px solid var(--line);padding-top:14px;margin:0 0 12px}
+.total-line span{color:var(--muted);font-size:14px;font-weight:600}
+.total-line strong{font-size:23px;font-weight:800;color:var(--text);line-height:1.2}
