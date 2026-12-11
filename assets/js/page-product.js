@@ -159,7 +159,9 @@ function render(){
       </div>`
     : '';
 
-  const tierNote = (isTier && p.min != null && p.max != null)
+  /* Only a product with one band is sold at a single range. A ladder's bands are
+     the price itself, and "available at this price" would read wrong there. */
+  const tierNote = (isTier && p.min != null && p.max != null && Array.isArray(p.tiers) && p.tiers.length === 1)
     ? `<div class="notice" style="margin-bottom:16px">${t('product.tierRange')}:
         <strong style="color:var(--text)"><span class="bidi-ltr">${num(p.min)}&ndash;${num(p.max)}</span></strong></div>` : '';
   const contactNote = isContact
