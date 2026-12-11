@@ -72,9 +72,9 @@ function check(name, actual, expected){
   check('a product missing from the API has no price', w.HEXA_priceFor('hexa-duo', 1).unavailable, true);
 
   /* 4. A fixed product still takes its price, and its type stays local. */
-  w = boot([{ id: 'hexa-card', price: 219, type: 'fixed' }]);
+  w = boot([{ id: 'hexa-custom', price: 219, type: 'fixed' }]);
   await settle();
-  check('fixed price applied', w.HEXA_priceFor('hexa-card', 1).total, 219);
+  check('fixed price applied', w.HEXA_priceFor('hexa-custom', 1).total, 219);
 
   /* 5. A failed request changes nothing at all. */
   const ctx = vm.createContext({
@@ -91,6 +91,41 @@ function check(name, actual, expected){
   check('a failed catalog has no price', ctx.window.HEXA_priceFor('hexa-card', 1).unavailable, true);
   check('a failed catalog has no pack price', ctx.window.HEXA_priceFor('hexa-pack', 6).unavailable, true);
   check('a failed catalog still has the local image', ctx.window.HEXA_CATALOG.filter(p => p.id === 'hexa-card')[0].img, 'assets/img/hexa-card.jpg');
+
+  /* 6. The card's ladder: every band is a price the API sent, and the page uses it. */
+  const LADDER = [[1,2,199],[3,4,169],[5,9,149],[10,19,135],[20,0,129]];
+  w = boot([{ id: 'hexa-card', name: 'Hexa Card', price: 199, type: 'tier', tiers: LADDER }]);
+  await settle();
+  const card = w.HEXA_CATALOG.filter(p => p.id === 'hexa-card')[0];
+  check('ladder bands come from the API', JSON.stringify(card.tiers), JSON.stringify(LADDER));
+  const ladder = [[1,199,199],[2,199,398],[3,169,507],[4,169,676],[5,149,745],[9,149,1341],
+                  [10,135,1350],[19,135,2565],[20,129,2580],[50,129,6450],[99,129,12771]];
+  ladder.forEach(function(row){
+    const c = w.HEXA_priceFor('hexa-card', row[0]);
+    check(row[0] + ' cards cost ' + row[1] + ' each', c.unit, row[1]);
+    check(row[0] + ' cards total ' + row[2], c.total, row[2]);
+  });
+  check('1 card shows no discount', w.HEXA_priceFor('hexa-card', 1).off, 0);
+  check('5 cards show a 25% discount', Math.round(w.HEXA_priceFor('hexa-card', 5).off * 100), 25);
+  check('20 cards show a 35% discount', Math.round(w.HEXA_priceFor('hexa-card', 20).off * 100), 35);
+  /* The one he cares about: no quantity may cost the same as, or less than, one below it. */
+  let prevTotal = 0; const dips = [];
+  for (let q = 1; q <= 100; q++){
+    const t = w.HEXA_priceFor('hexa-card', q).total;
+    if (t <= prevTotal) dips.push(q);
+    prevTotal = t;
+  }
+  check('no quantity 1-100 dips below the one before it', dips.length, 0);
+
+  /* 7. A ladder the API does not describe is not orderable. */
+  w = boot([{ id: 'hexa-card', name: 'Hexa Card', price: 199, type: 'tier' }]);
+  await settle();
+  check('no bands means no price', w.HEXA_priceFor('hexa-card', 3).unavailable, true);
+
+  /* 8. One zero band voids the ladder: it must not read as a free card. */
+  w = boot([{ id: 'hexa-card', price: 199, type: 'tier', tiers: [[1,2,199],[3,4,0],[5,9,149],[10,19,135],[20,0,129]] }]);
+  await settle();
+  check('a zero band voids the ladder', w.HEXA_priceFor('hexa-card', 3).unavailable, true);
 
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + '/' + results.length + ' passed');

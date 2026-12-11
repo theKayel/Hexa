@@ -1,7 +1,9 @@
 /* Shop grid + pricing used for display. The Worker re-prices every order server-side,
    so editing prices here alone will NOT change what a customer is charged. */
 window.HEXA_CATALOG = [
-  { id:'hexa-card',       type:'fixed',   price:199, img:'assets/img/hexa-card.jpg', badge:'' },
+  /* The card is sold on a quantity ladder. Its bands are the price, so they come
+     from the API like every other price and none of them is written here. */
+  { id:'hexa-card',       type:'ladder',  img:'assets/img/hexa-card.jpg', badge:'' },
   { id:'hexa-custom',     type:'fixed',   price:299, img:'assets/img/hexa-custom.jpg', badge:'popular' },
   { id:'hexa-trio',       type:'fixed',   price:750, img:'assets/img/hexa-trio.jpg', badge:'best' },
   { id:'hexa-pack',       type:'tier',    min:5,  max:9,  tiers:[[5,9,180]],   img:'assets/img/hexa-pack.jpg', badge:'' },
@@ -18,6 +20,18 @@ window.HEXA_priceFor = function(id, qty){
   if (p.priceKnown !== true) return { unavailable:true, qty:qty };
   if (p.type === 'fixed') return { unit:p.price, total:p.price * qty, qty:qty };
   if (p.type === 'contact') return { contact:true, qty:qty };
+  /* A ladder: one per-card price per band, the top band open-ended. The bands are
+     the API's, so the page can never charge a price the Worker will not. */
+  if (p.type === 'ladder'){
+    const bands = p.tiers;
+    if (!Array.isArray(bands) || !bands.length) return { unavailable:true, qty:qty };
+    if (qty < bands[0][0]) qty = bands[0][0];
+    const band = bands.find(t => qty >= t[0] && (!t[1] || qty <= t[1]));
+    if (!band) return { unavailable:true, qty:qty };
+    const base = bands[0][2];
+    return { unit:band[2], total:band[2] * qty, qty:qty, base:base,
+             off: base > 0 ? (base - band[2]) / base : 0 };
+  }
   if (p.type === 'tier') {
     if (qty >= p.contactAt) return { contact:true, qty:qty };
     if (qty < p.min) qty = p.min;
@@ -93,6 +107,20 @@ window.HEXA_priceFor = function(id, qty){
       if (entry.type === 'contact'){
         /* Nothing to charge: the card asks for a quote. */
         entry.priceKnown = true;
+      } else if (entry.type === 'ladder'){
+        /* Every band is a price, so the API has to send all of them. A ladder the
+           API does not describe is not orderable: nothing is filled in here. */
+        const rows = Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [];
+        const bands = rows.map(r => [Number(r[0]), Number(r[1]) || 0, Number(r[2])]);
+        const ok = bands.length && bands.every(b => isFinite(b[2]) && b[2] > 0);
+        if (ok){
+          entry.tiers = bands;
+          entry.price = bands[0][2];
+          entry.priceKnown = true;
+        } else {
+          entry.tiers = [];
+          entry.priceKnown = false;
+        }
       } else if (hasPrice){
         entry.price = apiPrice;
         entry.priceKnown = true;

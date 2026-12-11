@@ -3,7 +3,7 @@ const pid = qs.get('id');
 const p = (window.HEXA_CATALOG || []).find(x => x.id === pid);
 const QTY_MAX_FIXED = 99;
 const rawQty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
-const qty = (p && p.type === 'fixed') ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
+const qty = (p && (p.type === 'fixed' || p.type === 'ladder')) ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
 /* A function, not a constant: at parse time catalog.js has not answered yet, so a
    const would freeze the "price unavailable" answer for the life of the page. */
 function calcNow(){ return p ? window.HEXA_priceFor(p.id, qty) : null; }
@@ -36,8 +36,9 @@ function renderSummary(){
       <div><strong style="font-size:14.5px">${t('p.' + p.id + '.name')}</strong>
       <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(orderQty())}</div></div>
     </div>
-    ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t(p.type === 'fixed' ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, window.num(orderQty()))}</p>` : ''}
+    ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t((p.type === 'fixed' || p.type === 'ladder') ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, window.num(orderQty()))}</p>` : ''}
     <div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>
+    ${priceOk && c && c.off > 0 ? `<div class="line"><span>${t('ck.discount')}</span><span>${t('product.off').replace('{p}', window.num(String(Math.round(c.off * 100))))}</span></div>` : ''}
     <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
     <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total) : '&#8212;'}</span></div>
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">

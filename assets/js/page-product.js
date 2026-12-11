@@ -1,6 +1,20 @@
 const id = new URLSearchParams(location.search).get('id');
 let p = (window.HEXA_CATALOG || []).find(x => x.id === id);
 let qty = 1;
+/* Read by the quantity handler as well as by the first paint, so it lives here
+   rather than inside render(): a block-scoped copy made the handler throw and the
+   total stayed at the price of one card however many were typed. */
+let priceOk = false;
+const num = n => (window.I18N.current === 'ar') ? Number(n).toLocaleString('ar-EG') : String(n);
+/* The discount is read off the price the API sent, never from a table here. */
+const offText = c => (c && c.off > 0)
+  ? t('product.off').replace('{p}', num(Math.round(c.off * 100))) : '';
+/* Always in the markup, hidden while there is no discount, so the handler can
+   bring it back when the quantity crosses into a cheaper band. */
+const offBadge = c => {
+  const txt = offText(c);
+  return ' <em class="off-badge" id="offOut"' + (txt ? '' : ' hidden') + '>' + txt + '</em>';
+};
 
 function render(){
   const box = document.getElementById('pdp');
@@ -10,15 +24,15 @@ function render(){
   if (!p){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
   document.title = t('p.' + p.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';
+  const isLadder = p.type === 'ladder';
   const isContact = p.type === 'contact';
   /* No number from the API means no number on screen, and nothing to order. */
-  const priceOk = window.HEXA_PRICES_KNOWN && (isContact || p.priceKnown === true);
+  priceOk = window.HEXA_PRICES_KNOWN && (isContact || p.priceKnown === true);
   qty = isTier ? p.min : 1;
   const calc = window.HEXA_priceFor(p.id, qty);
   let priceHtml, buyHtml, totalHtml = '';
-  const totalLine = amount => `<div class="total-line"><span>${t('common.total')}</span>
+  const totalLine = (amount, c) => `<div class="total-line"><span>${t('common.total')}${offBadge(c)}</span>
       <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}</strong></div>`;
-  const num = n => (window.I18N.current === 'ar') ? Number(n).toLocaleString('ar-EG') : String(n);
 
   if (!priceOk){
     priceHtml = '<span class="price">' + (window.HEXA_PRICES_KNOWN ? t('price.unavailable') : '&#8212;') + '</span>';
@@ -37,7 +51,18 @@ function render(){
         <button type="button" id="plus" aria-label="plus">+</button>
       </div>
       <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = totalLine(calc.total);
+    totalHtml = totalLine(calc.total, calc);
+  } else if (isLadder){
+    /* The per-card price and the total both move with the quantity: the number on
+       screen is the band the API puts that quantity in. */
+    priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span> <small>${t('product.each')}</small>`;
+    buyHtml = `<div class="qty">
+        <button type="button" id="minus" aria-label="minus">&minus;</button>
+        <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
+        <button type="button" id="plus" aria-label="plus">+</button>
+      </div>
+      <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    totalHtml = totalLine(calc.total, calc);
   } else {
     priceHtml = window.money(p.price);
     buyHtml = `<div class="qty">
@@ -106,6 +131,14 @@ function wire(){
     const c = window.HEXA_priceFor(p.id, qty);
     const out = document.getElementById('totalOut');
     if (out) out.textContent = c && !c.contact ? window.money(c.total) : '-';
+    const unitOut = document.getElementById('unitOut');
+    if (unitOut && c && !c.contact) unitOut.textContent = window.money(c.unit);
+    const offOut = document.getElementById('offOut');
+    if (offOut){
+      const txt = offText(c);
+      offOut.textContent = txt;
+      offOut.hidden = !txt;
+    }
   }
   document.getElementById('minus').onclick = () => { q.value = clamp(qty - 1); upd(); };
   document.getElementById('plus').onclick = () => { q.value = clamp(qty + 1); upd(); };
