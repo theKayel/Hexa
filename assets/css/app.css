@@ -177,6 +177,16 @@ footer.site a:hover{color:var(--accent)}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
 .toolbar .field{margin:0;min-width:140px}
 .pill{display:inline-flex;gap:6px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+/* Panel header. The wordmark must never be covered by the account chip, at any
+   width and at any text size: the row wraps, the title may shrink and break, the
+   chip truncates instead of pushing, and mobile text inflation is switched off
+   so the layout is not scaled around fixed boxes. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.panel-head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:18px}
+.panel-head h1{font-size:24px;margin:0;min-width:0;flex:0 1 auto;overflow-wrap:anywhere}
+.panel-head #whoami{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel-head .spacer{flex:1 1 0;min-width:0}
+.panel-head #logoutBtn{flex:none}
 /* The step number is a flex item in a column .card .body, so it stretched
    to the full card width. Let it size to its content. */
 .card .body>.pill{align-self:flex-start}
