@@ -30,7 +30,7 @@ function minQtyLine(p){
 function renderShop(){
   const grid = document.getElementById('shopGrid');
   /* A variant is a second price for a product page, never a card of its own. */
-  grid.innerHTML = window.HEXA_CATALOG.filter(p => !p.variant_of).map(p => {
+  grid.innerHTML = window.HEXA_CATALOG.filter(p => !p.variant_of && !p.hidden).map(p => {
     const badge = p.badge ? '<span class="badge confirmed" style="align-self:flex-start">' + t('b.' + p.badge) + '</span>' : '';
     return `<article class="card">
       <a class="thumb" href="product.html?id=${p.id}"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}" loading="lazy"></a>

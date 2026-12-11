@@ -92,6 +92,10 @@
     'panel.mgBandDip':'The band from {from} to {to} at {price} EGP per card makes {from} cards total {total} EGP, which is not more than {prev} cards at {prevTotal} EGP. Change that band\'s price or range.',
     'panel.mgActive':'Shown in the shop',
     'panel.mgHiddenBadge':'Hidden',
+    'panel.mgHide':'Hide',
+    'panel.mgShow':'Show',
+    'panel.mgHidOk':'Hidden from the shop. It is no longer on the storefront.',
+    'panel.mgShownOk':'Shown in the shop again.',
     'panel.mgMinQty':'Minimum quantity',
     'panel.mgMinQtyHint':'The quantity the quote starts at. Leave it empty for no minimum.',
     'panel.mgMinQtyBad':'Use a whole number from 1 to 9,999, or leave it empty.',
@@ -180,6 +184,10 @@
     'panel.mgBandDip':'الشريحة من {from} إلى {to} بسعر {price} للكارت: {from} كارت بإجمالي {total} ج.م، مش أكبر من {prev} كارت بإجمالي {prevTotal} ج.م. عدّل سعر الشريحة أو حدودها.',
     'panel.mgActive':'ظاهر في المتجر',
     'panel.mgHiddenBadge':'مخفي',
+    'panel.mgHide':'إخفاء',
+    'panel.mgShow':'إظهار',
+    'panel.mgHidOk':'تم إخفاء المنتج، ولم يعد ظاهراً في المتجر.',
+    'panel.mgShownOk':'المنتج ظاهر في المتجر مرة أخرى.',
     'panel.mgMinQty':'الحد الأدنى للكمية',
     'panel.mgMinQtyHint':'الكمية اللي يبدأ عندها عرض السعر. سيبها فاضية لو مفيش حد أدنى.',
     'panel.mgMinQtyBad':'استخدم رقماً صحيحاً من 1 إلى 9,999، أو سيبها فاضية.',
@@ -513,8 +521,30 @@
           <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono" dir="ltr">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgHiddenBadge')) + '</span>'}</span>
           ${rowDesc(p) ? '<span class="mg-desc" dir="auto">' + esc(rowDesc(p)) + '</span>' : ''}
         </span>
-        <button class="icon-btn" type="button" tabindex="-1">${esc(T('panel.mgEdit'))}</button>
+        <span class="mg-actions">
+          <button class="icon-btn" type="button" tabindex="-1" data-toggle="${esc(p.id)}" aria-pressed="${p.active ? 'true' : 'false'}" title="${esc(p.active ? T('panel.mgHide') : T('panel.mgShow'))}">${esc(p.active ? T('panel.mgHide') : T('panel.mgShow'))}</button>
+          <button class="icon-btn" type="button" tabindex="-1">${esc(T('panel.mgEdit'))}</button>
+        </span>
       </div>`).join('');
+    out.querySelectorAll('[data-toggle]').forEach(btn => {
+      btn.addEventListener('click', async ev => {
+        /* The row itself opens the editor, so the control must not bubble. */
+        ev.stopPropagation();
+        const id = btn.getAttribute('data-toggle');
+        const p = products.find(x => x.id === id);
+        if (!p || btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await api('/api/panel/products/' + encodeURIComponent(id), { method: 'PATCH', body: { active: !p.active } });
+          p.active = !p.active;
+          renderList();
+          setAlert('ok', esc(T(p.active ? 'panel.mgShownOk' : 'panel.mgHidOk')));
+        } catch (err){
+          btn.disabled = false;
+          setAlert('err', esc(errorText(err)));
+        }
+      });
+    });
     out.querySelectorAll('.mg-row').forEach(row => {
       const id = row.getAttribute('data-id');
       const open = () => openEditor(id);

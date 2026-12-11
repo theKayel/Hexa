@@ -155,7 +155,12 @@ window.HEXA_priceFor = function(id, qty){
       /* The API is the only place a price or a photo lives. A product it does not
          return has neither, and the shop says so rather than falling back to the
          numbers in this file. */
-      if (!api){ entry.priceKnown = false; return; }
+      /* The API returns only the products that are on sale, so one it does not
+         return is switched off in the panel: no price, and no card in the shop.
+         The entry stays in the list because a product page can still be opened
+         for it, and that page says it is not available rather than selling it. */
+      if (!api){ entry.priceKnown = false; entry.hidden = true; return; }
+      entry.hidden = false;
       if (api.name) entry.name = String(api.name);
       if (api.description != null) entry.description = String(api.description);
       const version = Number(api.photo_version) || 0;

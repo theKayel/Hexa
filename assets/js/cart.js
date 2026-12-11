@@ -29,7 +29,7 @@
      card at 199 and the custom card at 299 are different products to print. */
   function add(id, qty){
     const p = entry(id);
-    if (!p) return false;
+    if (!p || p.hidden) return false;
     let n = parseInt(qty, 10) || 1;
     const lo = p.min != null ? Number(p.min) : 1;
     const hi = p.max != null ? Number(p.max) : 99;
@@ -61,7 +61,12 @@
   function clear(){ write([]); }
 
   function count(){
-    return read().reduce((n, l) => n + l.qty, 0);
+    /* A product switched off in the panel is not in the cart, so it is not in
+       the badge either. */
+    return read().reduce((n, l) => {
+      const p = entry(l.id);
+      return (p && p.hidden) ? n : n + l.qty;
+    }, 0);
   }
 
   /* Every line priced, and the total is the sum. A line whose product has no
@@ -73,6 +78,9 @@
     let ok = true;
     lines.forEach(l => {
       const p = entry(l.id);
+      /* Switched off in the panel while it sat in the cart: it is no longer
+         something that can be bought, so it is not priced and not counted. */
+      if (p && p.hidden) return;
       const c = p ? window.HEXA_priceFor(l.id, l.qty) : null;
       const known = !!(p && window.HEXA_PRICES_KNOWN && p.priceKnown === true && c && !c.unavailable && !c.contact);
       if (!known) ok = false;

@@ -112,7 +112,9 @@ function render(){
   /* catalog.js may still have been fetching when this file ran, so look the product
      up again: a product added in the panel is only in the list after that lands. */
   const b = baseEntry();
-  if (!b){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
+  /* Switched off in the panel: the product is not in the shop, so its page must
+     not sell it either. The same answer as an id that does not exist. */
+  if (!b || b.hidden){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
   const p = current() || b;
   document.title = t('p.' + b.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';

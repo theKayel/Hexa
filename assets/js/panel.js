@@ -345,7 +345,8 @@
             <div class="line" style="font-size:13px"><strong>${esc(o.customer_name)}</strong></div>
             <div class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>
             <div class="hint" style="margin-top:8px">${esc(o.notes || '')}</div>
-            <div class="hint" style="margin-top:8px">Method: <img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png?v=2026-12-10-2140" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:5px"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? ' · from <span class="mono">' + esc(o.sender_number) + '</span>' : ''}<br>
+            ${o.method ? `<div class="hint" style="margin-top:8px">Method: <img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:5px"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? ' · from <span class="mono">' + esc(o.sender_number) + '</span>' : ''}</div>` : ''}
+            <div class="hint" style="margin-top:8px">
               ${esc(stamp(o.created_at, true))}<br>IP: ${esc(o.ip || '')}
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
