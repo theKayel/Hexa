@@ -9,6 +9,8 @@
   const TOKEN_KEY = 'hexa_panel_token';
   const NAME_MAX = 60;
   const PRICE_MAX = 99999;
+  const DESC_MAX = 800;
+  const REASON_MAX = 200;
 
   /* ---------- strings ----------
      Merged into the panel's dictionaries so the language toggle keeps working
@@ -23,8 +25,24 @@
     'panel.mgLoadErr':'Could not load the products.',
     'panel.mgRetry':'Try again',
     'panel.mgEditTitle':'Edit product',
+    'panel.mgAddTitle':'New product',
+    'panel.mgAdd':'Add product',
+    'panel.mgAdded':'Product added.',
     'panel.mgName':'Name',
     'panel.mgPrice':'Price (EGP)',
+    'panel.mgQuote':'Quoted on request',
+    'panel.mgPriceNote':'This product has no fixed price: it is quoted on request.',
+    'panel.mgNoChange':'Nothing changed.',
+    'panel.mgDesc':'Description',
+    'panel.mgDescHint':'Shown on the product page. 800 characters at most.',
+    'panel.mgDescLong':'Keep the description to 800 characters or fewer.',
+    'panel.mgDelete':'Delete',
+    'panel.mgDeleteQ':'Delete this product?',
+    'panel.mgDeleteWarn':'It is hidden from the shop and marked deleted. The panel cannot undo it.',
+    'panel.mgDelConfirm':'Delete product',
+    'panel.mgDeleted':'Product deleted.',
+    'panel.mgReason':'Reason (optional)',
+    'panel.mgDeletedBadge':'Deleted',
     'panel.mgSave':'Save',
     'panel.mgSaving':'Saving...',
     'panel.mgCancel':'Cancel',
@@ -48,8 +66,24 @@
     'panel.mgLoadErr':'تعذّر تحميل المنتجات.',
     'panel.mgRetry':'حاول مرة أخرى',
     'panel.mgEditTitle':'تعديل المنتج',
+    'panel.mgAddTitle':'منتج جديد',
+    'panel.mgAdd':'إضافة منتج',
+    'panel.mgAdded':'تمت إضافة المنتج.',
     'panel.mgName':'الاسم',
     'panel.mgPrice':'السعر (ج.م)',
+    'panel.mgQuote':'يُسعَّر عند الطلب',
+    'panel.mgPriceNote':'هذا المنتج بلا سعر ثابت: يُسعَّر عند الطلب.',
+    'panel.mgNoChange':'لا يوجد تغيير.',
+    'panel.mgDesc':'الوصف',
+    'panel.mgDescHint':'يظهر في صفحة المنتج. 800 حرف كحد أقصى.',
+    'panel.mgDescLong':'اجعل الوصف 800 حرف أو أقل.',
+    'panel.mgDelete':'حذف',
+    'panel.mgDeleteQ':'حذف هذا المنتج؟',
+    'panel.mgDeleteWarn':'سيُخفى من المتجر ويُعلَّم كمحذوف. لا يمكن التراجع من اللوحة.',
+    'panel.mgDelConfirm':'حذف المنتج',
+    'panel.mgDeleted':'تم حذف المنتج.',
+    'panel.mgReason':'السبب (اختياري)',
+    'panel.mgDeletedBadge':'محذوف',
     'panel.mgSave':'حفظ',
     'panel.mgSaving':'جارٍ الحفظ...',
     'panel.mgCancel':'إلغاء',
@@ -73,6 +107,7 @@
   let products = [];
   let loading = false;
   let editing = null;      // the product open in the editor, or null
+  let editorMode = 'edit';  // 'edit' or 'new'
   let saving = false;
   let dirty = false;
   let tabBtn = null;
@@ -116,12 +151,15 @@
      field naming cannot blank the screen. */
   function norm(p){
     p = p || {};
-    const n = Number(p.price);
+    const raw = p.price;
+    const n = Number(raw);
     return {
       id: String(p.id || ''),
       name: String(p.name || ''),
       name_ar: String(p.name_ar || ''),
-      price: isFinite(n) ? n : 0,
+      /* A contact product has no fixed price at all: keep the null, do not turn it
+         into a zero that a later save would try to write back. */
+      price: (raw === null || raw === undefined || raw === '') ? null : (isFinite(n) ? n : null),
       type: String(p.type || ''),
       description: String(p.description != null ? p.description : ''),
       description_ar: String(p.description_ar || ''),
@@ -133,7 +171,7 @@
   }
 
   function priceLabel(n){
-    if (n && n % 1) return (window.money ? window.money(n) : n + ' EGP');
+    if (n === null) return T('panel.mgQuote');
     return window.money ? window.money(n) : n + ' EGP';
   }
 
@@ -147,6 +185,8 @@
       <div class="mg-head">
         <h2 data-i18n="panel.mgTitle">Products</h2>
         <span class="pill" id="mgCount" style="display:none"></span>
+        <div class="spacer"></div>
+        <button class="btn btn-primary mg-newbtn" type="button" id="mgNew" data-i18n="panel.mgAdd">Add product</button>
       </div>
       <p class="hint mg-sub" data-i18n="panel.mgSub"></p>
       <div id="mgAlert"></div>
@@ -167,19 +207,39 @@
             <div id="mgErr"></div>
             <div class="field">
               <label for="mgName" data-i18n="panel.mgName">Name</label>
-              <input id="mgName" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+              <input id="mgName" type="text" maxlength="60" autocomplete="off" spellcheck="false" dir="auto">
               <div class="err" id="mgNameErr"></div>
             </div>
             <div class="field">
               <label for="mgPrice" data-i18n="panel.mgPrice">Price (EGP)</label>
               <input id="mgPrice" type="number" inputmode="numeric" step="1" min="1" max="99999">
+              <p class="hint" id="mgPriceNote" hidden data-i18n="panel.mgPriceNote">This product has no fixed price: it is quoted on request.</p>
               <div class="err" id="mgPriceErr"></div>
             </div>
+            <div class="field">
+              <label for="mgDescription" data-i18n="panel.mgDesc">Description</label>
+              <textarea id="mgDescription" rows="4" maxlength="800" dir="auto"></textarea>
+              <div class="mg-count" id="mgDescCount"></div>
+              <div class="err" id="mgDescriptionErr"></div>
+            </div>
           </div>
-          <div class="mg-foot">
-            <button type="button" class="btn btn-ghost" id="mgCancel" data-i18n="panel.mgCancel">Cancel</button>
+          <div class="mg-foot" id="mgFoot">
+            <button type="button" class="btn btn-ghost mg-danger" id="mgDelete" data-i18n="panel.mgDelete">Delete</button>
             <div class="spacer"></div>
+            <button type="button" class="btn btn-ghost" id="mgCancel" data-i18n="panel.mgCancel">Cancel</button>
             <button type="submit" class="btn btn-primary" id="mgSave" data-i18n="panel.mgSave">Save</button>
+          </div>
+          <div class="mg-foot mg-confirm" id="mgConfirm" style="display:none">
+            <p class="mg-confirm-q" id="mgConfirmQ"></p>
+            <p class="hint mg-confirm-warn" id="mgConfirmWarn"></p>
+            <div class="field">
+              <label for="mgDelReason" data-i18n="panel.mgReason">Reason (optional)</label>
+              <input id="mgDelReason" type="text" maxlength="200" autocomplete="off" dir="auto">
+            </div>
+            <div class="mg-confirm-btns">
+              <button type="button" class="btn btn-ghost" id="mgDelCancel" data-i18n="panel.mgCancel">Cancel</button>
+              <button type="button" class="btn btn-primary mg-danger-solid" id="mgDelGo" data-i18n="panel.mgDelConfirm">Delete product</button>
+            </div>
           </div>
         </form>
       </div>`;
@@ -211,7 +271,8 @@
     try {
       const d = await api('/api/panel/products');
       const list = Array.isArray(d.products) ? d.products : (Array.isArray(d) ? d : []);
-      products = list.map(norm).sort((a, b) => (a.sort - b.sort) || a.name.localeCompare(b.name));
+      products = list.map(norm).sort((a, b) =>
+        (a.active === b.active ? 0 : (a.active ? -1 : 1)) || (a.sort - b.sort) || a.name.localeCompare(b.name));
       renderList();
     } catch (err){
       if (err.status === 401) return;
@@ -238,11 +299,11 @@
       <div class="mg-row${p.active ? '' : ' is-deleted'}" role="button" tabindex="0" data-id="${esc(p.id)}" aria-label="${esc(p.name)}">
         <span class="mg-thumb">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>
         <span class="mg-main">
-          <span class="mg-name">${esc(p.name)}</span>
-          <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono">${esc(p.id)}</span></span>
-          ${p.description ? '<span class="mg-desc">' + esc(p.description) + '</span>' : ''}
+          <span class="mg-name" dir="auto">${esc(p.name)}</span>
+          <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgDeletedBadge')) + '</span>'}</span>
+          ${p.description ? '<span class="mg-desc" dir="auto">' + esc(p.description) + '</span>' : ''}
         </span>
-        <button class="icon-btn" type="button" tabindex="-1">${esc(T('panel.mgEdit'))}</button>
+        ${p.active ? '<button class="icon-btn" type="button" tabindex="-1">' + esc(T('panel.mgEdit')) + '</button>' : ''}
       </div>`).join('');
     out.querySelectorAll('.mg-row').forEach(row => {
       const id = row.getAttribute('data-id');
@@ -266,17 +327,34 @@
   /* ---------- editor ---------- */
   function openEditor(id){
     const p = products.filter(x => x.id === id)[0];
-    if (!p || !$('mgDlg')) return;
+    if (!p || !p.active) return;
+    startEditor('edit', p);
+  }
+
+  function openNew(){ startEditor('new', null); }
+
+  function startEditor(mode, p){
+    if (!$('mgDlg')) return;
+    editorMode = mode;
     editing = p;
     dirty = false;
-    $('mgDlgTitle').textContent = T('panel.mgEditTitle');
-    $('mgName').value = p.name;
-    $('mgPrice').value = String(p.price);
-    $('mgIdRow').textContent = T('panel.mgId') + ': ' + p.id;
+    const contact = !!(p && p.type === 'contact');
+    $('mgDlgTitle').textContent = mode === 'new' ? T('panel.mgAddTitle') : T('panel.mgEditTitle');
+    $('mgName').value = p ? p.name : '';
+    $('mgPrice').value = (p && p.price !== null) ? String(p.price) : '';
+    $('mgPrice').disabled = contact;
+    $('mgPriceNote').hidden = !contact;
+    $('mgDescription').value = p ? p.description : '';
+    $('mgIdRow').textContent = p ? (T('panel.mgId') + ': ' + p.id) : '';
+    $('mgIdRow').style.display = p ? '' : 'none';
+    $('mgDelete').style.display = p ? '' : 'none';
+    showConfirm(false);
+    $('mgDelReason').value = '';
+    updateDescCount();
     clearFieldErrors();
     $('mgErr').innerHTML = '';
     $('mgSave').disabled = false;
-    $('mgSave').textContent = T('panel.mgSave');
+    $('mgSave').textContent = mode === 'new' ? T('panel.mgAdd') : T('panel.mgSave');
     $('mgDlg').classList.add('on');
     document.documentElement.style.overflow = 'hidden';
     setTimeout(() => { const f = $('mgName'); if (f) { f.focus(); f.select(); } }, 40);
@@ -287,14 +365,41 @@
     if (!force && dirty && !window.confirm(T('panel.mgDiscard'))) return;
     $('mgDlg').classList.remove('on');
     document.documentElement.style.overflow = '';
+    showConfirm(false);
     editing = null;
+    editorMode = 'edit';
     dirty = false;
     const b = $('mgSave');
     if (b){ b.disabled = false; b.textContent = T('panel.mgSave'); }
   }
 
+  /* The delete question takes over the sheet's footer: the product stays on screen,
+     nothing is hidden behind a second dialog, and the answer is one tap. */
+  function showConfirm(on){
+    if (!$('mgFoot')) return;
+    $('mgFoot').style.display = on ? 'none' : '';
+    $('mgConfirm').style.display = on ? 'flex' : 'none';
+    if (on){
+      $('mgConfirmQ').innerHTML = '<strong>' + esc(editing ? editing.name : '') + '</strong>';
+      $('mgConfirmWarn').textContent = T('panel.mgDeleteWarn');
+      setTimeout(() => { const b = $('mgDelCancel'); if (b) b.focus(); }, 40);
+    } else {
+      const b = $('mgDelGo');
+      if (b) b.disabled = false;
+    }
+  }
+
+  function updateDescCount(){
+    const el = $('mgDescCount');
+    const f = $('mgDescription');
+    if (!el || !f) return;
+    const n = (f.value || '').length;
+    el.textContent = (window.num ? window.num(n) : String(n)) + ' / ' + (window.num ? window.num(DESC_MAX) : DESC_MAX);
+    el.classList.toggle('over', n > DESC_MAX);
+  }
+
   function clearFieldErrors(){
-    ['mgName', 'mgPrice'].forEach(id => {
+    ['mgName', 'mgPrice', 'mgDescription'].forEach(id => {
       const f = $(id);
       if (!f) return;
       const field = f.closest('.field');
@@ -314,53 +419,109 @@
     return false;
   }
 
-  /* The payload for a save, or null when a field is wrong. Partial by contract:
-     only the fields this screen edits are sent, so type, tiers and the photo keep
-     whatever they already had. */
+  /* The payload for a save, or null when a field is wrong. An edit sends only the
+     fields he actually changed, as the contract requires: type, tiers, both Arabic
+     fields and the photo keep whatever they already had. */
   function readForm(){
     clearFieldErrors();
     const name = ($('mgName').value || '').trim();
     const rawPrice = ($('mgPrice').value || '').trim();
+    const description = ($('mgDescription').value || '').trim();
+    const contact = !!(editing && editing.type === 'contact');
     let ok = true;
     if (!name) ok = fieldError('mgName', T('panel.mgNameReq'));
     else if (name.length > NAME_MAX) ok = fieldError('mgName', T('panel.mgNameLong'));
-    if (!rawPrice) ok = fieldError('mgPrice', T('panel.mgPriceReq'));
-    else if (!/^\d{1,5}$/.test(rawPrice) || Number(rawPrice) < 1 || Number(rawPrice) > PRICE_MAX)
-      ok = fieldError('mgPrice', T('panel.mgPriceBad'));
+    if (!contact){
+      if (!rawPrice) ok = fieldError('mgPrice', T('panel.mgPriceReq'));
+      else if (!/^\d{1,5}$/.test(rawPrice) || Number(rawPrice) < 1 || Number(rawPrice) > PRICE_MAX)
+        ok = fieldError('mgPrice', T('panel.mgPriceBad'));
+    }
+    if (description.length > DESC_MAX) ok = fieldError('mgDescription', T('panel.mgDescLong'));
     if (!ok) return null;
-    return { name: name, price: Number(rawPrice) };
+    if (editorMode === 'new'){
+      /* A product added here has one price, so it is a fixed-price product. */
+      return { type: 'fixed', name: name, price: Number(rawPrice), description: description };
+    }
+    const body = {};
+    if (name !== editing.name) body.name = name;
+    if (!contact && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
+    if (description !== (editing.description || '')) body.description = description;
+    return body;
   }
 
   async function save(){
-    if (saving || !editing) return;
+    if (saving) return;
+    if (editorMode === 'edit' && !editing) return;
     const body = readForm();
     if (!body) return;
+    if (editorMode === 'edit' && !Object.keys(body).length){
+      window.toast(T('panel.mgNoChange'));
+      closeEditor(true);
+      return;
+    }
     saving = true;
     const btn = $('mgSave');
-    const id = editing.id;
+    const isNew = editorMode === 'new';
+    const id = isNew ? '' : editing.id;
     btn.disabled = true;
     btn.textContent = T('panel.mgSaving');
     $('mgErr').innerHTML = '';
     try {
-      const res = await api('/api/panel/products/' + encodeURIComponent(id), { method: 'PATCH', body: body });
+      let res;
+      if (isNew) res = await api('/api/panel/products', { method: 'POST', body: body });
+      else res = await api('/api/panel/products/' + encodeURIComponent(id), { method: 'PATCH', body: body });
       const saved = norm(res.product || res);
       const i = products.findIndex(x => x.id === id);
-      if (i >= 0) products[i] = Object.assign({}, products[i], saved, { id: id });
+      if (isNew) products.push(saved);
+      else if (i >= 0) products[i] = Object.assign({}, products[i], saved, { id: id });
+      products.sort((a, b) =>
+        (a.active === b.active ? 0 : (a.active ? -1 : 1)) || (a.sort - b.sort) || a.name.localeCompare(b.name));
       dirty = false;
       closeEditor(true);
       renderList();
-      setAlert('ok', esc(T('panel.mgSaved')));
-      window.toast(T('panel.mgSaved'));
+      const msg = isNew ? T('panel.mgAdded') : T('panel.mgSaved');
+      setAlert('ok', esc(msg));
+      window.toast(msg);
     } catch (err){
       if (err.status === 401) return;
       $('mgErr').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
       /* The API names the field it rejected; mark that field, not a random one. */
-      const FIELD = { name: 'mgName', price: 'mgPrice' };
+      const FIELD = { name: 'mgName', price: 'mgPrice', description: 'mgDescription' };
       if (err.field && FIELD[err.field]) fieldError(FIELD[err.field], err.message);
       window.toast(err.message);
     } finally {
       saving = false;
-      if ($('mgSave')){ $('mgSave').disabled = false; $('mgSave').textContent = T('panel.mgSave'); }
+      if ($('mgSave')){ $('mgSave').disabled = false; $('mgSave').textContent = isNew ? T('panel.mgAdd') : T('panel.mgSave'); }
+    }
+  }
+
+  /* ---------- delete ---------- */
+  async function removeProduct(){
+    if (!editing || saving) return;
+    const id = editing.id;
+    const name = editing.name;
+    const btn = $('mgDelGo');
+    btn.disabled = true;
+    btn.textContent = T('panel.mgSaving');
+    $('mgErr').innerHTML = '';
+    try {
+      /* The id is repeated in the body: a delete has to say which product it means. */
+      await api('/api/panel/products/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        body: { confirm: id, reason: ($('mgDelReason').value || '').trim().slice(0, REASON_MAX) }
+      });
+      dirty = false;
+      closeEditor(true);
+      window.toast(T('panel.mgDeleted'));
+      await load();
+      setAlert('ok', esc(T('panel.mgDeleted')) + ' ' + esc(name));
+    } catch (err){
+      if (err.status === 401) return;
+      showConfirm(false);
+      $('mgErr').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+      window.toast(err.message);
+    } finally {
+      if ($('mgDelGo')){ $('mgDelGo').disabled = false; $('mgDelGo').textContent = T('panel.mgDelConfirm'); }
     }
   }
 
@@ -429,6 +590,11 @@
     form.dataset.wired = '1';
     form.addEventListener('submit', e => { e.preventDefault(); save(); });
     form.addEventListener('input', () => { dirty = true; });
+    $('mgDescription').addEventListener('input', updateDescCount);
+    $('mgNew').addEventListener('click', openNew);
+    $('mgDelete').addEventListener('click', () => showConfirm(true));
+    $('mgDelCancel').addEventListener('click', () => showConfirm(false));
+    $('mgDelGo').addEventListener('click', removeProduct);
     $('mgCancel').addEventListener('click', () => closeEditor(false));
     $('mgClose').addEventListener('click', () => closeEditor(false));
     $('mgDlg').addEventListener('click', e => { if (e.target === $('mgDlg')) closeEditor(false); });
@@ -440,9 +606,11 @@
     document.addEventListener('hexa:lang', () => {
       if (tabBtn) tabBtn.textContent = T('panel.mgTab');
       renderCount();
-      if (!editing) return;
-      $('mgDlgTitle').textContent = T('panel.mgEditTitle');
-      $('mgSave').textContent = saving ? T('panel.mgSaving') : T('panel.mgSave');
+      if (!editing && editorMode !== 'new') return;
+      $('mgDlgTitle').textContent = editorMode === 'new' ? T('panel.mgAddTitle') : T('panel.mgEditTitle');
+      $('mgSave').textContent = saving ? T('panel.mgSaving') : (editorMode === 'new' ? T('panel.mgAdd') : T('panel.mgSave'));
+      if ($('mgConfirm').style.display !== 'none') showConfirm(true);
+      updateDescCount();
     });
   }
 
