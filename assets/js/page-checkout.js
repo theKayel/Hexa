@@ -31,7 +31,6 @@ function qtyClamped(){
   if (cartMode) return false;
   const c = calcNow(); return !!(c && !c.contact && c.qty && c.qty !== rawQty);
 }
-const GOVS = [['cairo','Cairo'],['giza','Giza'],['alexandria','Alexandria'],['dakahlia','Dakahlia'],['redsea','Red Sea'],['beheira','Beheira'],['fayoum','Fayoum'],['gharbia','Gharbia'],['ismailia','Ismailia'],['menoufia','Menoufia'],['minya','Minya'],['qalyubia','Qalyubia'],['newvalley','New Valley'],['suez','Suez'],['aswan','Aswan'],['assiut','Assiut'],['benisuef','Beni Suef'],['portsaid','Port Said'],['damietta','Damietta'],['sharkia','Sharkia'],['southsinai','South Sinai'],['kafrelsheikh','Kafr El Sheikh'],['matrouh','Matrouh'],['luxor','Luxor'],['qena','Qena'],['northsinai','North Sinai'],['sohag','Sohag']];
 
 
 function idemKey(){
@@ -64,8 +63,8 @@ function renderCartSummary(){
   box.innerHTML = `
     <h3 style="margin:0 0 14px;font-size:16px">${t('ck.summary')}</h3>
     ${rows}
-    <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
-    <div class="line total"><span>${t('common.total')}</span><span>${cart.ok ? window.money(cart.total) : '&#8212;'}${wasTotal}</span></div>
+    ${shipLine()}
+    <div class="line total"><span>${t('common.total')}</span><span>${cart.ok ? window.money(cart.total + shipCost()) : '&#8212;'}${wasTotal}</span></div>
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
@@ -92,20 +91,53 @@ function renderSummary(){
          <div class="line"><span>${t('product.gradExtra')}</span><span>${priceOk ? window.money(c.graduated.extra_price * Math.max(0, orderQty() - c.graduated.first_qty)) : '&#8212;'}</span></div>`
       : `<div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>`}
     ${priceOk && c && c.off > 0 ? `<div class="line"><span>${t('ck.discount')}</span><span>${t('product.off').replace('{p}', window.num(String(Math.round(c.off * 100))))}</span></div>` : ''}
-    <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
-    <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total) : '&#8212;'}${(priceOk && c && c.off > 0 && c.before) ? ' <s class="was-total">' + window.money(c.before) + '</s>' : ''}</span></div>
+    ${shipLine()}
+    <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total + shipCost()) : '&#8212;'}${(priceOk && c && c.off > 0 && c.before) ? ' <s class="was-total">' + window.money(c.before) + '</s>' : ''}</span></div>
     ${logoNow() ? `<div class="line" style="align-items:center"><span>${t('ck.logo')}</span><span style="display:flex;align-items:center;gap:8px"><img src="${logoNow().data}" alt="" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"><a href="product.html?id=${encodeURIComponent(p.id)}&var=${encodeURIComponent(p.id)}" style="font-size:12.5px">${t('product.logoChange')}</a></span></div>` : ''}
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
 }
 
+/* ---------- shipping ----------
+   The governorate selector IS the shipping selector. The zones and their prices
+   come from the API, and the order is priced from the same row, so the number on
+   the page is the number charged. A zone he does not serve is listed, disabled,
+   with a line telling the customer to message him: nothing is silently missing. */
+let ZONES = null;
+function zoneName(z){ return (window.I18N && window.I18N.current === 'ar') ? z.name_ar : z.name_en; }
+function chosenZone(){
+  const sel = document.getElementById('city');
+  if (!sel || !ZONES) return null;
+  return ZONES.filter(z => z.code === sel.value && z.available)[0] || null;
+}
+function shipCost(){ const z = chosenZone(); return z ? Number(z.price) : 0; }
+function shipLine(){
+  const z = chosenZone();
+  return `<div class="line"><span>${t('ck.ship')}</span><span>${z ? window.money(z.price) : t('ck.shipPick')}</span></div>`;
+}
+function loadZones(){
+  const API = ((window.HEXA_CONFIG && window.HEXA_CONFIG.apiBase) || '').replace(/\/+$/, '');
+  if (!API || !window.fetch) return Promise.resolve(null);
+  return fetch(API + '/api/shipping', { mode: 'cors', cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && Array.isArray(d.zones)) { ZONES = d.zones; fillCities(); renderSummary(); syncSubmit(); } })
+    .catch(() => {});
+}
+
 function fillCities(){
   const sel = document.getElementById('city');
-  if (!sel) return;
+  if (!sel || !ZONES) return;
   const cur = sel.value;
+  const open = ZONES.filter(z => z.available);
+  const closed = ZONES.filter(z => !z.available);
   sel.innerHTML = '<option value="" data-i18n="ck.cityPick">' + t('ck.cityPick') + '</option>' +
-    GOVS.map(g => '<option value="' + g[1] + '">' + t('gov.' + g[0]) + '</option>').join('');
+    open.map(z => '<option value="' + z.code + '">' + zoneName(z) + ' · ' + window.money(z.price) + '</option>').join('') +
+    (closed.length
+      ? '<optgroup label="' + t('ck.notServed') + '">' +
+        closed.map(z => '<option value="' + z.code + '" disabled>' + zoneName(z) + ' · ' + t('ck.notServedItem') + '</option>').join('') +
+        '</optgroup>'
+      : '');
   if (cur) sel.value = cur;
 }
 
@@ -157,6 +189,7 @@ function validate(){
   const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); if (!cityOk) problems.push(t('ck.errCity'));
   const notesOk = v('notes').length >= 3; invalid('f-notes', !notesOk); if (!notesOk) problems.push(t('ck.errNotes'));
   const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); if (!agreeOk) problems.push(t('ck.errAgree'));
+  const zoneOk = !!chosenZone(); invalid('f-city', !zoneOk); if (!zoneOk) problems.push(t('ck.errShip'));
   if (cartMode){
     const missing = cartNow().lines.filter(l => l.entry && l.entry.requires_image && !(window.HEXA_logoFor && window.HEXA_logoFor(l.id)));
     if (missing.length) problems.push(t('cart.logoMissing') + ' ' + missing.map(l => t('p.' + l.id + '.name')).join(', '));
@@ -226,7 +259,8 @@ async function submit(e){
     email: document.getElementById('email').value.trim(),
     phone: document.getElementById('phone').value.trim(),
     address: document.getElementById('address').value.trim(),
-    city: document.getElementById('city').value.trim(),
+    city: (chosenZone() ? (window.I18N.current === 'ar' ? chosenZone().name_ar : chosenZone().name_en) : document.getElementById('city').value.trim()),
+    governorate: document.getElementById('city').value.trim(),
     notes: document.getElementById('notes').value.trim(),
     lang: window.I18N.current,
     turnstileToken: tsToken
@@ -285,6 +319,8 @@ async function submit(e){
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const citySel = document.getElementById('city');
+  if (citySel) citySel.addEventListener('change', () => { renderSummary(); syncSubmit(); });
   const agree = document.getElementById('agree');
   if (agree) agree.addEventListener('change', syncSubmit);
   syncSubmit();
@@ -298,6 +334,7 @@ document.addEventListener('hexa:ready', function(){
   if (cartMode){
     if (!cartNow().lines.length){ location.replace('cart.html'); return; }
     renderAll();
+    loadZones();
     document.getElementById('ckForm').addEventListener('submit', submit);
     return;
   }
@@ -307,6 +344,7 @@ document.addEventListener('hexa:ready', function(){
     return;
   }
   renderAll();
+  loadZones();
   document.getElementById('ckForm').addEventListener('submit', submit);
 });
 document.addEventListener('hexa:lang', renderAll);
