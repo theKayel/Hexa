@@ -75,7 +75,7 @@
     'panel.mgType':'Price type',
     'panel.mgTypeFixed':'Single price',
     'panel.mgTypeTier':'Quantity bands',
-    'panel.mgTypeContact':'Quote on request',
+    'panel.mgTypeContact':'By request',
     'panel.mgTypeRow':'Type',
     'panel.mgBands':'Quantity bands',
     'panel.mgBandFrom':'From',
@@ -161,7 +161,7 @@
     'panel.mgType':'نوع السعر',
     'panel.mgTypeFixed':'سعر واحد',
     'panel.mgTypeTier':'شرائح كمية',
-    'panel.mgTypeContact':'بالعرض',
+    'panel.mgTypeContact':'بالطلب',
     'panel.mgTypeRow':'النوع',
     'panel.mgBands':'شرائح الكمية',
     'panel.mgBandFrom':'من',
@@ -347,7 +347,7 @@
                 <button type="button" class="mg-seg-btn" data-type="fixed" role="radio" aria-checked="true" data-i18n="panel.mgTypeFixed">Single price</button>
                 <button type="button" class="mg-seg-btn" data-type="tier" role="radio" aria-checked="false" data-i18n="panel.mgTypeTier">Quantity bands</button>
                 <button type="button" class="mg-seg-btn" data-type="graduated" role="radio" aria-checked="false" data-i18n="panel.mgTypeGrad">Graduated block</button>
-                <button type="button" class="mg-seg-btn" data-type="contact" role="radio" aria-checked="false" data-i18n="panel.mgTypeContact">Quote on request</button>
+                <button type="button" class="mg-seg-btn" data-type="contact" role="radio" aria-checked="false" data-i18n="panel.mgTypeContact">By request</button>
               </div>
             </div>
             <p class="mg-typerow" id="mgTypeRow" hidden></p>

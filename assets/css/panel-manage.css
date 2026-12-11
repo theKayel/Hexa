@@ -82,8 +82,11 @@
 /* price type, quantity bands, hidden toggle */
 .mg-typerow{margin:0 0 14px;font-size:12.5px;color:var(--muted)}
 .mg-seg{display:flex;gap:6px;flex-wrap:wrap}
-.mg-seg-btn{flex:1 1 0;min-width:104px;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;
-  background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+/* Four price types never fit one phone row: two even columns instead of three
+   chips and one orphan that reads like a full-width control. */
+.mg-seg-btn{flex:1 1 calc(50% - 3px);min-width:0;height:42px;padding:0 8px;border:1px solid var(--line);border-radius:11px;
+  background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
 .mg-seg-btn.is-on{border-color:var(--accent);color:var(--accent);
   background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
 
