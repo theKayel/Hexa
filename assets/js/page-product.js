@@ -22,7 +22,9 @@ function render(){
 
   if (!priceOk){
     priceHtml = '<span class="price">' + (window.HEXA_PRICES_KNOWN ? t('price.unavailable') : '&#8212;') + '</span>';
-    buyHtml = '<span class="btn btn-primary" aria-disabled="true" style="opacity:.5;cursor:not-allowed">' + t('product.order') + '</span>';
+    buyHtml = window.HEXA_PRICES_KNOWN
+      ? '<button class="btn btn-primary" type="button" id="retryPrice">' + t('common.retry') + '</button>'
+      : '<span class="btn btn-primary" aria-disabled="true" style="opacity:.5;cursor:not-allowed">' + t('product.order') + '</span>';
     totalHtml = totalLine(0);
   } else if (isContact){
     priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
@@ -71,6 +73,13 @@ function render(){
       ${totalHtml}
       <div class="buyrow">${buyHtml}</div>
     </div>`;
+  const shot = box.querySelector('.shot img');
+  if (shot) shot.addEventListener('error', function onErr(){
+    shot.removeEventListener('error', onErr);
+    if (window.HEXA_CATALOG_PLACEHOLDER) shot.src = window.HEXA_CATALOG_PLACEHOLDER;
+  });
+  const retry = document.getElementById('retryPrice');
+  if (retry) retry.onclick = function(){ retry.disabled = true; if (window.HEXA_catalogRetry) window.HEXA_catalogRetry(); };
   wire();
 }
 

@@ -135,10 +135,6 @@ window.HEXA_priceFor = function(id, qty){
      so before any page's own handler) puts the live names in place before the
      first paint, and the fetch callback covers the late case. */
   function applyText(){
-    if (window.I18N && window.I18N.en && window.I18N.ar){
-      if (!window.I18N.en['price.unavailable']) window.I18N.en['price.unavailable'] = 'Unavailable';
-      if (!window.I18N.ar['price.unavailable']) window.I18N.ar['price.unavailable'] = 'غير متاح';
-    }
     if (!apiList) return;
     apiList.forEach(api => {
       if (!api || !api.id) return;
@@ -156,10 +152,24 @@ window.HEXA_priceFor = function(id, qty){
     document.dispatchEvent(new CustomEvent('hexa:catalog'));
   }
 
+  /* One automatic retry after a failure, plus a control the page can point at, so a
+     blip does not leave the shop without prices until a reload. */
+  let retryTimer = null;
+  function retrySoon(){
+    if (retryTimer) return;
+    retryTimer = setTimeout(function(){ retryTimer = null; load(); }, 3000);
+  }
+  window.HEXA_catalogRetry = function(){
+    if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
+    load();
+  };
+
   function load(){
     const ctrl = window.AbortController ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
-    fetch(API + '/api/products', { mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    /* 'default' lets the browser reuse the server's own answer, which is still the
+       server's data, not a second copy of it. */
+    fetch(API + '/api/products', { mode: 'cors', cache: 'default', signal: ctrl ? ctrl.signal : undefined })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         const list = Array.isArray(d) ? d : (d && Array.isArray(d.products) ? d.products : null);
@@ -168,13 +178,16 @@ window.HEXA_priceFor = function(id, qty){
           merge(list);
           applyText();
         }
-        /* Known either way: a failed or empty answer falls back to the local
-           prices rather than leaving the shop blank. */
+        if (!list || !list.length){ known(); retrySoon(); return; }
+        if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
         known();
       })
-      .catch(() => { known(); })
+      .catch(() => { known(); retrySoon(); })
       .then(() => { if (timer) clearTimeout(timer); });
   }
+
+  /* The pages put this on an img that fails to load. */
+  window.HEXA_CATALOG_PLACEHOLDER = PLACEHOLDER;
 
   document.addEventListener('hexa:ready', applyText);
   load();

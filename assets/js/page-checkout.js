@@ -52,13 +52,26 @@ function fillCities(){
 }
 
 function renderAll(){ renderSummary(); fillCities(); window.applyI18n(); syncSubmit(); }
+/* The price must be on screen before an order can be placed. checkout.html?id=... is
+   a public URL, so a bookmark must not lead to a form that orders at a price the
+   customer never saw. */
+function priceOkNow(){
+  return !!(window.HEXA_PRICES_KNOWN && p && (p.type === 'contact' || p.priceKnown === true) && !(calc && calc.unavailable));
+}
+
 function syncSubmit(){
   const btn = document.getElementById('submitBtn');
   const agree = document.getElementById('agree');
   if (!btn || !agree) return;
-  btn.disabled = !agree.checked || submitting;
+  btn.disabled = !agree.checked || submitting || !priceOkNow();
   const hint = document.getElementById('submitHint');
-  if (hint) hint.hidden = submitting || agree.checked;
+  if (hint) hint.hidden = submitting || (agree.checked && priceOkNow());
+  const box = document.getElementById('formAlert');
+  if (box && !priceOkNow() && !submitting){
+    box.innerHTML = '<div class="alert warn">' + t('ck.priceMissing') + '</div>';
+  } else if (box && priceOkNow() && box.querySelector('.alert.warn')){
+    box.innerHTML = '';
+  }
 }
 
 function invalid(id, on){ const el = document.getElementById(id); if (el) el.classList.toggle('invalid', !!on); }
@@ -137,6 +150,7 @@ async function submit(e){
   if (!validate()) return;
   const btn = document.getElementById('submitBtn');
   if (btn.disabled) return;
+  if (!priceOkNow()){ syncSubmit(); return; }
   const tsToken = (window.turnstile && window.turnstile.getResponse) ? window.turnstile.getResponse() : '';
   if (!tsToken){ showTurnstileProblem(); return; }
   submitting = true; btn.disabled = true;
@@ -205,7 +219,9 @@ document.addEventListener('hexa:ready', function(){
 document.addEventListener('hexa:lang', renderAll);
 /* Only the summary repaints when the catalog lands: the form below it is never
    rebuilt under someone who is typing in it. */
-document.addEventListener('hexa:catalog', function(){ try { renderSummary(); } catch (e) {} });
+document.addEventListener('hexa:catalog', function(){
+  try { renderSummary(); syncSubmit(); } catch (e) {}
+});
   function hexaTurnstileLang(){
     return (window.I18N && window.I18N.current === 'ar') ? 'ar' : 'auto';
   }

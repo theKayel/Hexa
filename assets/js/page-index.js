@@ -28,11 +28,25 @@ function renderShop(){
           ${priceLine(p)}
           ${priceOk(p)
             ? `<a class="btn btn-ghost" style="height:44px;padding:0 16px;font-size:14px" href="product.html?id=${p.id}">${t('product.order')}</a>`
-            : `<span class="btn btn-ghost is-disabled" role="link" aria-disabled="true" title="${t('price.unavailable')}" style="height:44px;padding:0 16px;font-size:14px;opacity:.5;cursor:not-allowed">${t('product.order')}</span>`}
+            : (window.HEXA_PRICES_KNOWN && p.type !== 'contact'
+                ? `<button class="btn btn-ghost" type="button" data-retry-price="1" style="height:44px;padding:0 16px;font-size:14px">${t('common.retry')}</button>`
+                : `<span class="btn btn-ghost is-disabled" role="link" aria-disabled="true" title="${t('price.unavailable')}" style="height:44px;padding:0 16px;font-size:14px;opacity:.5;cursor:not-allowed">${t('product.order')}</span>`)}
         </div>
       </div>
     </article>`;
   }).join('');
+  /* A photo that fails to load falls back to the neutral placeholder instead of a
+     broken image icon. */
+  grid.querySelectorAll('img').forEach(img => {
+    img.addEventListener('error', function onErr(){
+      img.removeEventListener('error', onErr);
+      if (window.HEXA_CATALOG_PLACEHOLDER) img.src = window.HEXA_CATALOG_PLACEHOLDER;
+    });
+  });
+  grid.querySelectorAll('[data-retry-price]').forEach(b => b.addEventListener('click', function(){
+    b.disabled = true;
+    if (window.HEXA_catalogRetry) window.HEXA_catalogRetry();
+  }));
 }
 document.addEventListener('hexa:ready', renderShop);
 document.addEventListener('hexa:lang', renderShop);
