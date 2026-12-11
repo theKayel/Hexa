@@ -19,6 +19,14 @@ function priceLine(p){
   if (p.type === 'pack') return '<span class="price">' + window.money(p.price) + '</span>';
   return '<span class="price">' + window.money(p.price) + '</span>';
 }
+/* A product with a floor says so on its card, before the customer opens it. It
+   is a quantity, never a price qualifier, and it sits away from the price. */
+function minQtyLine(p){
+  const n = p && p.min != null ? Number(p.min) : 1;
+  if (!(n > 1)) return '';
+  return '<span class="min-qty">' + t('product.minQty').replace('{n}', window.num(n)) + '</span>';
+}
+
 function renderShop(){
   const grid = document.getElementById('shopGrid');
   /* A variant is a second price for a product page, never a card of its own. */
@@ -30,6 +38,7 @@ function renderShop(){
         ${badge}
         <h3><a href="product.html?id=${p.id}" style="color:inherit;text-decoration:none">${t('p.' + p.id + '.name')}</a></h3>
         <p class="desc">${t('p.' + p.id + '.desc')}</p>
+        ${minQtyLine(p)}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px">
           ${priceLine(p)}
           ${priceOk(p)
