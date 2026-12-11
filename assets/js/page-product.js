@@ -1,9 +1,12 @@
 const id = new URLSearchParams(location.search).get('id');
-const p = (window.HEXA_CATALOG || []).find(x => x.id === id);
+let p = (window.HEXA_CATALOG || []).find(x => x.id === id);
 let qty = 1;
 
 function render(){
   const box = document.getElementById('pdp');
+  /* catalog.js may still have been fetching when this file ran, so look the product
+     up again: a product added in the panel is only in the list after that lands. */
+  p = (window.HEXA_CATALOG || []).find(x => x.id === id) || p;
   if (!p){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
   document.title = t('p.' + p.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';
@@ -94,3 +97,4 @@ function wire(){
 }
 document.addEventListener('hexa:ready', render);
 document.addEventListener('hexa:lang', render);
+document.addEventListener('hexa:catalog', render);
