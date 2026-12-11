@@ -9,7 +9,12 @@ function priceLine(p){
     return '<span class="price"' + (window.HEXA_PRICES_KNOWN ? ' title="' + t('price.unavailable') + '"' : '') + '>' +
       (window.HEXA_PRICES_KNOWN ? t('price.unavailable') : '&#8212;') + '</span>';
   }
-  if (p.type === 'tier' || p.type === 'ladder') return '<span class="price">' + window.money(p.tiers[0][2]) + ' <small>' + t('product.each') + '</small></span>';
+  /* A product whose price changes with the quantity shows where it starts, not a
+     single number that reads like the price of one card. A one-band product has
+     one price for its whole range, so it keeps saying "each". */
+  if ((p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers.length > 1)
+    return '<span class="price">' + t('product.from') + ' ' + window.money(p.tiers[0][2]) + '</span>';
+  if (p.type === 'tier') return '<span class="price">' + window.money(p.tiers[0][2]) + ' <small>' + t('product.each') + '</small></span>';
   if (p.type === 'contact') return '<span class="price">' + t('product.quote') + '</span>';
   if (p.type === 'pack') return '<span class="price">' + window.money(p.price) + ' <small>' + t('product.perPack') + '</small></span>';
   return '<span class="price">' + window.money(p.price) + '</span>';

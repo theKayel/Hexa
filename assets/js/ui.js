@@ -292,7 +292,9 @@
         return hay.includes(q.trim().toLowerCase());
       });
       res.innerHTML = list.length ? list.map(p => {
-        const price = (p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers[0] ? window.money(p.tiers[0][2]) + ' <small>' + window.t('product.each') + '</small>'
+        const banded = (p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers[0];
+        const price = banded && p.tiers.length > 1 ? window.t('product.from') + ' ' + window.money(p.tiers[0][2])
+          : banded ? window.money(p.tiers[0][2]) + ' <small>' + window.t('product.each') + '</small>'
           : p.type === 'contact' ? window.t('product.quote') : window.money(p.price);
         return `<a href="product.html?id=${p.id}" style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;color:inherit;text-decoration:none">
           <img src="${p.img}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--surface-2)">
