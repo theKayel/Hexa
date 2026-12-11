@@ -353,7 +353,8 @@
                    'invoice.legacy_credential','screenshot.legacy_credential',
                    'panel.login.success','panel.login.failed','panel.logout','settings.updated',
                    'notify.failed','notify.retried','notify.image_sent','turnstile.rejected','rate.limited',
-                   'ip.blocked','ip.banned','ip.unbanned'];
+                   'ip.blocked','ip.banned','ip.unbanned',
+                   'product.created','product.updated','product.deleted'];
   async function loadLogs(){
     const p = new URLSearchParams();
     if ($('lActor').value.trim()) p.set('actor', $('lActor').value.trim());
