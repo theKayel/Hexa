@@ -45,7 +45,7 @@ en: {
   'p.custom-3pack.name':'3 Custom Cards','p.custom-3pack.desc':'Three cards with your logo.',
   'p.custom-bulk.name':'Bulk Custom Cards','p.custom-bulk.desc':'Cards printed with your logo, in the quantity you need.',
   'p.gift-set.name':'Gift Set: Card + Keychain','p.gift-set.desc':'A custom NFC card paired with a matching NFC keychain, boxed as a gift.',
-  'b.popular':'Most popular','b.best':'Best value','b.bulk':'Bulk pricing',
+  'b.popular':'Most popular','b.best':'Best value','b.bulk':'Bulk order',
   'ck.title':'Checkout','ck.sub':'Prepaid orders only. Your order is confirmed by our team before printing.',
   'ck.yourOrder':'Your order','ck.contact':'Contact details','ck.delivery':'Delivery address',
   'ck.payment':'Payment','ck.method':'Choose a wallet','ck.vf':'Vodafone Cash','ck.ip':'InstaPay',
