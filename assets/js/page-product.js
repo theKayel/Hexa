@@ -1,6 +1,9 @@
 const qs = new URLSearchParams(location.search);
 const baseId = qs.get('id');
-let selId = qs.get('v') || baseId;
+/* The variant is named in the URL so a refresh keeps it. It cannot be "v": that
+   is the cache-busting version parameter used on every link on this site, and
+   ?v=2026-... would be read as a product id. */
+let selId = qs.get('var') || qs.get('variant') || baseId;
 let qty = 1;
 /* Read by the quantity handler as well as by the first paint, so it lives here
    rather than inside render(): a block-scoped copy made the handler throw and the
@@ -229,7 +232,7 @@ function wire(p){
          card, not fall back to the Hexa one. */
       try {
         const u = new URL(location.href);
-        if (selId === baseId) u.searchParams.delete('v'); else u.searchParams.set('v', selId);
+        if (selId === baseId) u.searchParams.delete('var'); else u.searchParams.set('var', selId);
         history.replaceState(null, '', u.toString());
       } catch (e) {}
       render();
