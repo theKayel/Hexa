@@ -50,7 +50,7 @@ function renderCartSummary(){
         <img src="${l.entry ? l.entry.img : ''}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
         <div style="flex:1 1 auto;min-width:0">
           <strong style="font-size:14.5px">${name}</strong>
-          <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(l.qty)}</div>
+          <div style="font-size:13px;color:var(--muted)">${l.known ? window.money(l.calc.unit) + ' &times; ' + window.num(l.qty) : t('ck.qty') + ': ' + window.num(l.qty)}</div>
           ${logo ? `<img src="${logo.data}" alt="" style="width:34px;height:34px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:6px">` : ''}
         </div>
         <div style="font-weight:700">${l.known ? window.money(l.calc.total) : '&#8212;'}</div>

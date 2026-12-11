@@ -22,7 +22,7 @@ function renderCart(){
         <img src="${img}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
         <div style="flex:1 1 auto;min-width:0">
           <div style="font-weight:700">${name}</div>
-          <div class="hint" style="margin-top:2px">${unit}</div>
+          ${l.known ? `<div class="hint" style="margin-top:2px">${unit} &times; ${window.num(l.qty)}</div>` : `<div class="hint" style="margin-top:2px">&#8212;</div>`}
           ${logo ? `<div class="hint" style="margin-top:4px">${t('cart.logoSet')}</div>` : (p && p.requires_image ? `<div class="hint" style="margin-top:4px;color:var(--warn)">${t('cart.logoMissing')} <a href="product.html?id=${encodeURIComponent(l.id)}">${t('cart.addLogo')}</a></div>` : '')}
         </div>
         <div class="qty" style="flex:0 0 auto">
