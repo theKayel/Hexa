@@ -207,11 +207,18 @@
 
   /* ---------- markup ---------- */
   function build(){
-    if ($('tab-manage') || !$('appView')) return;
-    const sec = document.createElement('section');
-    sec.id = 'tab-manage';
-    sec.hidden = true;
-    sec.innerHTML = `
+    const app = $('appView');
+    if (!app) return;
+    let sec = $('tab-manage');
+    if (!sec){
+      sec = document.createElement('section');
+      sec.id = 'tab-manage';
+      sec.hidden = true;
+      app.appendChild(sec);
+    }
+    /* The nav work ships this section empty, so fill it instead of bailing out:
+       an empty section with a working tab is a blank panel. */
+    if (!sec.querySelector('#mgList')) sec.innerHTML = `
       <div class="mg-head">
         <h2 data-i18n="panel.mgTitle">Products</h2>
         <span class="pill" id="mgCount" style="display:none"></span>
@@ -221,8 +228,8 @@
       <p class="hint mg-sub" data-i18n="panel.mgSub"></p>
       <div id="mgAlert"></div>
       <div id="mgList" class="mg-list"></div>`;
-    $('appView').appendChild(sec);
 
+    if ($('mgDlg')) return;
     const dlg = document.createElement('div');
     dlg.id = 'mgDlg';
     dlg.innerHTML = `
@@ -785,34 +792,39 @@
     document.querySelectorAll('section[id^=tab-]').forEach(s => { s.hidden = true; });
     const sec = $('tab-manage');
     if (sec) sec.hidden = false;
-    if (tabBtn){ tabBtn.classList.add('is-active'); tabBtn.setAttribute('aria-current', 'page'); }
+    /* aria-current="true" is what panel-nav.css marks the open section with. */
+    if (tabBtn){ tabBtn.classList.add('is-active'); tabBtn.setAttribute('aria-current', 'true'); }
     load();
   }
 
   function injectTab(){
     if (!$('tab-manage')) return;
-    if (!tabBtn) tabBtn = document.querySelector('#appView [data-tab="manage"]');
-    if (tabBtn) return;
-    const anchor = document.querySelector('#appView [data-tab="orders"]');
-    if (!anchor) return;
-    const wrap = document.createElement('span');
-    wrap.className = 'tabwrap';
-    const b = document.createElement('button');
-    b.className = 'icon-btn';
-    b.type = 'button';
-    b.setAttribute('data-tab', 'manage');
-    b.setAttribute('data-i18n', 'panel.mgTab');
-    b.textContent = T('panel.mgTab');
-    wrap.appendChild(b);
-    (anchor.closest('.tabwrap') || anchor).insertAdjacentElement('afterend', wrap);
-    b.addEventListener('click', selectTab);
-    /* panel.js only knows the tabs that were in the markup when it loaded, so it
-       cannot clear this button's active state. Do it from here. */
-    document.addEventListener('click', e => {
-      const other = e.target.closest && e.target.closest('[data-tab]');
-      if (other && other !== b) clearActive();
-    }, true);
+    let b = document.querySelector('#appView [data-tab="manage"]');
+    if (!b){
+      const anchor = document.querySelector('#appView [data-tab="orders"]');
+      if (!anchor) return;
+      const wrap = document.createElement('span');
+      wrap.className = 'tabwrap';
+      b = document.createElement('button');
+      b.className = 'icon-btn';
+      b.type = 'button';
+      b.setAttribute('data-tab', 'manage');
+      b.setAttribute('data-i18n', 'panel.mgTab');
+      b.textContent = T('panel.mgTab');
+      wrap.appendChild(b);
+      (anchor.closest('.tabwrap') || anchor).insertAdjacentElement('afterend', wrap);
+    }
     tabBtn = b;
+    /* The nav row may already carry this button, and panel.js only wires the tabs
+       that were in the markup when it loaded, so bind it here either way. */
+    if (!b.dataset.mgWired){
+      b.dataset.mgWired = '1';
+      b.addEventListener('click', selectTab);
+      document.addEventListener('click', e => {
+        const other = e.target.closest && e.target.closest('[data-tab]');
+        if (other && other !== b) clearActive();
+      }, true);
+    }
     watchNav();
   }
 
@@ -821,7 +833,7 @@
   let navWatch = null;
   function watchNav(){
     if (navWatch || !window.MutationObserver || !tabBtn) return;
-    const row = tabBtn.closest('.tabwrap').parentElement;
+    const row = tabBtn.closest('#panelNavTrack') || tabBtn.parentElement;
     if (!row) return;
     navWatch = new MutationObserver(() => {
       if (document.contains(tabBtn)) return;
