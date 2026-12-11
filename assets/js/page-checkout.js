@@ -1,9 +1,18 @@
 const qs = new URLSearchParams(location.search);
 const pid = qs.get('id');
-const p = (window.HEXA_CATALOG || []).find(x => x.id === pid);
+const p = window.HEXA_entry ? window.HEXA_entry(pid) : null;
+/* The logo a custom product is printed from, attached on the product page. */
+function logoNow(){
+  try {
+    const o = JSON.parse(sessionStorage.getItem('hexa_logo') || 'null');
+    return (o && o.data && o.id === pid) ? o : null;
+  } catch (e) { return null; }
+}
 const QTY_MAX_FIXED = 99;
 const rawQty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
-const qty = (p && (p.type === 'fixed' || p.type === 'ladder')) ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
+const qty = (p && p.min != null && p.max != null)
+  ? Math.min(Math.max(rawQty, Number(p.min)), Number(p.max))
+  : (p && (p.type === 'fixed' || p.type === 'ladder')) ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
 /* A function, not a constant: at parse time catalog.js has not answered yet, so a
    const would freeze the "price unavailable" answer for the life of the page. */
 function calcNow(){ return p ? window.HEXA_priceFor(p.id, qty) : null; }
@@ -37,10 +46,14 @@ function renderSummary(){
       <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(orderQty())}</div></div>
     </div>
     ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t((p.type === 'fixed' || p.type === 'ladder') ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, window.num(orderQty()))}</p>` : ''}
-    <div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>
+    ${(c && c.graduated)
+      ? `<div class="line"><span>${t('product.gradFirst').replace('{n}', window.num(c.graduated.first_qty))}</span><span>${priceOk ? window.money(c.graduated.first_price * c.graduated.first_qty) : '&#8212;'}</span></div>
+         <div class="line"><span>${t('product.gradExtra')}</span><span>${priceOk ? window.money(c.graduated.extra_price * Math.max(0, orderQty() - c.graduated.first_qty)) : '&#8212;'}</span></div>`
+      : `<div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>`}
     ${priceOk && c && c.off > 0 ? `<div class="line"><span>${t('ck.discount')}</span><span>${t('product.off').replace('{p}', window.num(String(Math.round(c.off * 100))))}</span></div>` : ''}
     <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
     <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total) : '&#8212;'}</span></div>
+    ${logoNow() ? `<div class="line" style="align-items:center"><span>${t('ck.logo')}</span><span style="display:flex;align-items:center;gap:8px"><img src="${logoNow().data}" alt="" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"><a href="product.html?id=${encodeURIComponent(p.id)}&v=${encodeURIComponent(p.id)}" style="font-size:12.5px">${t('product.logoChange')}</a></span></div>` : ''}
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
@@ -102,6 +115,7 @@ function validate(){
   const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); if (!cityOk) problems.push(t('ck.errCity'));
   const notesOk = v('notes').length >= 3; invalid('f-notes', !notesOk); if (!notesOk) problems.push(t('ck.errNotes'));
   const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); if (!agreeOk) problems.push(t('ck.errAgree'));
+  const logoOk = !p || !p.requires_image || !!logoNow(); if (!logoOk) problems.push(t('product.logoRequired'));
   showProblems(problems);
   return problems.length === 0;
 }
@@ -171,6 +185,11 @@ async function submit(e){
     lang: window.I18N.current,
     turnstileToken: tsToken
   };
+  const logo = logoNow();
+  if (p && p.requires_image){
+    if (!logo){ showProblems([t('product.logoRequired')]); submitting = false; syncSubmit(); return; }
+    body.logo = { data: logo.data, name: logo.name || 'logo.jpg' };
+  }
   try {
     const res = await window.API.post('/api/orders', body, {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey() }, timeout: 45000

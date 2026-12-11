@@ -92,7 +92,16 @@
     'panel.mgHiddenBadge':'Hidden',
     'panel.mgMinQty':'Minimum quantity',
     'panel.mgMinQtyHint':'The quantity the quote starts at. Leave it empty for no minimum.',
-    'panel.mgMinQtyBad':'Use a whole number from 1 to 9,999, or leave it empty.'
+    'panel.mgMinQtyBad':'Use a whole number from 1 to 9,999, or leave it empty.',
+    'panel.mgTypeGrad':'Graduated block',
+    'panel.mgGradQty':'Pieces in the first block',
+    'panel.mgGradFirst':'Price inside the block',
+    'panel.mgGradExtra':'Price past the block',
+    'panel.mgGradMax':'Maximum quantity',
+    'panel.mgGradHint':'The first block is one price and every piece after it another. A bigger order must never total less.',
+    'panel.mgGradBad':'Check the block: whole numbers, and the price past the block is not above the block price.',
+    'panel.mgVariantOf':'Variant of',
+    'panel.mgNeedsImage':'The customer must attach an image'
   };
   const AR = {
     'panel.mgTab':'إدارة',
@@ -169,7 +178,16 @@
     'panel.mgHiddenBadge':'مخفي',
     'panel.mgMinQty':'الحد الأدنى للكمية',
     'panel.mgMinQtyHint':'الكمية اللي يبدأ عندها عرض السعر. سيبها فاضية لو مفيش حد أدنى.',
-    'panel.mgMinQtyBad':'استخدم رقماً صحيحاً من 1 إلى 9,999، أو سيبها فاضية.'
+    'panel.mgMinQtyBad':'استخدم رقماً صحيحاً من 1 إلى 9,999، أو سيبها فاضية.',
+    'panel.mgTypeGrad':'سعر متدرج',
+    'panel.mgGradQty':'عدد القطع في البلوك الأول',
+    'panel.mgGradFirst':'سعر القطعة في البلوك',
+    'panel.mgGradExtra':'سعر القطعة بعد البلوك',
+    'panel.mgGradMax':'أقصى كمية',
+    'panel.mgGradHint':'البلوك الأول بسعر، وكل قطعة بعده بسعر. الطلب الأكبر مايصحّش يطلع أرخص.',
+    'panel.mgGradBad':'راجع البلوك: أعداد صحيحة، وسعر ما بعد البلوك مش أكبر من سعر البلوك.',
+    'panel.mgVariantOf':'نسخة من',
+    'panel.mgNeedsImage':'العميل لازم يرفع صورة'
   };
   if (window.I18N && window.I18N.en) Object.assign(window.I18N.en, EN);
   if (window.I18N && window.I18N.ar) Object.assign(window.I18N.ar, AR);
@@ -249,7 +267,14 @@
         .filter(r => Array.isArray(r) && r.length >= 3)
         .map(r => [Number(r[0]), Number(r[1]), Number(r[2])]),
       min_qty: (p.min_qty == null || p.min_qty === '') ? null : Number(p.min_qty),
-      max_qty: (p.max_qty == null || p.max_qty === '') ? null : Number(p.max_qty)
+      max_qty: (p.max_qty == null || p.max_qty === '') ? null : Number(p.max_qty),
+      /* The block, the variant and the image requirement are how a product is
+         sold, so the editor reads them instead of guessing from the type. */
+      first_qty: (p.first_qty == null || p.first_qty === '') ? null : Number(p.first_qty),
+      first_price: (p.first_price == null || p.first_price === '') ? null : Number(p.first_price),
+      extra_price: (p.extra_price == null || p.extra_price === '') ? null : Number(p.extra_price),
+      variant_of: p.variant_of || null,
+      requires_image: p.requires_image === true
     };
   }
 
@@ -321,6 +346,7 @@
               <div class="mg-seg" id="mgTypeSeg" role="radiogroup" aria-label="Price type">
                 <button type="button" class="mg-seg-btn" data-type="fixed" role="radio" aria-checked="true" data-i18n="panel.mgTypeFixed">Single price</button>
                 <button type="button" class="mg-seg-btn" data-type="tier" role="radio" aria-checked="false" data-i18n="panel.mgTypeTier">Quantity bands</button>
+                <button type="button" class="mg-seg-btn" data-type="graduated" role="radio" aria-checked="false" data-i18n="panel.mgTypeGrad">Graduated block</button>
                 <button type="button" class="mg-seg-btn" data-type="contact" role="radio" aria-checked="false" data-i18n="panel.mgTypeContact">Quote on request</button>
               </div>
             </div>
@@ -351,6 +377,25 @@
               <input id="mgMinQty" type="number" inputmode="numeric" step="1" min="1" max="9999">
               <p class="hint" data-i18n="panel.mgMinQtyHint">The quantity the quote starts at. Leave it empty for no minimum.</p>
               <div class="err" id="mgMinQtyErr"></div>
+            </div>
+            <div class="field" id="mgGradField" hidden>
+              <label data-i18n="panel.mgGradQty">Pieces in the first block</label>
+              <div class="mg-bands">
+                <div class="mg-band">
+                  <input id="mgGradQty" type="number" inputmode="numeric" step="1" min="1" max="9999" aria-label="Pieces in the first block">
+                  <input id="mgGradFirst" type="number" inputmode="numeric" step="1" min="1" max="99999" aria-label="Price inside the block">
+                  <input id="mgGradExtra" type="number" inputmode="numeric" step="1" min="1" max="99999" aria-label="Price past the block">
+                  <input id="mgGradMax" type="number" inputmode="numeric" step="1" min="1" max="9999" aria-label="Maximum quantity">
+                </div>
+                <div class="mg-band mg-band-head" aria-hidden="true" style="margin-top:4px">
+                  <span data-i18n="panel.mgGradQty">Pieces in the first block</span>
+                  <span data-i18n="panel.mgGradFirst">Price inside the block</span>
+                  <span data-i18n="panel.mgGradExtra">Price past the block</span>
+                  <span data-i18n="panel.mgGradMax">Maximum quantity</span>
+                </div>
+              </div>
+              <p class="hint" data-i18n="panel.mgGradHint">The first block is one price and every piece after it another.</p>
+              <div class="err" id="mgGradErr"></div>
             </div>
             <label class="mg-toggle" id="mgActiveWrap">
               <input type="checkbox" id="mgActive" checked>
@@ -669,7 +714,9 @@
      bands themselves. The rule is the worker's rule: a bigger quantity may never
      total less than or equal to a smaller one, and the message names the band. */
   function typeLabel(t){
-    return t === 'tier' ? T('panel.mgTypeTier') : t === 'contact' ? T('panel.mgTypeContact') : T('panel.mgTypeFixed');
+    return t === 'tier' ? T('panel.mgTypeTier')
+      : t === 'graduated' ? T('panel.mgTypeGrad')
+      : t === 'contact' ? T('panel.mgTypeContact') : T('panel.mgTypeFixed');
   }
 
   function setTypeUI(){
@@ -678,7 +725,12 @@
     if ($('mgTypeField')) $('mgTypeField').hidden = !isNew;
     if ($('mgTypeRow')){
       $('mgTypeRow').hidden = isNew;
-      if (!isNew) $('mgTypeRow').textContent = T('panel.mgTypeRow') + ': ' + typeLabel(type);
+      if (!isNew){
+        let line = T('panel.mgTypeRow') + ': ' + typeLabel(type);
+        if (editing && editing.variant_of) line += ' · ' + T('panel.mgVariantOf') + ': ' + editing.variant_of;
+        if (editing && editing.requires_image) line += ' · ' + T('panel.mgNeedsImage');
+        $('mgTypeRow').textContent = line;
+      }
     }
     document.querySelectorAll('#mgTypeSeg .mg-seg-btn').forEach(b => {
       const on = b.getAttribute('data-type') === type;
@@ -688,6 +740,7 @@
     if ($('mgPriceField')) $('mgPriceField').hidden = type !== 'fixed';
     if ($('mgBandsField')) $('mgBandsField').hidden = type !== 'tier';
     if ($('mgMinField')) $('mgMinField').hidden = type !== 'contact';
+    if ($('mgGradField')) $('mgGradField').hidden = type !== 'graduated';
   }
 
   function numOrNull(v){
@@ -809,6 +862,11 @@
     $('mgPriceNote').hidden = !contact;
     $('mgActive').checked = p ? p.active !== false : true;
     $('mgMinQty').value = (p && p.min_qty != null) ? String(p.min_qty) : '';
+    if ($('mgGradQty')) $('mgGradQty').value = (p && p.first_qty != null) ? String(p.first_qty) : '';
+    if ($('mgGradFirst')) $('mgGradFirst').value = (p && p.first_price != null) ? String(p.first_price) : '';
+    if ($('mgGradExtra')) $('mgGradExtra').value = (p && p.extra_price != null) ? String(p.extra_price) : '';
+    if ($('mgGradMax')) $('mgGradMax').value = (p && p.max_qty != null) ? String(p.max_qty) : '';
+    if ($('mgGradErr')) $('mgGradErr').textContent = '';
     $('mgMinQtyErr').textContent = '';
     renderBands(p && p.type === 'tier' ? p.tiers : null);
     setTypeUI();
@@ -933,6 +991,25 @@
       if (!chk.ok){ bandError(chk); ok = false; }
       else bands = chk.value;
     }
+    /* The graduated block is checked with the same rule the worker enforces. */
+    let grad = null;
+    if (type === 'graduated'){
+      const gq = ($('mgGradQty').value || '').trim();
+      const gp = ($('mgGradFirst').value || '').trim();
+      const ge = ($('mgGradExtra').value || '').trim();
+      const gm = ($('mgGradMax').value || '').trim();
+      const whole = (v, min, max) => /^\d{1,5}$/.test(v) && Number(v) >= min && Number(v) <= max;
+      if (!whole(gq, 1, 9999) || !whole(gp, 1, PRICE_MAX) || !whole(ge, 1, PRICE_MAX) || (gm && !whole(gm, 1, 9999))){
+        ok = fieldError('mgGradQty', T('panel.mgGradBad'));
+      } else if (Number(ge) > Number(gp)){
+        ok = fieldError('mgGradQty', T('panel.mgGradBad'));
+      } else if (gm && Number(gm) < Number(gq)){
+        ok = fieldError('mgGradQty', T('panel.mgGradBad'));
+      } else {
+        grad = { first_qty: Number(gq), first_price: Number(gp), extra_price: Number(ge) };
+        if (gm) grad.max_qty = Number(gm);
+      }
+    }
     let minQty = null;
     if (type === 'contact'){
       const raw = ($('mgMinQty').value || '').trim();
@@ -951,6 +1028,7 @@
       if (type === 'fixed') fresh.price = Number(rawPrice);
       if (type === 'tier') fresh.tiers = bands;
       if (type === 'contact' && minQty !== null) fresh.min_qty = minQty;
+      if (type === 'graduated' && grad) Object.assign(fresh, grad);
       if (photoData !== undefined) fresh.photo = photoData;
       return fresh;
     }
@@ -959,6 +1037,12 @@
     if (type === 'fixed' && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
     if (type === 'tier' && JSON.stringify(bands) !== JSON.stringify(editing.tiers)) body.tiers = bands;
     if (type === 'contact' && minQty !== editing.min_qty) body.min_qty = minQty;
+    if (type === 'graduated' && grad){
+      if (grad.first_qty !== editing.first_qty) body.first_qty = grad.first_qty;
+      if (grad.first_price !== editing.first_price) body.first_price = grad.first_price;
+      if (grad.extra_price !== editing.extra_price) body.extra_price = grad.extra_price;
+      if (grad.max_qty != null && grad.max_qty !== editing.max_qty) body.max_qty = grad.max_qty;
+    }
     if (description !== (editing.description || '')) body.description = description;
     if (nameAr !== (editing.name_ar || '')) body.name_ar = nameAr;
     if (descriptionAr !== (editing.description_ar || '')) body.description_ar = descriptionAr;

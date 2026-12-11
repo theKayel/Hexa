@@ -1,46 +1,73 @@
 /* Shop grid + pricing used for display. The Worker re-prices every order server-side,
    so editing prices here alone will NOT change what a customer is charged. */
 window.HEXA_CATALOG = [
-  /* The card is sold on a quantity ladder. Its bands are the price, so they come
-     from the API like every other price and none of them is written here. */
-  { id:'hexa-card',       type:'ladder',  img:'assets/img/hexa-card.jpg', badge:'' },
-  { id:'hexa-custom',     type:'fixed',   price:299, img:'assets/img/hexa-custom.jpg', badge:'popular' },
-  { id:'hexa-trio',       type:'fixed',   price:750, img:'assets/img/hexa-trio.jpg', badge:'best' },
-  { id:'hexa-pack',       type:'tier',    min:5,  max:9,  tiers:[[5,9,180]],   img:'assets/img/hexa-pack.jpg', badge:'' },
-  { id:'hexa-business',   type:'tier',    min:10, max:19, tiers:[[10,19,150]], img:'assets/img/hexa-business.jpg', badge:'' },
-  { id:'hexa-enterprise', type:'contact', contactAt:20, img:'assets/img/hexa-enterprise.jpg', badge:'' },
-  { id:'nfc-medal',   type:'fixed',   price:250, img:'assets/img/nfc-medal.jpg', badge:'' },
-  { id:'hexa-duo',        type:'fixed',   price:400, img:'assets/img/hexa-duo.jpg', badge:'' }
+  /* The six products he sells. Every price, every band and every graduated block
+     comes from the API: this file only says which page each one lives on, and in
+     which order the grid shows them. */
+  { id:'hexa-card',         type:'ladder',    img:'assets/img/hexa-card.jpg',  badge:'' },
+  { id:'nfc-medal',         type:'ladder',    img:'assets/img/nfc-medal.jpg',  badge:'' },
+  { id:'hexa-duo',          type:'fixed',     img:'assets/img/hexa-duo.jpg',   badge:'best' },
+  { id:'white-nfc',         type:'graduated', img:'', badge:'bulk' },
+  { id:'nfc-sticker-clear', type:'fixed',     img:'', badge:'' },
+  { id:'nfc-sticker-metal', type:'fixed',     img:'', badge:'' }
 ];
+
+/* The entry a product page should open: its own row, or the variant the query
+   string names. */
+window.HEXA_entry = function(id){
+  return (window.HEXA_CATALOG || []).find(x => x.id === id) || null;
+};
+
+/* The other prices of the same product page: a custom card is the card with its
+   own logo, not a product of its own. */
+window.HEXA_variantsOf = function(id){
+  return (window.HEXA_CATALOG || []).filter(x => x.variant_of === id);
+};
+
 window.HEXA_priceFor = function(id, qty){
-  const p = window.HEXA_CATALOG.find(x => x.id === id);
+  const p = window.HEXA_entry(id);
   if (!p) return null;
   qty = Math.max(1, parseInt(qty, 10) || 1);
   /* No price from the API means no price to charge: never guess from this file. */
   if (p.priceKnown !== true) return { unavailable:true, qty:qty };
-  if (p.type === 'fixed') return { unit:p.price, total:p.price * qty, qty:qty };
+  const lo = p.min != null ? Number(p.min) : 1;
+  const hi = p.max != null ? Number(p.max) : 99;
   if (p.type === 'contact') return { contact:true, qty:qty };
-  /* A ladder: one per-card price per band, the top band open-ended. The bands are
-     the API's, so the page can never charge a price the Worker will not. */
+  qty = Math.min(Math.max(qty, lo), hi);
+
+  /* A ladder: one per-card price per band. The bands are the API's, so the page
+     can never show a price the Worker will not charge. */
   if (p.type === 'ladder'){
     const bands = p.tiers;
     if (!Array.isArray(bands) || !bands.length) return { unavailable:true, qty:qty };
-    if (qty < bands[0][0]) qty = bands[0][0];
     const band = bands.find(t => qty >= t[0] && (!t[1] || qty <= t[1]));
     if (!band) return { unavailable:true, qty:qty };
     const base = bands[0][2];
     return { unit:band[2], total:band[2] * qty, qty:qty, base:base,
              off: base > 0 ? (base - band[2]) / base : 0 };
   }
-  if (p.type === 'tier') {
-    if (qty >= p.contactAt) return { contact:true, qty:qty };
-    if (qty < p.min) qty = p.min;
-    if (qty > p.max) qty = p.max;
+
+  /* A graduated block: the first block at one price, every piece past it at
+     another. The two numbers are the API's; the total is the same sum the Worker
+     makes, so the page and the charge cannot disagree. */
+  if (p.type === 'graduated'){
+    const g = p.graduated;
+    if (!g || !(g.first_qty > 0) || !(g.first_price > 0) || !(g.extra_price > 0)) return { unavailable:true, qty:qty };
+    const total = g.first_price * g.first_qty + g.extra_price * Math.max(0, qty - g.first_qty);
+    return { unit:Math.round(total / qty), total:total, qty:qty, base:g.first_price,
+             graduated:{ first_qty:g.first_qty, first_price:g.first_price, extra_price:g.extra_price },
+             off: g.first_price > 0 ? (g.first_price - Math.round(total / qty)) / g.first_price : 0 };
+  }
+
+  if (p.type === 'tier'){
+    if (!Array.isArray(p.tiers) || !p.tiers.length) return { unavailable:true, qty:qty };
     const row = p.tiers.find(t => qty >= t[0] && qty <= t[1]);
-    if (!row) return null;
+    if (!row) return { unavailable:true, qty:qty };
     return { unit:row[2], total:row[2] * qty, qty:qty };
   }
-  return null;
+
+  if (p.price == null || !(Number(p.price) > 0)) return { unavailable:true, qty:qty };
+  return { unit:Number(p.price), total:Number(p.price) * qty, qty:qty };
 };
 
 /* ---------- live product data ----------
@@ -50,9 +77,8 @@ window.HEXA_priceFor = function(id, qty){
    two strings per product, which keeps every surface and both languages in step
    without touching the page scripts.
 
-   Only the fields the panel can edit are taken from the API. type, min, max, tiers,
-   img and badge always stay local: the API object has none of them, and replacing
-   an entry wholesale would break bulk pricing for the pack products.
+   The API is the only place a price, a band, a graduated block or a photo lives.
+   This file keeps the page a product belongs to and its picture, nothing else.
 
    If the request fails, nothing below changes a thing and every page renders
    exactly as it does today. */
@@ -85,6 +111,25 @@ window.HEXA_priceFor = function(id, qty){
     if (ar || en) window.I18N.ar[key] = String(ar || en);
   }
 
+  const bandsOf = api => (Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [])
+    .map(r => [Number(r[0]), Number(r[1]) || 0, Number(r[2])]);
+  const bandsOk = bands => !!bands.length && bands.every(b => isFinite(b[2]) && b[2] > 0 && b[1] >= b[0]);
+
+  /* Everything the API says about how a product is sold, applied to one entry. */
+  function applySelling(entry, api){
+    entry.variant_of = api.variant_of || null;
+    entry.requires_image = api.requires_image === true;
+    entry.min = api.min_qty == null ? null : Number(api.min_qty);
+    entry.max = api.max_qty == null ? null : Number(api.max_qty);
+    entry.first_qty = api.first_qty == null ? null : Number(api.first_qty);
+    entry.first_price = api.first_price == null ? null : Number(api.first_price);
+    entry.extra_price = api.extra_price == null ? null : Number(api.extra_price);
+    const g = entry.first_qty > 0 && entry.first_price > 0 && entry.extra_price > 0
+      ? { first_qty:entry.first_qty, first_price:entry.first_price, extra_price:entry.extra_price }
+      : null;
+    entry.graduated = g;
+  }
+
   function merge(list){
     const byId = {};
     list.forEach(p => { if (p && p.id) byId[String(p.id)] = p; });
@@ -102,46 +147,45 @@ window.HEXA_priceFor = function(id, qty){
       const version = Number(api.photo_version) || 0;
       entry.photo_version = version;
       entry.img = version > 0 ? photoSrc(entry.id, version) : PLACEHOLDER;
+      applySelling(entry, api);
       const apiPrice = Number(api.price);
       const hasPrice = api.price != null && api.price !== '' && isFinite(apiPrice) && apiPrice > 0;
+
       if (entry.type === 'contact'){
-        /* Nothing to charge: the card asks for a quote. */
         entry.priceKnown = true;
       } else if (entry.type === 'ladder'){
-        /* Every band is a price, so the API has to send all of them. A ladder the
-           API does not describe is not orderable: nothing is filled in here. */
-        const rows = Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [];
-        const bands = rows.map(r => [Number(r[0]), Number(r[1]) || 0, Number(r[2])]);
-        const ok = bands.length && bands.every(b => isFinite(b[2]) && b[2] > 0);
-        if (ok){
+        const bands = bandsOf(api);
+        if (bandsOk(bands)){
           entry.tiers = bands;
           entry.price = bands[0][2];
+          entry.min = entry.min == null ? bands[0][0] : entry.min;
+          entry.max = entry.max == null ? bands[bands.length - 1][1] : entry.max;
           entry.priceKnown = true;
         } else {
           entry.tiers = [];
           entry.priceKnown = false;
         }
+      } else if (entry.type === 'graduated'){
+        /* A graduated product with no block is not orderable, and nothing here
+           fills the block in. */
+        if (entry.graduated){
+          entry.price = entry.first_price;
+          entry.min = entry.min == null ? entry.first_qty : entry.min;
+          entry.priceKnown = true;
+        } else {
+          entry.priceKnown = false;
+        }
       } else if (entry.type === 'tier'){
-        /* A tier product's bands ARE its price, so the shop reads them from the
-           API the same way it reads the card's ladder. A valid ladder replaces the
-           local band; an API that sends none keeps the old single-band behaviour,
-           so an older worker still prices the pack and business cards. */
-        const rows = Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [];
-        const bands = rows.map(r => [Number(r[0]), Number(r[1]), Number(r[2])]);
-        const bandsOk = bands.length && bands.every(b =>
-          isFinite(b[0]) && isFinite(b[1]) && isFinite(b[2]) && b[2] > 0 && b[1] >= b[0]);
-        if (bandsOk){
+        const bands = bandsOf(api);
+        if (bandsOk(bands)){
           entry.tiers = bands;
-          entry.min = bands[0][0];
-          entry.max = bands[bands.length - 1][1];
+          entry.min = entry.min == null ? bands[0][0] : entry.min;
+          entry.max = entry.max == null ? bands[bands.length - 1][1] : entry.max;
           entry.price = bands[0][2];
           entry.priceKnown = true;
         } else if (hasPrice){
           entry.price = apiPrice;
           entry.priceKnown = true;
-          if (Array.isArray(entry.tiers) && entry.tiers.length){
-            entry.tiers = entry.tiers.map(row => [row[0], row[1], apiPrice]);
-          }
         } else {
           entry.priceKnown = false;
         }
@@ -155,32 +199,30 @@ window.HEXA_priceFor = function(id, qty){
       changed = true;
     });
 
+    /* A product added in the panel, or a variant of one, has no entry in this
+       file, so its type comes from the API. A variant is kept in the list because
+       its product page needs it, and the grid filters it out by variant_of. */
     Object.keys(byId).forEach(id => {
       const api = byId[id];
       if (!api || api.active === false) return;
-      /* A product added in the panel has no entry in this file, so its type comes
-         from the API: a ladder sells by its bands, a quoted product asks for a
-         quote, everything else has one price. */
-      const rows = Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [];
-      const bands = rows.map(r => [Number(r[0]), Number(r[1]), Number(r[2])]);
-      const bandsOk = bands.length && bands.every(b =>
-        isFinite(b[0]) && isFinite(b[1]) && isFinite(b[2]) && b[2] > 0 && b[1] >= b[0]);
-      const isTier = api.type === 'tier' && bandsOk;
-      const quoted = api.type === 'contact' || (!isTier && api.price == null);
-      local.push({
+      const bands = bandsOf(api);
+      const okBands = bandsOk(bands);
+      const entry = {
         id: id,
-        type: isTier ? 'tier' : (quoted ? 'contact' : 'fixed'),
-        price: isTier ? bands[0][2] : (quoted ? null : Number(api.price)),
-        tiers: isTier ? bands : undefined,
-        min: isTier ? bands[0][0] : undefined,
-        max: isTier ? bands[bands.length - 1][1] : undefined,
+        type: api.type === 'graduated' ? 'graduated' : (okBands ? 'tier' : (api.type === 'contact' ? 'contact' : 'fixed')),
         img: photoSrc(id, api.photo_version) || PLACEHOLDER,
-        priceKnown: isTier || api.type === 'contact' || (api.price != null && Number(api.price) > 0),
+        priceKnown: false,
         badge: '',
         photo_version: Number(api.photo_version) || 0,
         name: String(api.name || id),
         description: String(api.description || '')
-      });
+      };
+      applySelling(entry, api);
+      if (entry.type === 'contact'){ entry.priceKnown = true; }
+      else if (entry.type === 'graduated'){ entry.price = entry.first_price; entry.min = entry.min == null ? entry.first_qty : entry.min; entry.priceKnown = !!entry.graduated; }
+      else if (okBands){ entry.tiers = bands; entry.price = bands[0][2]; entry.min = entry.min == null ? bands[0][0] : entry.min; entry.max = entry.max == null ? bands[bands.length - 1][1] : entry.max; entry.priceKnown = true; }
+      else if (api.price != null && Number(api.price) > 0){ entry.price = Number(api.price); entry.priceKnown = true; }
+      local.push(entry);
       changed = true;
     });
 

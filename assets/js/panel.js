@@ -95,6 +95,22 @@
     return type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg';
   }
 
+  /* A custom order carries the logo it is printed from. Same path as a transfer
+     screenshot, different route. */
+  async function openLogo(ref){
+    const w = window.open('', '_blank');
+    try {
+      const blob = await fetchBlob('/api/panel/orders/' + encodeURIComponent(ref) + '/asset');
+      const url = URL.createObjectURL(blob);
+      if (w) w.location.href = url;
+      else saveBlob(blob, 'logo-' + ref + imageExt(blob.type));
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (err){
+      if (w) w.close();
+      window.toast(err.message);
+    }
+  }
+
   async function openScreenshot(ref){
     const w = window.open('', '_blank');   // opened synchronously so the popup blocker allows it
     try {
@@ -302,6 +318,7 @@
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
               <button class="btn btn-ghost" style="height:36px" type="button" data-shot="${esc(o.ref)}">${t('panel.viewShot')}</button>
+              ${o.has_logo ? `<button class="btn btn-ghost" style="height:36px" type="button" data-logo="${esc(o.ref)}">${t('panel.viewLogo')}</button>` : ''}
               <button class="btn btn-ghost" style="height:36px" type="button" data-invoice="${esc(o.ref)}">${t('panel.invoice')}</button>
             </div>
           </div>
@@ -326,6 +343,7 @@
         </div>`;
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
       cell.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => openScreenshot(b.dataset.shot));
+      cell.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => openLogo(b.dataset.logo));
       cell.querySelectorAll('[data-invoice]').forEach(b => b.onclick = () => downloadInvoice(b.dataset.invoice, b));
       cell.querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
       cell.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restoreOrder(b.dataset.restore, b));

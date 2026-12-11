@@ -12,13 +12,17 @@ function priceLine(p){
   /* A price is the number and the currency, nothing beside it. */
   if ((p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers[0])
     return '<span class="price">' + window.money(p.tiers[0][2]) + '</span>';
+  /* A graduated product's first block price is the number it starts at. */
+  if (p.type === 'graduated' && p.first_price > 0)
+    return '<span class="price">' + window.money(p.first_price) + '</span>';
   if (p.type === 'contact') return '<span class="price">' + t('product.quote') + '</span>';
   if (p.type === 'pack') return '<span class="price">' + window.money(p.price) + '</span>';
   return '<span class="price">' + window.money(p.price) + '</span>';
 }
 function renderShop(){
   const grid = document.getElementById('shopGrid');
-  grid.innerHTML = window.HEXA_CATALOG.map(p => {
+  /* A variant is a second price for a product page, never a card of its own. */
+  grid.innerHTML = window.HEXA_CATALOG.filter(p => !p.variant_of).map(p => {
     const badge = p.badge ? '<span class="badge confirmed" style="align-self:flex-start">' + t('b.' + p.badge) + '</span>' : '';
     return `<article class="card">
       <a class="thumb" href="product.html?id=${p.id}"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}" loading="lazy"></a>

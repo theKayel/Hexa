@@ -1,5 +1,6 @@
-const id = new URLSearchParams(location.search).get('id');
-let p = (window.HEXA_CATALOG || []).find(x => x.id === id);
+const qs = new URLSearchParams(location.search);
+const baseId = qs.get('id');
+let selId = qs.get('v') || baseId;
 let qty = 1;
 /* Read by the quantity handler as well as by the first paint, so it lives here
    rather than inside render(): a block-scoped copy made the handler throw and the
@@ -16,23 +17,126 @@ const offBadge = c => {
   return ' <em class="off-badge" id="offOut"' + (txt ? '' : ' hidden') + '>' + txt + '</em>';
 };
 
+/* The page's product, the variants it can be sold as, and the one in hand. */
+function entry(id){ return (window.HEXA_entry ? window.HEXA_entry(id) : null); }
+function baseEntry(){
+  const b = entry(baseId);
+  if (b && b.variant_of) return entry(b.variant_of) || b;
+  return b;
+}
+function variantList(){
+  const b = baseEntry();
+  if (!b) return [];
+  return [b].concat((window.HEXA_variantsOf ? window.HEXA_variantsOf(b.id) : []));
+}
+function current(){ return entry(selId) || baseEntry(); }
+function label(id){
+  const key = 'v.' + id;
+  const s = t(key);
+  return (s && s !== key) ? s : t('p.' + id + '.name');
+}
+
+/* ---------- the logo a custom card is printed from ----------
+   Shrunk here, in the browser, so a phone photo of a logo becomes a small JPEG
+   before it leaves the page. The worker checks the bytes again. */
+const LOGO_KEY = 'hexa_logo';
+const LOGO_MAX = 380 * 1024;
+function logoStored(){
+  try {
+    const raw = sessionStorage.getItem(LOGO_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    return (o && o.data) ? o : null;
+  } catch (e) { return null; }
+}
+function logoFor(id){
+  const o = logoStored();
+  return (o && o.id === id) ? o : null;
+}
+function storeLogo(id, data, name){
+  try { sessionStorage.setItem(LOGO_KEY, JSON.stringify({ id: id, data: data, name: name || 'logo.jpg' })); } catch (e) {}
+}
+function clearLogo(){ try { sessionStorage.removeItem(LOGO_KEY); } catch (e) {} }
+const bytesOfDataUrl = u => {
+  const m = /^data:[^;]+;base64,([A-Za-z0-9+/]+={0,2})$/.exec(u || '');
+  if (!m) return 0;
+  const b64 = m[1];
+  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+  return Math.floor(b64.length * 3 / 4) - pad;
+};
+function loadImage(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+}
+async function shrink(file){
+  const img = await loadImage(file);
+  const steps = [[1400, 0.85], [1100, 0.8], [900, 0.74], [800, 0.68], [700, 0.6], [600, 0.55]];
+  let last = '';
+  for (const [max, q] of steps){
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    /* Logos are printed on a card, so transparency is flattened onto white
+       rather than turned black by the JPEG encoder. */
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    last = canvas.toDataURL('image/jpeg', q);
+    if (bytesOfDataUrl(last) <= LOGO_MAX) return last;
+  }
+  return bytesOfDataUrl(last) <= LOGO_MAX ? last : '';
+}
+
+function uploadBlock(p){
+  if (!p || !p.requires_image) return '';
+  const saved = logoFor(p.id);
+  return `<div class="field" id="logoField" style="margin:0 0 14px">
+      <label>${t('product.logo')}</label>
+      <input id="logoIn" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div id="logoBox" style="display:flex;gap:12px;align-items:center;margin-top:6px">
+        ${saved ? `<img id="logoThumb" src="${saved.data}" alt="" style="width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px">` : ''}
+        <button class="btn btn-ghost" type="button" id="logoPick" style="height:40px">${saved ? t('product.logoChange') : t('product.logoPick')}</button>
+      </div>
+      <p class="hint" style="margin:6px 0 0">${t('product.logoHint')}</p>
+      <div class="err" id="logoErr"></div>
+    </div>`;
+}
+
 function render(){
   const box = document.getElementById('pdp');
   /* catalog.js may still have been fetching when this file ran, so look the product
      up again: a product added in the panel is only in the list after that lands. */
-  p = (window.HEXA_CATALOG || []).find(x => x.id === id) || p;
-  if (!p){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
-  document.title = t('p.' + p.id + '.name') + ' | HexaGO';
+  const b = baseEntry();
+  if (!b){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="index.html">' + t('common.home') + '</a></p>'; return; }
+  const p = current() || b;
+  document.title = t('p.' + b.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';
   const isLadder = p.type === 'ladder';
+  const isGrad = p.type === 'graduated';
   const isContact = p.type === 'contact';
   /* No number from the API means no number on screen, and nothing to order. */
   priceOk = window.HEXA_PRICES_KNOWN && (isContact || p.priceKnown === true);
-  qty = isTier ? p.min : 1;
+  const lo = p.min != null ? Number(p.min) : 1;
+  const hi = p.max != null ? Number(p.max) : 99;
+  qty = Math.min(Math.max(lo, 1), hi);
   const calc = window.HEXA_priceFor(p.id, qty);
   let priceHtml, buyHtml, totalHtml = '';
   const totalLine = (amount, c) => `<div class="total-line"><span>${t('common.total')}${offBadge(c)}</span>
       <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}</strong></div>`;
+
+  const qtyBox = `<div class="qty">
+        <button type="button" id="minus" aria-label="minus">&minus;</button>
+        <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
+        <button type="button" id="plus" aria-label="plus">+</button>
+      </div>`;
 
   if (!priceOk){
     priceHtml = '<span class="price">' + (window.HEXA_PRICES_KNOWN ? t('price.unavailable') : '&#8212;') + '</span>';
@@ -43,58 +147,74 @@ function render(){
   } else if (isContact){
     priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
     buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
-  } else if (isTier){
-    priceHtml = window.money(calc.unit);
-    buyHtml = `<div class="qty">
-        <button type="button" id="minus" aria-label="minus">&minus;</button>
-        <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
-        <button type="button" id="plus" aria-label="plus">+</button>
-      </div>
-      <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = totalLine(calc.total, calc);
-  } else if (isLadder){
-    /* The per-card price and the total both move with the quantity: the number on
-       screen is the band the API puts that quantity in. */
+  } else if (isLadder || isTier){
     priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
-    buyHtml = `<div class="qty">
-        <button type="button" id="minus" aria-label="minus">&minus;</button>
-        <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
-        <button type="button" id="plus" aria-label="plus">+</button>
-      </div>
-      <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    buyHtml = qtyBox + `<button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    totalHtml = totalLine(calc.total, calc);
+  } else if (isGrad){
+    /* The per-piece price on screen is the average for the quantity chosen, and
+       the two numbers it comes from are printed underneath, so the customer can
+       see why 50 costs 1,300 and not 1,500. */
+    priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
+    buyHtml = qtyBox + `<button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
     totalHtml = totalLine(calc.total, calc);
   } else {
     priceHtml = window.money(p.price);
-    buyHtml = `<div class="qty">
-        <button type="button" id="minus" aria-label="minus">&minus;</button>
-        <input id="qty" type="text" inputmode="numeric" value="1" aria-label="${t('common.qty')}">
-        <button type="button" id="plus" aria-label="plus">+</button>
-      </div>
-      <button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
-    totalHtml = totalLine(p.price);
+    buyHtml = qtyBox + `<button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    totalHtml = totalLine(calc && calc.total != null ? calc.total : p.price, calc);
   }
 
-  const tierNote = isTier
+  const variants = variantList();
+  const variantHtml = variants.length > 1
+    ? `<div class="field" style="margin-bottom:14px">
+        <label>${t('product.variant')}</label>
+        <div class="mg-seg" id="varSeg" role="radiogroup" aria-label="${t('product.variant')}">
+          ${variants.map(v => `<button type="button" class="mg-seg-btn${v.id === p.id ? ' is-on' : ''}" data-v="${v.id}" role="radio" aria-checked="${v.id === p.id}">${label(v.id)}</button>`).join('')}
+        </div>
+      </div>`
+    : '';
+
+  const tierNote = (isTier && p.min != null && p.max != null)
     ? `<div class="notice" style="margin-bottom:16px">${t('product.tierRange')}:
         <strong style="color:var(--text)"><span class="bidi-ltr">${num(p.min)}&ndash;${num(p.max)}</span></strong></div>` : '';
   const contactNote = isContact
     ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
 
+  /* The graduated structure and a few totals, so the falling average is visible
+     and not something the customer has to work out. */
+  let gradHtml = '';
+  if (isGrad && priceOk && calc && calc.graduated){
+    const g = calc.graduated;
+    const points = [];
+    [lo, Math.max(lo, 50), Math.max(lo, 80), Math.max(lo, 100)].forEach(q => {
+      if (points.indexOf(q) === -1) points.push(q);
+    });
+    gradHtml = `<div class="notice" style="margin:0 0 16px;display:block">
+        <div style="font-weight:700;margin-bottom:8px">${t('product.graduated')}</div>
+        <div class="line" style="font-size:13px"><span>${t('product.gradFirst').replace('{n}', num(g.first_qty))}</span><span>${window.money(g.first_price * g.first_qty)}</span></div>
+        <div class="line" style="font-size:13px"><span>${t('product.gradExtra')}</span><span>${window.money(g.extra_price)}</span></div>
+        <div style="font-weight:700;margin:12px 0 6px">${t('product.priceTable')}</div>
+        ${points.map(q => `<div class="line" style="font-size:13px"><span>${num(q)} ${t('product.pieces')}</span><span>${window.money(window.HEXA_priceFor(p.id, q).total)}</span></div>`).join('')}
+      </div>`;
+  }
+
   box.innerHTML = `
-    <div class="shot"><img src="${p.img}" alt="${t('p.' + p.id + '.name')}">
+    <div class="shot"><img src="${p.img}" alt="${t('p.' + b.id + '.name')}">
       <p class="tiny" style="padding:0 12px 10px">${t('product.imageNote')}</p>
     </div>
     <div>
-      <h1>${t('p.' + p.id + '.name')}</h1>
+      <h1>${t('p.' + b.id + '.name')}</h1>
       <p class="lead">${t('p.' + p.id + '.desc')}</p>
+      ${variantHtml}
       <div class="price" style="font-size:26px;margin-bottom:14px">${priceHtml}</div>
-      ${contactNote}${tierNote}
+      ${contactNote}${tierNote}${gradHtml}
       <ul class="ticks">
         <li>${t('product.ship')}</li>
         <li>${t('product.warranty')}</li>
         <li>${t('product.prepaid')}</li>
         <li>${t('product.secure')}</li>
       </ul>
+      ${uploadBlock(p)}
       ${totalHtml}
       <div class="buyrow">${buyHtml}</div>
     </div>`;
@@ -109,21 +229,66 @@ function render(){
     retry.textContent = t('common.loading');
     if (window.HEXA_catalogRetry) window.HEXA_catalogRetry();
   };
-  wire();
+  wire(p);
 }
 
-function wire(){
+function wire(p){
+  document.querySelectorAll('#varSeg .mg-seg-btn').forEach(btn => {
+    btn.onclick = function(){
+      const next = btn.getAttribute('data-v');
+      if (next === selId) return;
+      selId = next;
+      /* The chosen variant belongs in the URL: a refresh must keep the custom
+         card, not fall back to the Hexa one. */
+      try {
+        const u = new URL(location.href);
+        if (selId === baseId) u.searchParams.delete('v'); else u.searchParams.set('v', selId);
+        history.replaceState(null, '', u.toString());
+      } catch (e) {}
+      render();
+    };
+  });
+
+  const pick = document.getElementById('logoPick');
+  const input = document.getElementById('logoIn');
+  if (pick && input){
+    pick.onclick = () => input.click();
+    input.onchange = async function(){
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const err = document.getElementById('logoErr');
+      if (err) err.textContent = '';
+      if (!/^image\//.test(file.type)){ if (err) err.textContent = t('product.logoBad'); input.value = ''; return; }
+      pick.disabled = true; pick.textContent = t('common.loading');
+      try {
+        const data = await shrink(file);
+        if (!data){ if (err) err.textContent = t('product.logoBig'); return; }
+        storeLogo(p.id, data, file.name);
+        render();
+      } catch (e) {
+        if (err) err.textContent = t('product.logoBad');
+      } finally {
+        pick.disabled = false;
+        input.value = '';
+      }
+    };
+  }
+
   const q = document.getElementById('qty');
-  if (!q) return;
+  if (!q){
+    if (pick) return;
+    return;
+  }
   /* Arabic keyboards type ٥ where the page expects 5: accept both. */
   const digits = v => String(v == null ? '' : v)
     .replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660)
     .replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0);
+  const lo = p.min != null ? Number(p.min) : 1;
+  const hi = p.max != null ? Number(p.max) : 99;
   const clamp = v => {
-    let n = parseInt(digits(v), 10); if (isNaN(n)) n = p.type === 'tier' ? p.min : 1;
-    if (p.type === 'tier') n = Math.min(Math.max(n, p.min), p.max);
-    else n = Math.min(Math.max(n, 1), 99);
-    return n;
+    let n = parseInt(digits(v), 10);
+    if (isNaN(n)) n = lo;
+    return Math.min(Math.max(n, lo), hi);
   };
   function upd(){
     if (!priceOk) return;
@@ -140,10 +305,22 @@ function wire(){
       offOut.hidden = !txt;
     }
   }
-  document.getElementById('minus').onclick = () => { q.value = clamp(qty - 1); upd(); };
-  document.getElementById('plus').onclick = () => { q.value = clamp(qty + 1); upd(); };
+  const minus = document.getElementById('minus');
+  const plus = document.getElementById('plus');
+  if (minus) minus.onclick = () => { q.value = clamp(qty - 1); upd(); };
+  if (plus) plus.onclick = () => { q.value = clamp(qty + 1); upd(); };
   q.oninput = upd; q.onblur = upd;
-  document.getElementById('orderBtn').onclick = () => {
+  const order = document.getElementById('orderBtn');
+  if (order) order.onclick = () => {
+    /* A custom card is printed from the customer's own logo, so the page will not
+       send them to checkout without one. */
+    if (p.requires_image && !logoFor(p.id)){
+      const err = document.getElementById('logoErr');
+      if (err) err.textContent = t('product.logoRequired');
+      const box = document.getElementById('logoField');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
     location.href = 'checkout.html?id=' + encodeURIComponent(p.id) + '&qty=' + encodeURIComponent(qty);
   };
   upd();
