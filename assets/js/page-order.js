@@ -66,7 +66,7 @@ function renderOrder(o){
           ${(function(){ const c = (window.HEXA_CATALOG || []).find(x => x.id === o.product_id); return c && c.img ? `<img src="${c.img}" alt="" width="34" height="34" style="border-radius:8px;object-fit:cover;background:var(--surface-2)">` : ''; })()}
           <span>${t('p.' + o.product_id + '.name')} <span class="bidi-ltr">&times; ${window.num(o.qty)}</span></span></span></div>
         <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
-        ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text)"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2541" alt="" width="20" height="20" style="border-radius:5px;vertical-align:-5px;margin-inline-end:6px">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
+        ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text);display:inline-flex;align-items:center;gap:7px"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2541" alt="" width="20" height="20" style="border-radius:5px;flex:none">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
         <div class="line"><span>${t('order.status')}</span><span style="text-align:end">${statusBlock(o)}</span></div>
         <div class="line"><span>${t('ck.deliveryNote')}</span><span></span></div>
       </div>
