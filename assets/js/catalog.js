@@ -14,6 +14,8 @@ window.HEXA_priceFor = function(id, qty){
   const p = window.HEXA_CATALOG.find(x => x.id === id);
   if (!p) return null;
   qty = Math.max(1, parseInt(qty, 10) || 1);
+  /* No price from the API means no price to charge: never guess from this file. */
+  if (p.priceKnown !== true) return { unavailable:true, qty:qty };
   if (p.type === 'fixed') return { unit:p.price, total:p.price * qty, qty:qty };
   if (p.type === 'contact') return { contact:true, qty:qty };
   if (p.type === 'tier') {
@@ -77,21 +79,30 @@ window.HEXA_priceFor = function(id, qty){
 
     local.forEach(entry => {
       const api = byId[entry.id];
-      if (!api) return;
+      /* The API is the only place a price or a photo lives. A product it does not
+         return has neither, and the shop says so rather than falling back to the
+         numbers in this file. */
+      if (!api){ entry.priceKnown = false; return; }
       if (api.name) entry.name = String(api.name);
       if (api.description != null) entry.description = String(api.description);
-      if (api.photo_version != null) entry.photo_version = Number(api.photo_version);
-      const src = photoSrc(entry.id, entry.photo_version);
-      if (src) entry.img = src;
+      const version = Number(api.photo_version) || 0;
+      entry.photo_version = version;
+      entry.img = version > 0 ? photoSrc(entry.id, version) : PLACEHOLDER;
       const apiPrice = Number(api.price);
-      /* Only a real, positive price counts. A missing price or a zero leaves the
-         local entry alone, so a half-filled record can never zero a card. */
       const hasPrice = api.price != null && api.price !== '' && isFinite(apiPrice) && apiPrice > 0;
-      if (hasPrice) entry.price = apiPrice;
-      /* A tier product's band (min/max) stays local, but its per-card price is the
-         number he edits as "Price per card", so the shop has to charge it. */
-      if (hasPrice && entry.type === 'tier' && Array.isArray(entry.tiers) && entry.tiers.length){
-        entry.tiers = entry.tiers.map(row => [row[0], row[1], apiPrice]);
+      if (entry.type === 'contact'){
+        /* Nothing to charge: the card asks for a quote. */
+        entry.priceKnown = true;
+      } else if (hasPrice){
+        entry.price = apiPrice;
+        entry.priceKnown = true;
+        /* A tier product's band (min/max) stays local, but its per-card price is
+           the number he edits as "Price per card", so the shop charges it. */
+        if (entry.type === 'tier' && Array.isArray(entry.tiers) && entry.tiers.length){
+          entry.tiers = entry.tiers.map(row => [row[0], row[1], apiPrice]);
+        }
+      } else {
+        entry.priceKnown = false;
       }
       delete byId[entry.id];
       changed = true;
@@ -106,6 +117,7 @@ window.HEXA_priceFor = function(id, qty){
         type: quoted ? 'contact' : 'fixed',
         price: quoted ? null : Number(api.price),
         img: photoSrc(id, api.photo_version) || PLACEHOLDER,
+        priceKnown: api.type === 'contact' || (api.price != null && Number(api.price) > 0),
         badge: '',
         photo_version: Number(api.photo_version) || 0,
         name: String(api.name || id),
@@ -131,26 +143,60 @@ window.HEXA_priceFor = function(id, qty){
     });
   }
 
+  /* A price may not be shown before it is known. The pages check this flag and
+     print a dash until it is true: the cache sets it before the first paint, and
+     the fetch (or its 6s timeout, or a failure) sets it for the rest. */
+  function announce(){
+    document.dispatchEvent(new CustomEvent('hexa:catalog'));
+  }
+
+  function known(){
+    if (window.HEXA_PRICES_KNOWN) return;
+    window.HEXA_PRICES_KNOWN = true;
+    announce();
+  }
+
+  /* One automatic retry after a failure, plus a control the page can point at, so a
+     blip does not leave the shop without prices until a reload. */
+  let retryTimer = null;
+  let autoRetried = false;
+  function retrySoon(){
+    /* One automatic retry per page load; after that the Try again control is his. */
+    if (retryTimer || autoRetried) return;
+    autoRetried = true;
+    retryTimer = setTimeout(function(){ retryTimer = null; load(); }, 3000);
+  }
+  window.HEXA_catalogRetry = function(){
+    if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
+    load();
+  };
+
   function load(){
     const ctrl = window.AbortController ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
-    fetch(API + '/api/products', { mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    /* 'default' lets the browser reuse the server's own answer, which is still the
+       server's data, not a second copy of it. */
+    fetch(API + '/api/products', { mode: 'cors', cache: 'default', signal: ctrl ? ctrl.signal : undefined })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         const list = Array.isArray(d) ? d : (d && Array.isArray(d.products) ? d.products : null);
-        if (!list || !list.length) return;
-        apiList = list;
-        const changed = merge(list);
-        applyText();
-        if (!changed) return;
-        /* The pages have already painted by now; let them paint again from the
-           merged list. checkout does not listen: its form must not be rebuilt
-           under someone who is typing. */
-        document.dispatchEvent(new CustomEvent('hexa:catalog'));
+        if (list && list.length){
+          apiList = list;
+          merge(list);
+          applyText();
+        }
+        if (!list || !list.length){ known(); retrySoon(); announce(); return; }
+        if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
+        known();
+        /* Repaint even when the flag was already set: this is a retry landing. */
+        announce();
       })
-      .catch(() => {})
+      .catch(() => { known(); retrySoon(); announce(); })
       .then(() => { if (timer) clearTimeout(timer); });
   }
+
+  /* The pages put this on an img that fails to load. */
+  window.HEXA_CATALOG_PLACEHOLDER = PLACEHOLDER;
 
   document.addEventListener('hexa:ready', applyText);
   load();

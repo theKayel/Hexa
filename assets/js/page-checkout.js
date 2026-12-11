@@ -4,13 +4,15 @@ const p = (window.HEXA_CATALOG || []).find(x => x.id === pid);
 const QTY_MAX_FIXED = 99;
 const rawQty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
 const qty = (p && p.type === 'fixed') ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
-const calc = p ? window.HEXA_priceFor(p.id, qty) : null;
+/* A function, not a constant: at parse time catalog.js has not answered yet, so a
+   const would freeze the "price unavailable" answer for the life of the page. */
+function calcNow(){ return p ? window.HEXA_priceFor(p.id, qty) : null; }
 let submitting = false;
 
 /* The page shows and sends the quantity the price was computed for, after the
    product's own range is applied. The Worker rejects anything else. */
-function orderQty(){ return (calc && calc.qty) ? calc.qty : qty; }
-function qtyClamped(){ return !!(calc && !calc.contact && calc.qty && calc.qty !== rawQty); }
+function orderQty(){ const c = calcNow(); return (c && c.qty) ? c.qty : qty; }
+function qtyClamped(){ const c = calcNow(); return !!(c && !c.contact && c.qty && c.qty !== rawQty); }
 const GOVS = [['cairo','Cairo'],['giza','Giza'],['alexandria','Alexandria'],['dakahlia','Dakahlia'],['redsea','Red Sea'],['beheira','Beheira'],['fayoum','Fayoum'],['gharbia','Gharbia'],['ismailia','Ismailia'],['menoufia','Menoufia'],['minya','Minya'],['qalyubia','Qalyubia'],['newvalley','New Valley'],['suez','Suez'],['aswan','Aswan'],['assiut','Assiut'],['benisuef','Beni Suef'],['portsaid','Port Said'],['damietta','Damietta'],['sharkia','Sharkia'],['southsinai','South Sinai'],['kafrelsheikh','Kafr El Sheikh'],['matrouh','Matrouh'],['luxor','Luxor'],['qena','Qena'],['northsinai','North Sinai'],['sohag','Sohag']];
 
 
@@ -23,8 +25,10 @@ function idemKey(){
 function renderSummary(){
   const box = document.getElementById('summary');
   if (!p){ box.innerHTML = '<p>' + t('common.noresults') + '</p>'; return; }
-  const unit = calc && !calc.contact ? calc.unit : (p.tiers ? p.tiers[0][2] : p.price);
-  const total = calc && !calc.contact ? calc.total : 0;
+  const c = calcNow();
+  const priceOk = window.HEXA_PRICES_KNOWN && (p.type === 'contact' || p.priceKnown === true) && !(c && c.unavailable);
+  const unit = priceOk ? (c && !c.contact ? c.unit : (p.tiers ? p.tiers[0][2] : p.price)) : 0;
+  const total = priceOk && c && !c.contact ? c.total : 0;
   box.innerHTML = `
     <h3 style="margin:0 0 14px;font-size:16px">${t('ck.summary')}</h3>
     <div style="display:flex;gap:12px;margin-bottom:16px">
@@ -33,9 +37,9 @@ function renderSummary(){
       <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(orderQty())}</div></div>
     </div>
     ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t(p.type === 'fixed' ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, window.num(orderQty()))}</p>` : ''}
-    <div class="line"><span>${t('ck.unit')}</span><span>${window.money(unit)}</span></div>
+    <div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>
     <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
-    <div class="line total"><span>${t('common.total')}</span><span>${window.money(total)}</span></div>
+    <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total) : '&#8212;'}</span></div>
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
@@ -51,13 +55,27 @@ function fillCities(){
 }
 
 function renderAll(){ renderSummary(); fillCities(); window.applyI18n(); syncSubmit(); }
+/* The price must be on screen before an order can be placed. checkout.html?id=... is
+   a public URL, so a bookmark must not lead to a form that orders at a price the
+   customer never saw. */
+function priceOkNow(){
+  const c = calcNow();
+  return !!(window.HEXA_PRICES_KNOWN && p && (p.type === 'contact' || p.priceKnown === true) && !(c && c.unavailable));
+}
+
 function syncSubmit(){
   const btn = document.getElementById('submitBtn');
   const agree = document.getElementById('agree');
   if (!btn || !agree) return;
-  btn.disabled = !agree.checked || submitting;
+  btn.disabled = !agree.checked || submitting || !priceOkNow();
   const hint = document.getElementById('submitHint');
-  if (hint) hint.hidden = submitting || agree.checked;
+  if (hint) hint.hidden = submitting || (agree.checked && priceOkNow());
+  const box = document.getElementById('formAlert');
+  if (box && !priceOkNow() && !submitting){
+    box.innerHTML = '<div class="alert warn">' + t('ck.priceMissing') + '</div>';
+  } else if (box && priceOkNow() && box.querySelector('.alert.warn')){
+    box.innerHTML = '';
+  }
 }
 
 function invalid(id, on){ const el = document.getElementById(id); if (el) el.classList.toggle('invalid', !!on); }
@@ -136,6 +154,7 @@ async function submit(e){
   if (!validate()) return;
   const btn = document.getElementById('submitBtn');
   if (btn.disabled) return;
+  if (!priceOkNow()){ syncSubmit(); return; }
   const tsToken = (window.turnstile && window.turnstile.getResponse) ? window.turnstile.getResponse() : '';
   if (!tsToken){ showTurnstileProblem(); return; }
   submitting = true; btn.disabled = true;
@@ -193,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('hexa:ready', function(){
-  if (!p || !calc || calc.contact){
+  if (!p || !calcNow() || calcNow().contact){
     document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('common.noresults') +
       ' <a href="index.html">' + t('common.home') + '</a></p></div>';
     return;
@@ -202,6 +221,11 @@ document.addEventListener('hexa:ready', function(){
   document.getElementById('ckForm').addEventListener('submit', submit);
 });
 document.addEventListener('hexa:lang', renderAll);
+/* Only the summary repaints when the catalog lands: the form below it is never
+   rebuilt under someone who is typing in it. */
+document.addEventListener('hexa:catalog', function(){
+  try { renderSummary(); syncSubmit(); } catch (e) {}
+});
   function hexaTurnstileLang(){
     return (window.I18N && window.I18N.current === 'ar') ? 'ar' : 'auto';
   }
