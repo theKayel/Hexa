@@ -172,6 +172,10 @@ function render(){
   const tierNote = (isTier && p.min != null && p.max != null && Array.isArray(p.tiers) && p.tiers.length === 1)
     ? `<div class="notice" style="margin-bottom:16px">${t('product.tierRange')}:
         <strong style="color:var(--text)"><span class="bidi-ltr">${num(p.min)}&ndash;${num(p.max)}</span></strong></div>` : '';
+  /* A product sold in blocks of thirty must say so before anyone tries to buy
+     one: the quantity box starts at the minimum, and this line names it. */
+  const minNote = lo > 1
+    ? `<div class="notice" style="margin-bottom:12px">${t('product.minQty').replace('{n}', num(lo))}</div>` : '';
   const contactNote = isContact
     ? `<div class="alert warn" style="margin-bottom:16px">${t('product.contact20')}</div>` : '';
 
@@ -192,6 +196,7 @@ function render(){
         <li>${t('product.secure')}</li>
       </ul>
       ${uploadBlock(p)}
+      ${minNote}
       ${qtyBox}
       ${totalHtml}
       <div class="buyrow">${buyHtml}</div>
