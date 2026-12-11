@@ -50,6 +50,10 @@
   /* ---------- icons ---------- */
   function moonIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'; }
   function sunIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'; }
+  function cartIcon(){
+    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 7H6"/></svg>';
+  }
+
   function searchIcon(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'; }
   const hexMark = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.2 20.5 7v10L12 21.8 3.5 17V7L12 2.2z" stroke="url(#hg)" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.4v9.2M8.1 9.6v4.8M15.9 9.6v4.8" stroke="url(#hg)" stroke-width="1.8" stroke-linecap="round"/><defs><linearGradient id="hg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>';
 
@@ -198,6 +202,7 @@
       <a href="order.html" class="nav-track" data-i18n="nav.track">Track order</a>
     </nav>
     <div class="spacer"></div>
+    <a class="icon-btn cart-btn" id="cartBtn" href="cart.html" aria-label="Cart" title="Cart">${cartIcon()}<span id="cartCount" class="cart-count" hidden>0</span></a>
     <button class="icon-btn" id="searchBtn" aria-label="Search" title="Search">${searchIcon()}</button>
     <button class="icon-btn lang-switch" id="langBtn" aria-label="Language">العربية</button>
     <button class="icon-btn" id="themeBtn" aria-label="Theme"></button>
@@ -257,6 +262,7 @@
 </footer>`;
     const themeBtn = document.getElementById('themeBtn');
     if (themeBtn) themeBtn.onclick = window.toggleTheme;
+    if (window.HEXA_CART && window.HEXA_CART.paint) window.HEXA_CART.paint();
     const langBtn = document.getElementById('langBtn');
     if (langBtn) langBtn.onclick = window.toggleLang;
     injectChromeStyles();

@@ -1,12 +1,15 @@
 const qs = new URLSearchParams(location.search);
+/* Two ways in: one product from its page, or the whole cart. Both end as one
+   order with one line per product. */
+const cartMode = qs.get('cart') === '1';
 const pid = qs.get('id');
 const p = window.HEXA_entry ? window.HEXA_entry(pid) : null;
-/* The logo a custom product is printed from, attached on the product page. */
+function cartNow(){
+  return (window.HEXA_CART && window.HEXA_CART.priced) ? window.HEXA_CART.priced() : { lines: [], total: 0, ok: false };
+}
+/* The logo a custom line is printed from, attached on the product page. */
 function logoNow(){
-  try {
-    const o = JSON.parse(sessionStorage.getItem('hexa_logo') || 'null');
-    return (o && o.data && o.id === pid) ? o : null;
-  } catch (e) { return null; }
+  return (pid && window.HEXA_logoFor) ? window.HEXA_logoFor(pid) : null;
 }
 const QTY_MAX_FIXED = 99;
 const rawQty = Math.max(1, parseInt(qs.get('qty'), 10) || 1);
@@ -15,13 +18,19 @@ const qty = (p && p.min != null && p.max != null)
   : (p && (p.type === 'fixed' || p.type === 'ladder')) ? Math.min(rawQty, QTY_MAX_FIXED) : rawQty;
 /* A function, not a constant: at parse time catalog.js has not answered yet, so a
    const would freeze the "price unavailable" answer for the life of the page. */
-function calcNow(){ return p ? window.HEXA_priceFor(p.id, qty) : null; }
+function calcNow(){ return (cartMode || !p) ? null : window.HEXA_priceFor(p.id, qty); }
 let submitting = false;
 
 /* The page shows and sends the quantity the price was computed for, after the
    product's own range is applied. The Worker rejects anything else. */
-function orderQty(){ const c = calcNow(); return (c && c.qty) ? c.qty : qty; }
-function qtyClamped(){ const c = calcNow(); return !!(c && !c.contact && c.qty && c.qty !== rawQty); }
+function orderQty(){
+  if (cartMode) return cartNow().lines.reduce((n, l) => n + l.qty, 0);
+  const c = calcNow(); return (c && c.qty) ? c.qty : qty;
+}
+function qtyClamped(){
+  if (cartMode) return false;
+  const c = calcNow(); return !!(c && !c.contact && c.qty && c.qty !== rawQty);
+}
 const GOVS = [['cairo','Cairo'],['giza','Giza'],['alexandria','Alexandria'],['dakahlia','Dakahlia'],['redsea','Red Sea'],['beheira','Beheira'],['fayoum','Fayoum'],['gharbia','Gharbia'],['ismailia','Ismailia'],['menoufia','Menoufia'],['minya','Minya'],['qalyubia','Qalyubia'],['newvalley','New Valley'],['suez','Suez'],['aswan','Aswan'],['assiut','Assiut'],['benisuef','Beni Suef'],['portsaid','Port Said'],['damietta','Damietta'],['sharkia','Sharkia'],['southsinai','South Sinai'],['kafrelsheikh','Kafr El Sheikh'],['matrouh','Matrouh'],['luxor','Luxor'],['qena','Qena'],['northsinai','North Sinai'],['sohag','Sohag']];
 
 
@@ -31,7 +40,34 @@ function idemKey(){
   return k;
 }
 
+function renderCartSummary(){
+  const box = document.getElementById('summary');
+  const cart = cartNow();
+  const rows = cart.lines.map(l => {
+    const name = t('p.' + l.id + '.name');
+    const logo = window.HEXA_logoFor ? window.HEXA_logoFor(l.id) : null;
+    return `<div style="display:flex;gap:12px;margin-bottom:14px">
+        <img src="${l.entry ? l.entry.img : ''}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2)">
+        <div style="flex:1 1 auto;min-width:0">
+          <strong style="font-size:14.5px">${name}</strong>
+          <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(l.qty)}</div>
+          ${logo ? `<img src="${logo.data}" alt="" style="width:34px;height:34px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:6px">` : ''}
+        </div>
+        <div style="font-weight:700">${l.known ? window.money(l.calc.total) : '&#8212;'}</div>
+      </div>`;
+  }).join('');
+  box.innerHTML = `
+    <h3 style="margin:0 0 14px;font-size:16px">${t('ck.summary')}</h3>
+    ${rows}
+    <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
+    <div class="line total"><span>${t('common.total')}</span><span>${cart.ok ? window.money(cart.total) : '&#8212;'}</span></div>
+    <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
+    </div>`;
+}
+
 function renderSummary(){
+  if (cartMode){ renderCartSummary(); return; }
   const box = document.getElementById('summary');
   if (!p){ box.innerHTML = '<p>' + t('common.noresults') + '</p>'; return; }
   const c = calcNow();
@@ -73,6 +109,7 @@ function renderAll(){ renderSummary(); fillCities(); window.applyI18n(); syncSub
    a public URL, so a bookmark must not lead to a form that orders at a price the
    customer never saw. */
 function priceOkNow(){
+  if (cartMode) return !!cartNow().ok;
   const c = calcNow();
   return !!(window.HEXA_PRICES_KNOWN && p && (p.type === 'contact' || p.priceKnown === true) && !(c && c.unavailable));
 }
@@ -115,7 +152,12 @@ function validate(){
   const cityOk = v('city').length >= 2; invalid('f-city', !cityOk); if (!cityOk) problems.push(t('ck.errCity'));
   const notesOk = v('notes').length >= 3; invalid('f-notes', !notesOk); if (!notesOk) problems.push(t('ck.errNotes'));
   const agreeOk = document.getElementById('agree').checked; invalid('f-agree', !agreeOk); if (!agreeOk) problems.push(t('ck.errAgree'));
-  const logoOk = !p || !p.requires_image || !!logoNow(); if (!logoOk) problems.push(t('product.logoRequired'));
+  if (cartMode){
+    const missing = cartNow().lines.filter(l => l.entry && l.entry.requires_image && !(window.HEXA_logoFor && window.HEXA_logoFor(l.id)));
+    if (missing.length) problems.push(t('cart.logoMissing') + ' ' + missing.map(l => t('p.' + l.id + '.name')).join(', '));
+  } else {
+    const logoOk = !p || !p.requires_image || !!logoNow(); if (!logoOk) problems.push(t('product.logoRequired'));
+  }
   showProblems(problems);
   return problems.length === 0;
 }
@@ -175,7 +217,6 @@ async function submit(e){
   submitting = true; btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> ' + t('ck.submitting');
   const body = {
-    productId: p.id, qty: orderQty(),
     name: document.getElementById('name').value.trim(),
     email: document.getElementById('email').value.trim(),
     phone: document.getElementById('phone').value.trim(),
@@ -185,17 +226,34 @@ async function submit(e){
     lang: window.I18N.current,
     turnstileToken: tsToken
   };
-  const logo = logoNow();
-  if (p && p.requires_image){
-    if (!logo){ showProblems([t('product.logoRequired')]); submitting = false; syncSubmit(); return; }
-    body.logo = { data: logo.data, name: logo.name || 'logo.jpg' };
+  if (cartMode){
+    /* One line per product, each with the logo attached to that line. */
+    const cart = cartNow();
+    if (!cart.ok){ submitting = false; syncSubmit(); return; }
+    body.items = cart.lines.map(l => {
+      const logo = window.HEXA_logoFor ? window.HEXA_logoFor(l.id) : null;
+      const it = { productId: l.id, qty: l.qty };
+      if (logo) it.logo = { data: logo.data, name: logo.name || 'logo.jpg' };
+      return it;
+    });
+  } else {
+    body.productId = p.id;
+    body.qty = orderQty();
+    const logo = logoNow();
+    if (p && p.requires_image){
+      if (!logo){ showProblems([t('product.logoRequired')]); submitting = false; syncSubmit(); return; }
+      body.logo = { data: logo.data, name: logo.name || 'logo.jpg' };
+    }
   }
   try {
     const res = await window.API.post('/api/orders', body, {
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey() }, timeout: 45000
     });
     sessionStorage.removeItem('hexa_idem');
-    if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, p.id);
+    if (cartMode){
+      if (window.HEXA_CART) window.HEXA_CART.clear();
+      if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, 'cart');
+    } else if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, p.id);
     location.href = 'pay.html?ref=' + encodeURIComponent(res.ref) + '&token=' + encodeURIComponent(res.token);
   } catch (err) {
     const box = document.getElementById('formAlert');
@@ -232,6 +290,12 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('hexa:ready', function(){
+  if (cartMode){
+    if (!cartNow().lines.length){ location.replace('cart.html'); return; }
+    renderAll();
+    document.getElementById('ckForm').addEventListener('submit', submit);
+    return;
+  }
   if (!p || !calcNow() || calcNow().contact){
     document.querySelector('main').innerHTML = '<div class="wrap" style="padding-block:60px"><p>' + t('common.noresults') +
       ' <a href="index.html">' + t('common.home') + '</a></p></div>';

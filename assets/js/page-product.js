@@ -39,24 +39,9 @@ function label(id){
 /* ---------- the logo a custom card is printed from ----------
    Shrunk here, in the browser, so a phone photo of a logo becomes a small JPEG
    before it leaves the page. The worker checks the bytes again. */
-const LOGO_KEY = 'hexa_logo';
 const LOGO_MAX = 380 * 1024;
-function logoStored(){
-  try {
-    const raw = sessionStorage.getItem(LOGO_KEY);
-    if (!raw) return null;
-    const o = JSON.parse(raw);
-    return (o && o.data) ? o : null;
-  } catch (e) { return null; }
-}
-function logoFor(id){
-  const o = logoStored();
-  return (o && o.id === id) ? o : null;
-}
-function storeLogo(id, data, name){
-  try { sessionStorage.setItem(LOGO_KEY, JSON.stringify({ id: id, data: data, name: name || 'logo.jpg' })); } catch (e) {}
-}
-function clearLogo(){ try { sessionStorage.removeItem(LOGO_KEY); } catch (e) {} }
+const logoFor = id => (window.HEXA_logoFor ? window.HEXA_logoFor(id) : null);
+const storeLogo = (id, data, name) => { if (window.HEXA_setLogo) window.HEXA_setLogo(id, data, name); };
 const bytesOfDataUrl = u => {
   const m = /^data:[^;]+;base64,([A-Za-z0-9+/]+={0,2})$/.exec(u || '');
   if (!m) return 0;
@@ -149,18 +134,18 @@ function render(){
     buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
   } else if (isLadder || isTier){
     priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
-    buyHtml = qtyBox + `<button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    buyHtml = qtyBox + `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
     totalHtml = totalLine(calc.total, calc);
   } else if (isGrad){
     /* The per-piece price on screen is the average for the quantity chosen, and
        the two numbers it comes from are printed underneath, so the customer can
        see why 50 costs 1,300 and not 1,500. */
     priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
-    buyHtml = qtyBox + `<button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    buyHtml = qtyBox + `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
     totalHtml = totalLine(calc.total, calc);
   } else {
     priceHtml = window.money(p.price);
-    buyHtml = qtyBox + `<button class="btn btn-primary" id="orderBtn">${t('product.order')}</button>`;
+    buyHtml = qtyBox + `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="addBtn">${t('cart.add')}</button><button class="btn btn-primary" id="orderBtn">${t('product.order')}</button></div>`;
     totalHtml = totalLine(calc && calc.total != null ? calc.total : p.price, calc);
   }
 
@@ -310,6 +295,17 @@ function wire(p){
   if (minus) minus.onclick = () => { q.value = clamp(qty - 1); upd(); };
   if (plus) plus.onclick = () => { q.value = clamp(qty + 1); upd(); };
   q.oninput = upd; q.onblur = upd;
+  const addBtn = document.getElementById('addBtn');
+  if (addBtn) addBtn.onclick = () => {
+    if (p.requires_image && !logoFor(p.id)){
+      const err = document.getElementById('logoErr');
+      if (err) err.textContent = t('product.logoRequired');
+      const box = document.getElementById('logoField');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
+    if (window.HEXA_CART && window.HEXA_CART.add(p.id, qty)) window.toast(t('cart.added'));
+  };
   const order = document.getElementById('orderBtn');
   if (order) order.onclick = () => {
     /* A custom card is printed from the customer's own logo, so the page will not
