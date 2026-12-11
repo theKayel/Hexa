@@ -44,6 +44,17 @@
   padding-bottom:max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
 .mg-foot .btn{height:46px}
 
+/* photo block in the sheet */
+.mg-photo{display:flex;gap:14px;align-items:flex-start;margin:0 0 16px}
+.mg-prev{width:88px;height:88px;flex:0 0 auto;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface-2);overflow:hidden;display:grid;place-items:center;padding:4px;text-align:center}
+.mg-prev img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.mg-prev-empty{font-size:11.5px;color:var(--muted);line-height:1.3}
+.mg-photo-side{flex:1;min-width:0}
+.mg-photo-btns{display:flex;gap:8px;flex-wrap:wrap}
+.mg-photo-btns .icon-btn{height:36px}
+.mg-photo-side .hint{margin-top:8px}
+
 /* add-product button in the header */
 .mg-newbtn{height:40px;flex:0 0 auto}
 .mg-count{font-size:11.5px;color:var(--muted);margin-top:2px}
