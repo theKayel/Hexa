@@ -351,7 +351,7 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
    mirrors with the page, so neither direction looks like a flipped accident. */
 [dir="rtl"] .hdr-main{flex-direction:row-reverse}
 .hdr-search{position:relative;flex:1;min-width:0}
-.hdr-search input{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);
+.hdr-search input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);
   background:var(--surface-2);color:var(--text);font:inherit;font-size:14px;padding:0 14px 0 38px}
 [dir="rtl"] .hdr-search input{padding:0 38px 0 14px}
 .hdr-search input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
