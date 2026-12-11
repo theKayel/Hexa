@@ -23,7 +23,8 @@ function idemKey(){
 function renderSummary(){
   const box = document.getElementById('summary');
   if (!p){ box.innerHTML = '<p>' + t('common.noresults') + '</p>'; return; }
-  const unit = calc && !calc.contact ? calc.unit : (p.tiers ? p.tiers[0][2] : p.price);
+  const priceOk = window.HEXA_PRICES_KNOWN && (p.type === 'contact' || p.priceKnown === true) && !(calc && calc.unavailable);
+  const unit = priceOk ? (calc && !calc.contact ? calc.unit : (p.tiers ? p.tiers[0][2] : p.price)) : 0;
   const total = calc && !calc.contact ? calc.total : 0;
   box.innerHTML = `
     <h3 style="margin:0 0 14px;font-size:16px">${t('ck.summary')}</h3>
@@ -33,9 +34,9 @@ function renderSummary(){
       <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(orderQty())}</div></div>
     </div>
     ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t(p.type === 'fixed' ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, window.num(orderQty()))}</p>` : ''}
-    <div class="line"><span>${t('ck.unit')}</span><span>${window.money(unit)}</span></div>
+    <div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>
     <div class="line"><span>${t('ck.ship')}</span><span>${t('ck.free')}</span></div>
-    <div class="line total"><span>${t('common.total')}</span><span>${window.money(total)}</span></div>
+    <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total) : '&#8212;'}</span></div>
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
@@ -202,6 +203,9 @@ document.addEventListener('hexa:ready', function(){
   document.getElementById('ckForm').addEventListener('submit', submit);
 });
 document.addEventListener('hexa:lang', renderAll);
+/* Only the summary repaints when the catalog lands: the form below it is never
+   rebuilt under someone who is typing in it. */
+document.addEventListener('hexa:catalog', function(){ try { renderSummary(); } catch (e) {} });
   function hexaTurnstileLang(){
     return (window.I18N && window.I18N.current === 'ar') ? 'ar' : 'auto';
   }

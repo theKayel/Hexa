@@ -40,7 +40,8 @@
     'panel.mgDesc':'Description',
     'panel.mgDescriptionAr':'Description (Arabic)',
     'panel.mgPhoto':'Photo',
-    'panel.mgPickPhoto':'Choose photo',
+    'panel.mgPickPhoto':'Add photo',
+    'panel.mgAddPhoto':'Add photo',
     'panel.mgChangePhoto':'Change photo',
     'panel.mgRemovePhoto':'Remove',
     'panel.mgNoPhoto':'No photo',
@@ -95,7 +96,8 @@
     'panel.mgDesc':'الوصف',
     'panel.mgDescriptionAr':'الوصف (بالعربية)',
     'panel.mgPhoto':'الصورة',
-    'panel.mgPickPhoto':'اختيار صورة',
+    'panel.mgPickPhoto':'إضافة صورة',
+    'panel.mgAddPhoto':'إضافة صورة',
     'panel.mgChangePhoto':'تغيير الصورة',
     'panel.mgRemovePhoto':'إزالة',
     'panel.mgNoPhoto':'بدون صورة',
@@ -383,7 +385,7 @@
       if (photoCache.has(key)) return '<span class="mg-thumb"><img src="' + esc(photoCache.get(key)) + '" alt=""></span>';
       return '<span class="mg-thumb" data-photo="' + esc(p.id) + '" data-ver="' + p.photo_version + '">' + initial + '</span>';
     }
-    return '<span class="mg-thumb">' + initial + '</span>';
+    return '<span class="mg-thumb"><img src="' + esc(PHOTO_PLACEHOLDER) + '" alt=""></span>';
   }
 
   function loadThumbs(){
@@ -438,6 +440,15 @@
       : '<span class="mg-prev-empty">' + esc(note || T('panel.mgNoPhoto')) + '</span>';
   }
 
+  /* The photo lives in the database, never in the bundled files. A product with no
+     photo row shows the same neutral placeholder the shop shows, so the two screens
+     always agree about what the product looks like. */
+  const PHOTO_PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">' +
+    '<rect width="400" height="300" fill="#eef3fd"/>' +
+    '<path d="M200 92l62 36v72l-62 36-62-36v-72z" fill="none" stroke="#9fb4d8" stroke-width="7" stroke-linejoin="round"/>' +
+    '<path d="M200 128v72M170 146v36M230 146v36" stroke="#9fb4d8" stroke-width="7" stroke-linecap="round"/></svg>');
+
   function resetPhoto(p){
     revokePhotoUrl();
     photoData = undefined;
@@ -446,7 +457,14 @@
     $('mgPick').textContent = T('panel.mgPickPhoto');
     $('mgPhotoClear').style.display = 'none';
     setPreview('', T('panel.mgNoPhoto'));
-    if (p && p.photo_version > 0) loadPhotoInto(p);
+    if (p && p.photo_version > 0){ loadPhotoInto(p); return; }
+    if (p){
+      /* No photo row yet: the same placeholder the shop would show. Nothing to
+         remove, so Remove stays hidden and the button offers to add one. */
+      photoUrl = PHOTO_PLACEHOLDER;
+      setPreview(PHOTO_PLACEHOLDER, '');
+      $('mgPick').textContent = T('panel.mgAddPhoto');
+    }
   }
 
   async function fetchPhoto(id, version){
@@ -548,11 +566,15 @@
   }
 
   function clearPhoto(){
-    photoData = null;
+    /* An uploaded photo can be removed. A bundled one cannot: there is nothing on
+       the server to clear, so the click just drops a pick that has not been saved. */
+    const uploaded = !!(editing && editing.photo_version > 0);
+    photoData = uploaded ? null : undefined;
     revokePhotoUrl();
-    setPreview('', T('panel.mgNoPhoto'));
-    $('mgPhotoClear').style.display = 'none';
-    $('mgPick').textContent = T('panel.mgPickPhoto');
+    if (editing){ photoUrl = PHOTO_PLACEHOLDER; setPreview(PHOTO_PLACEHOLDER, ''); }
+    else setPreview('', T('panel.mgNoPhoto'));
+    $('mgPhotoClear').style.display = uploaded ? '' : 'none';
+    $('mgPick').textContent = uploaded ? T('panel.mgChangePhoto') : T('panel.mgAddPhoto');
     $('mgPhotoNote').textContent = T('panel.mgPhotoHint');
     dirty = true;
   }

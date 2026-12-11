@@ -58,13 +58,18 @@ function check(name, actual, expected){
   w = boot([{ id: 'hexa-pack', name: 'HEXA Pack', price: null, type: 'tier' }]);
   await settle();
   const pack2 = w.HEXA_CATALOG.filter(p => p.id === 'hexa-pack')[0];
-  check('missing price keeps the local band', pack2.tiers[0][2], 180);
-  check('six cards at the local 180 charge 1080', w.HEXA_priceFor('hexa-pack', 6).total, 1080);
+  check('a missing price leaves the local band untouched', pack2.tiers[0][2], 180);
+  check('a missing price is not orderable', w.HEXA_priceFor('hexa-pack', 6).unavailable, true);
 
-  /* 3. A zero is not a price either. */
+  /* 3. A zero is not a price: the product is not orderable. */
   w = boot([{ id: 'hexa-pack', price: 0, type: 'tier' }]);
   await settle();
-  check('zero price keeps the local band', w.HEXA_CATALOG.filter(p => p.id === 'hexa-pack')[0].tiers[0][2], 180);
+  check('zero price is not a price', w.HEXA_priceFor('hexa-pack', 6).unavailable, true);
+
+  /* 3b. A product the API does not return has no price either. */
+  w = boot([{ id: 'hexa-card', price: 219, type: 'fixed' }]);
+  await settle();
+  check('a product missing from the API has no price', w.HEXA_priceFor('hexa-duo', 1).unavailable, true);
 
   /* 4. A fixed product still takes its price, and its type stays local. */
   w = boot([{ id: 'hexa-card', price: 219, type: 'fixed' }]);
@@ -83,8 +88,9 @@ function check(name, actual, expected){
   ctx.window.fetch = ctx.fetch;
   vm.runInContext(SRC, ctx);
   await settle();
-  check('failure keeps the local price', ctx.window.HEXA_priceFor('hexa-card', 1).total, 199);
-  check('failure keeps the local pack price', ctx.window.HEXA_priceFor('hexa-pack', 6).total, 1080);
+  check('a failed catalog has no price', ctx.window.HEXA_priceFor('hexa-card', 1).unavailable, true);
+  check('a failed catalog has no pack price', ctx.window.HEXA_priceFor('hexa-pack', 6).unavailable, true);
+  check('a failed catalog still has the local image', ctx.window.HEXA_CATALOG.filter(p => p.id === 'hexa-card')[0].img, 'assets/img/hexa-card.jpg');
 
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + '/' + results.length + ' passed');

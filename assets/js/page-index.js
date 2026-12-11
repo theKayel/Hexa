@@ -1,4 +1,14 @@
+/* The API is the only place a price lives. Until it answers, the price area is a
+   placeholder; if it never answers, the product cannot be ordered. */
+function priceOk(p){
+  return window.HEXA_PRICES_KNOWN && (p.type === 'contact' || p.priceKnown === true);
+}
 function priceLine(p){
+  if (!priceOk(p)){
+    if (p.type === 'contact') return '<span class="price">' + t('product.quote') + '</span>';
+    return '<span class="price"' + (window.HEXA_PRICES_KNOWN ? ' title="' + t('price.unavailable') + '"' : '') + '>' +
+      (window.HEXA_PRICES_KNOWN ? t('price.unavailable') : '&#8212;') + '</span>';
+  }
   if (p.type === 'tier') return '<span class="price">' + window.money(p.tiers[0][2]) + ' <small>' + t('product.each') + '</small></span>';
   if (p.type === 'contact') return '<span class="price">' + t('product.quote') + '</span>';
   if (p.type === 'pack') return '<span class="price">' + window.money(p.price) + ' <small>' + t('product.perPack') + '</small></span>';
@@ -16,7 +26,9 @@ function renderShop(){
         <p class="desc">${t('p.' + p.id + '.desc')}</p>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px">
           ${priceLine(p)}
-          <a class="btn btn-ghost" style="height:44px;padding:0 16px;font-size:14px" href="product.html?id=${p.id}">${t('product.order')}</a>
+          ${priceOk(p)
+            ? `<a class="btn btn-ghost" style="height:44px;padding:0 16px;font-size:14px" href="product.html?id=${p.id}">${t('product.order')}</a>`
+            : `<span class="btn btn-ghost is-disabled" role="link" aria-disabled="true" title="${t('price.unavailable')}" style="height:44px;padding:0 16px;font-size:14px;opacity:.5;cursor:not-allowed">${t('product.order')}</span>`}
         </div>
       </div>
     </article>`;

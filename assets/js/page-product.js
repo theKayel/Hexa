@@ -11,14 +11,20 @@ function render(){
   document.title = t('p.' + p.id + '.name') + ' | HexaGO';
   const isTier = p.type === 'tier';
   const isContact = p.type === 'contact';
+  /* No number from the API means no number on screen, and nothing to order. */
+  const priceOk = window.HEXA_PRICES_KNOWN && (isContact || p.priceKnown === true);
   qty = isTier ? p.min : 1;
   const calc = window.HEXA_priceFor(p.id, qty);
   let priceHtml, buyHtml, totalHtml = '';
   const totalLine = amount => `<div class="total-line"><span>${t('common.total')}</span>
-      <strong id="totalOut">${window.money(amount)}</strong></div>`;
+      <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}</strong></div>`;
   const num = n => (window.I18N.current === 'ar') ? Number(n).toLocaleString('ar-EG') : String(n);
 
-  if (isContact){
+  if (!priceOk){
+    priceHtml = '<span class="price">' + (window.HEXA_PRICES_KNOWN ? t('price.unavailable') : '&#8212;') + '</span>';
+    buyHtml = '<span class="btn btn-primary" aria-disabled="true" style="opacity:.5;cursor:not-allowed">' + t('product.order') + '</span>';
+    totalHtml = totalLine(0);
+  } else if (isContact){
     priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
     buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
   } else if (isTier){
@@ -82,6 +88,7 @@ function wire(){
     return n;
   };
   function upd(){
+    if (!priceOk) return;
     qty = clamp(q.value); q.value = window.num(qty);
     const c = window.HEXA_priceFor(p.id, qty);
     const out = document.getElementById('totalOut');
