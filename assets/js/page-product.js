@@ -44,7 +44,7 @@ function render(){
     priceHtml = '<span class="badge confirmed">' + t('b.bulk') + '</span>';
     buyHtml = `<a class="btn btn-primary" href="contact.html">${t('product.contactCta')}</a>`;
   } else if (isTier){
-    priceHtml = window.money(calc.unit) + ' <small>' + t('product.each') + '</small>';
+    priceHtml = window.money(calc.unit);
     buyHtml = `<div class="qty">
         <button type="button" id="minus" aria-label="minus">&minus;</button>
         <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
@@ -55,7 +55,7 @@ function render(){
   } else if (isLadder){
     /* The per-card price and the total both move with the quantity: the number on
        screen is the band the API puts that quantity in. */
-    priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span> <small>${t('product.each')}</small>`;
+    priceHtml = `<span id="unitOut">${window.money(calc.unit)}</span>`;
     buyHtml = `<div class="qty">
         <button type="button" id="minus" aria-label="minus">&minus;</button>
         <input id="qty" type="text" inputmode="numeric" value="${qty}" aria-label="${t('common.qty')}">
