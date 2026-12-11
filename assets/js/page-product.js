@@ -15,6 +15,11 @@ const offText = c => (c && c.off > 0)
   ? t('product.off').replace('{p}', num(Math.round(c.off * 100))) : '';
 /* Always in the markup, hidden while there is no discount, so the handler can
    bring it back when the quantity crosses into a cheaper band. */
+/* The total before the discount, beside the total being charged. The struck
+   number is the base the percentage is computed from, so they cannot disagree.
+   At module scope because the quantity handler repaints the total as well. */
+const wasTotal = c => (c && c.off > 0 && c.before)
+  ? ' <s class="was-total" id="wasOut">' + window.money(c.before) + '</s>' : '';
 const offBadge = c => {
   const txt = offText(c);
   return ' <em class="off-badge" id="offOut"' + (txt ? '' : ' hidden') + '>' + txt + '</em>';
@@ -117,11 +122,6 @@ function render(){
   qty = Math.min(Math.max(lo, 1), hi);
   const calc = window.HEXA_priceFor(p.id, qty);
   let priceHtml, buyHtml, totalHtml = '';
-  /* The total, and beside it what the same order would have cost at the first
-     price. The struck number is the base the percentage is computed from, so the
-     two can never disagree. */
-  const wasTotal = c => (c && c.off > 0 && c.before)
-    ? ' <s class="was-total" id="wasOut">' + window.money(c.before) + '</s>' : '';
   const totalLine = (amount, c) => `<div class="total-line"><span>${t('common.total')}${offBadge(c)}</span>
       <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}${wasTotal(c)}</strong></div>`;
 
