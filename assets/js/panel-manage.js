@@ -1070,6 +1070,7 @@
       if (type === 'contact' && minQty !== null) fresh.min_qty = minQty;
       if (type === 'graduated' && grad) Object.assign(fresh, grad);
       if (photoData !== undefined) fresh.photo = photoData;
+      fresh.has_custom = !!($('mgHasCustom') && $('mgHasCustom').checked);
       return fresh;
     }
     const body = {};
@@ -1088,7 +1089,6 @@
     if (descriptionAr !== (editing.description_ar || '')) body.description_ar = descriptionAr;
     if ($('mgActive').checked !== editing.active) body.active = $('mgActive').checked;
     if (photoData !== undefined) body.photo = photoData;
-    if (editorMode === 'new') body.has_custom = !!($('mgHasCustom') && $('mgHasCustom').checked);
     return body;
   }
 
