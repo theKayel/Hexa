@@ -24,6 +24,9 @@ function renderShop(){
 }
 document.addEventListener('hexa:ready', renderShop);
 document.addEventListener('hexa:lang', renderShop);
+/* catalog.js fetches the live product list after the page has painted: paint the
+   grid again once it lands, so a name or price edited in the panel shows here. */
+document.addEventListener('hexa:catalog', renderShop);
 
 /* The step numbers follow the page language too: Arabic-Indic in Arabic, Latin in English. */
 function paintSteps(){
