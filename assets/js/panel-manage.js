@@ -31,12 +31,14 @@
     'panel.mgAdd':'Add product',
     'panel.mgAdded':'Product added.',
     'panel.mgName':'Name',
+    'panel.mgNameAr':'Name (Arabic)',
     'panel.mgPrice':'Price (EGP)',
     'panel.mgPricePerCard':'Price per card (EGP)',
     'panel.mgQuote':'Quoted on request',
     'panel.mgPriceNote':'This product has no fixed price: it is quoted on request.',
     'panel.mgNoChange':'Nothing changed.',
     'panel.mgDesc':'Description',
+    'panel.mgDescriptionAr':'Description (Arabic)',
     'panel.mgPhoto':'Photo',
     'panel.mgPickPhoto':'Choose photo',
     'panel.mgChangePhoto':'Change photo',
@@ -84,12 +86,14 @@
     'panel.mgAdd':'إضافة منتج',
     'panel.mgAdded':'تمت إضافة المنتج.',
     'panel.mgName':'الاسم',
+    'panel.mgNameAr':'الاسم (بالعربية)',
     'panel.mgPrice':'السعر (ج.م)',
     'panel.mgPricePerCard':'سعر الكارت (ج.م)',
     'panel.mgQuote':'يُسعَّر عند الطلب',
     'panel.mgPriceNote':'هذا المنتج بلا سعر ثابت: يُسعَّر عند الطلب.',
     'panel.mgNoChange':'لا يوجد تغيير.',
     'panel.mgDesc':'الوصف',
+    'panel.mgDescriptionAr':'الوصف (بالعربية)',
     'panel.mgPhoto':'الصورة',
     'panel.mgPickPhoto':'اختيار صورة',
     'panel.mgChangePhoto':'تغيير الصورة',
@@ -248,6 +252,11 @@
               <div class="err" id="mgNameErr"></div>
             </div>
             <div class="field">
+              <label for="mgNameAr" data-i18n="panel.mgNameAr">Name (Arabic)</label>
+              <input id="mgNameAr" type="text" maxlength="60" dir="rtl" lang="ar" autocomplete="off" spellcheck="false">
+              <div class="err" id="mgNameArErr"></div>
+            </div>
+            <div class="field">
               <label for="mgPrice" id="mgPriceLabel" data-i18n="panel.mgPrice">Price (EGP)</label>
               <input id="mgPrice" type="number" inputmode="numeric" step="1" min="1" max="99999">
               <p class="hint" id="mgPriceNote" hidden data-i18n="panel.mgPriceNote">This product has no fixed price: it is quoted on request.</p>
@@ -258,6 +267,12 @@
               <textarea id="mgDescription" rows="4" maxlength="800" dir="auto"></textarea>
               <div class="mg-count" id="mgDescCount"></div>
               <div class="err" id="mgDescriptionErr"></div>
+            </div>
+            <div class="field">
+              <label for="mgDescriptionAr" data-i18n="panel.mgDescriptionAr">Description (Arabic)</label>
+              <textarea id="mgDescriptionAr" rows="4" maxlength="800" dir="rtl" lang="ar"></textarea>
+              <div class="mg-count" id="mgDescArCount"></div>
+              <div class="err" id="mgDescriptionArErr"></div>
             </div>
           </div>
           <div class="mg-foot" id="mgFoot">
@@ -557,6 +572,9 @@
     $('mgPrice').disabled = contact;
     $('mgPriceNote').hidden = !contact;
     $('mgDescription').value = p ? p.description : '';
+    $('mgNameAr').value = p ? p.name_ar : '';
+    $('mgDescriptionAr').value = p ? p.description_ar : '';
+    updateDescArCount();
     resetPhoto(p);
     $('mgIdRow').textContent = p ? (T('panel.mgId') + ': ' + p.id) : '';
     $('mgIdRow').style.display = p ? '' : 'none';
@@ -602,6 +620,15 @@
     }
   }
 
+  function updateDescArCount(){
+    const el = $('mgDescArCount');
+    const f = $('mgDescriptionAr');
+    if (!el || !f) return;
+    const n = (f.value || '').length;
+    el.textContent = (window.num ? window.num(n) : String(n)) + ' / ' + (window.num ? window.num(DESC_MAX) : DESC_MAX);
+    el.classList.toggle('over', n > DESC_MAX);
+  }
+
   function updateDescCount(){
     const el = $('mgDescCount');
     const f = $('mgDescription');
@@ -612,7 +639,7 @@
   }
 
   function clearFieldErrors(){
-    ['mgName', 'mgPrice', 'mgDescription'].forEach(id => {
+    ['mgName', 'mgNameAr', 'mgPrice', 'mgDescription', 'mgDescriptionAr'].forEach(id => {
       const f = $(id);
       if (!f) return;
       const field = f.closest('.field');
@@ -640,6 +667,8 @@
     const name = ($('mgName').value || '').trim();
     const rawPrice = ($('mgPrice').value || '').trim();
     const description = ($('mgDescription').value || '').trim();
+    const nameAr = ($('mgNameAr').value || '').trim();
+    const descriptionAr = ($('mgDescriptionAr').value || '').trim();
     const contact = !!(editing && editing.type === 'contact');
     let ok = true;
     if (!name) ok = fieldError('mgName', T('panel.mgNameReq'));
@@ -650,10 +679,13 @@
         ok = fieldError('mgPrice', T('panel.mgPriceBad'));
     }
     if (description.length > DESC_MAX) ok = fieldError('mgDescription', T('panel.mgDescLong'));
+    if (nameAr.length > NAME_MAX) ok = fieldError('mgNameAr', T('panel.mgNameLong'));
+    if (descriptionAr.length > DESC_MAX) ok = fieldError('mgDescriptionAr', T('panel.mgDescLong'));
     if (!ok) return null;
     if (editorMode === 'new'){
       /* A product added here has one price, so it is a fixed-price product. */
-      const fresh = { type: 'fixed', name: name, price: Number(rawPrice), description: description };
+      const fresh = { type: 'fixed', name: name, name_ar: nameAr, price: Number(rawPrice),
+                      description: description, description_ar: descriptionAr };
       if (photoData !== undefined) fresh.photo = photoData;
       return fresh;
     }
@@ -661,6 +693,8 @@
     if (name !== editing.name) body.name = name;
     if (!contact && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
     if (description !== (editing.description || '')) body.description = description;
+    if (nameAr !== (editing.name_ar || '')) body.name_ar = nameAr;
+    if (descriptionAr !== (editing.description_ar || '')) body.description_ar = descriptionAr;
     if (photoData !== undefined) body.photo = photoData;
     return body;
   }
@@ -808,6 +842,7 @@
     form.addEventListener('submit', e => { e.preventDefault(); save(); });
     form.addEventListener('input', () => { dirty = true; });
     $('mgDescription').addEventListener('input', updateDescCount);
+    $('mgDescriptionAr').addEventListener('input', updateDescArCount);
     $('mgNew').addEventListener('click', openNew);
     $('mgPick').addEventListener('click', () => $('mgFile').click());
     $('mgPhotoClear').addEventListener('click', clearPhoto);
@@ -836,6 +871,7 @@
       $('mgSave').textContent = saving ? T('panel.mgSaving') : (editorMode === 'new' ? T('panel.mgAdd') : T('panel.mgSave'));
       if ($('mgConfirm').style.display !== 'none') showConfirm(true);
       updateDescCount();
+      updateDescArCount();
     });
   }
 
