@@ -66,11 +66,18 @@ window.HEXA_priceFor = function(id, qty){
              off: full > 0 ? (full - total) / full : 0 };
   }
 
+  /* The same ladder, named "tier" by the panel and by products it creates. The
+     saving is worked out exactly as in the branch above: the first band's
+     per-card price against what this quantity actually costs, so a custom card
+     shows the same struck-through price and percentage as the plain one. */
   if (p.type === 'tier'){
     if (!Array.isArray(p.tiers) || !p.tiers.length) return { unavailable:true, qty:qty };
     const row = p.tiers.find(t => qty >= t[0] && qty <= t[1]);
     if (!row) return { unavailable:true, qty:qty };
-    return { unit:row[2], total:row[2] * qty, qty:qty };
+    const base = p.tiers[0][2];
+    const full = base * qty;
+    return { unit:row[2], total:row[2] * qty, qty:qty, base:base, before:full,
+             off: full > 0 ? (full - row[2] * qty) / full : 0 };
   }
 
   if (p.price == null || !(Number(p.price) > 0)) return { unavailable:true, qty:qty };
