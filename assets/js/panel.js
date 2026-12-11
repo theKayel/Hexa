@@ -254,6 +254,38 @@
   });
 
   /* ---------- orders ---------- */
+  /* What is in the order, line by line. The stored summary name ("Hexa Card
+     (Custom) +1") is not a packing list: it says nothing about the second
+     product, so both the table and the detail read the real lines. An order
+     placed before lines were recorded has none, and falls back to the one name
+     and quantity it carries. */
+  function orderLines(o){
+    return Array.isArray(o.lines) ? o.lines.filter(l => l && l.product_name) : [];
+  }
+  function itemCell(o){
+    const lines = orderLines(o);
+    if (!lines.length) return esc(o.product_name) + ' &times; ' + esc(o.qty);
+    return lines.map(l =>
+      '<span style="display:block;white-space:nowrap">' + esc(l.product_name) + ' &times; ' + esc(l.qty) + '</span>'
+    ).join('');
+  }
+  function linesTable(o){
+    const lines = orderLines(o);
+    const ship = Number(o.shipping || 0);
+    const head = lines.length
+      ? '<table style="width:100%;font-size:13px;margin:0"><thead><tr>' +
+        '<th style="text-align:start">' + t('panel.item') + '</th>' +
+        '<th style="text-align:start">' + t('ck.qty') + '</th>' +
+        '<th style="text-align:start">' + t('panel.total') + '</th></tr></thead><tbody>' +
+        lines.map(l => '<tr><td>' + esc(l.product_name) + (Number(l.has_logo) ? ' <span class="hint">' + t('panel.viewLogo') + '</span>' : '') + '</td>' +
+          '<td>' + esc(l.qty) + '</td><td class="mono">' + window.money(Number(l.total) || 0) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<div class="hint">' + esc(o.product_name) + ' &times; ' + esc(o.qty) + '</div>';
+    return '<div style="margin-top:10px">' + head +
+      '<div class="hint" style="margin-top:6px">' + t('ck.ship') + ': ' + window.money(ship) +
+        (o.governorate_name ? ' · ' + esc(o.governorate_name) : '') + '</div>' +
+      '<div style="margin-top:4px">' + t('panel.total') + ': <strong>' + window.money(o.total) + '</strong></div></div>';
+  }
   async function loadOrders(){
     const p = new URLSearchParams();
     if ($('fStatus').value) p.set('status', $('fStatus').value);
@@ -279,7 +311,7 @@
           <td class="mono">${esc(o.ref)}</td>
           <td class="mono" title="${esc(utcTitle(o.created_at))}">${esc(stamp(o.created_at))}</td>
           <td><strong>${esc(o.customer_name)}</strong><br><span class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}</span></td>
-          <td>${esc(o.product_name)} &times; ${o.qty}</td>
+          <td>${itemCell(o)}</td>
           <td class="mono">${window.money(o.total)}</td>
           <td><span class="badge ${esc(o.status)}">${esc(t('st.' + o.status) === 'st.' + o.status ? o.status : t('st.' + o.status))}</span>${o.deleted_at ? ` <span class="badge rejected">${t('panel.deleted')}</span>` : ''}</td>
           <td style="white-space:nowrap"><button class="icon-btn" data-open="${esc(o.ref)}">${t('panel.open')}</button>
@@ -332,7 +364,7 @@
             </div>
             <div class="hint" style="margin-top:8px">${t('panel.refundNote')}</div>
             <div class="hint" style="margin-top:6px">${t('panel.statusNow')}: <span class="badge ${esc(o.status)}">${esc(t('st.' + o.status))}</span></div>
-            <div class="hint" style="margin-top:10px">Total: <strong>${window.money(o.total)}</strong> · ${esc(o.product_name)} &times; ${o.qty}</div>
+            ${linesTable(o)}
             <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               ${o.deleted_at
                 ? `<div class="hint">${t('panel.deletedOn')}: ${esc((o.deleted_at || '').replace('T', ' ').slice(0, 16))} · ${esc(o.deleted_by || '')}</div>
