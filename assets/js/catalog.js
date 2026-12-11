@@ -121,14 +121,33 @@ window.HEXA_priceFor = function(id, qty){
           entry.tiers = [];
           entry.priceKnown = false;
         }
+      } else if (entry.type === 'tier'){
+        /* A tier product's bands ARE its price, so the shop reads them from the
+           API the same way it reads the card's ladder. A valid ladder replaces the
+           local band; an API that sends none keeps the old single-band behaviour,
+           so an older worker still prices the pack and business cards. */
+        const rows = Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [];
+        const bands = rows.map(r => [Number(r[0]), Number(r[1]), Number(r[2])]);
+        const bandsOk = bands.length && bands.every(b =>
+          isFinite(b[0]) && isFinite(b[1]) && isFinite(b[2]) && b[2] > 0 && b[1] >= b[0]);
+        if (bandsOk){
+          entry.tiers = bands;
+          entry.min = bands[0][0];
+          entry.max = bands[bands.length - 1][1];
+          entry.price = bands[0][2];
+          entry.priceKnown = true;
+        } else if (hasPrice){
+          entry.price = apiPrice;
+          entry.priceKnown = true;
+          if (Array.isArray(entry.tiers) && entry.tiers.length){
+            entry.tiers = entry.tiers.map(row => [row[0], row[1], apiPrice]);
+          }
+        } else {
+          entry.priceKnown = false;
+        }
       } else if (hasPrice){
         entry.price = apiPrice;
         entry.priceKnown = true;
-        /* A tier product's band (min/max) stays local, but its per-card price is
-           the number he edits as "Price per card", so the shop charges it. */
-        if (entry.type === 'tier' && Array.isArray(entry.tiers) && entry.tiers.length){
-          entry.tiers = entry.tiers.map(row => [row[0], row[1], apiPrice]);
-        }
       } else {
         entry.priceKnown = false;
       }
@@ -139,13 +158,24 @@ window.HEXA_priceFor = function(id, qty){
     Object.keys(byId).forEach(id => {
       const api = byId[id];
       if (!api || api.active === false) return;
-      const quoted = api.type === 'contact' || api.price == null;
+      /* A product added in the panel has no entry in this file, so its type comes
+         from the API: a ladder sells by its bands, a quoted product asks for a
+         quote, everything else has one price. */
+      const rows = Array.isArray(api.tiers) ? api.tiers.filter(r => Array.isArray(r) && r.length >= 3) : [];
+      const bands = rows.map(r => [Number(r[0]), Number(r[1]), Number(r[2])]);
+      const bandsOk = bands.length && bands.every(b =>
+        isFinite(b[0]) && isFinite(b[1]) && isFinite(b[2]) && b[2] > 0 && b[1] >= b[0]);
+      const isTier = api.type === 'tier' && bandsOk;
+      const quoted = api.type === 'contact' || (!isTier && api.price == null);
       local.push({
         id: id,
-        type: quoted ? 'contact' : 'fixed',
-        price: quoted ? null : Number(api.price),
+        type: isTier ? 'tier' : (quoted ? 'contact' : 'fixed'),
+        price: isTier ? bands[0][2] : (quoted ? null : Number(api.price)),
+        tiers: isTier ? bands : undefined,
+        min: isTier ? bands[0][0] : undefined,
+        max: isTier ? bands[bands.length - 1][1] : undefined,
         img: photoSrc(id, api.photo_version) || PLACEHOLDER,
-        priceKnown: api.type === 'contact' || (api.price != null && Number(api.price) > 0),
+        priceKnown: isTier || api.type === 'contact' || (api.price != null && Number(api.price) > 0),
         badge: '',
         photo_version: Number(api.photo_version) || 0,
         name: String(api.name || id),

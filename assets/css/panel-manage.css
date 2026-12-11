@@ -78,3 +78,28 @@
   .mg-row{padding:10px 8px;gap:10px}
   .mg-thumb{width:52px;height:52px}
 }
+
+/* price type, quantity bands, hidden toggle */
+.mg-typerow{margin:0 0 14px;font-size:12.5px;color:var(--muted)}
+.mg-seg{display:flex;gap:6px;flex-wrap:wrap}
+.mg-seg-btn{flex:1 1 0;min-width:104px;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;
+  background:var(--surface);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.mg-seg-btn.is-on{border-color:var(--accent);color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+
+.mg-bands{display:flex;flex-direction:column;gap:8px}
+.mg-band{display:grid;grid-template-columns:1fr 1fr 1.25fr 38px;gap:8px;align-items:center}
+.mg-band-head{font-size:11.5px;color:var(--muted)}
+.mg-band input{height:44px;width:100%;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);color:inherit;font:inherit;font-size:14px}
+.mg-band.invalid input{border-color:var(--danger)}
+.mg-band-del{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  color:var(--danger);cursor:pointer;font-size:13px}
+.mg-band-del:disabled{opacity:.4;cursor:not-allowed}
+.mg-band-add{height:38px;margin-top:10px}
+#mgBandsField .hint{margin-top:8px;line-height:1.45}
+#mgBandsErr{display:none}
+#mgBandsErr:not(:empty){display:block}
+
+.mg-toggle{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:14px;cursor:pointer}
+.mg-toggle input{width:20px;height:20px;accent-color:var(--accent)}

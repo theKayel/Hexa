@@ -71,7 +71,28 @@
     'panel.mgPriceBad':'Use a whole number of EGP from 1 to 99,999.',
     'panel.mgDiscard':'You have unsaved changes. Discard them?',
     'panel.mgSession':'Your session ended. Sign in again.',
-    'panel.mgId':'ID'
+    'panel.mgId':'ID',
+    'panel.mgType':'Price type',
+    'panel.mgTypeFixed':'Single price',
+    'panel.mgTypeTier':'Quantity bands',
+    'panel.mgTypeContact':'Quote on request',
+    'panel.mgTypeRow':'Type',
+    'panel.mgBands':'Quantity bands',
+    'panel.mgBandFrom':'From',
+    'panel.mgBandTo':'To',
+    'panel.mgBandPrice':'Price per card',
+    'panel.mgBandAdd':'Add a band',
+    'panel.mgBandDel':'Remove band',
+    'panel.mgBandsHint':'The per-card price for each range of quantity. A bigger order must never cost less than a smaller one.',
+    'panel.mgBandsEmpty':'Add at least one band.',
+    'panel.mgBandBad':'Band {n}: enter from, to and a price.',
+    'panel.mgBandGap':'The band from {from} to {to} must start at {next}, so the quantities have no gap.',
+    'panel.mgBandDip':'The band from {from} to {to} at {price} EGP per card makes {from} cards total {total} EGP, which is not more than {prev} cards at {prevTotal} EGP. Change that band\'s price or range.',
+    'panel.mgActive':'Shown in the shop',
+    'panel.mgHiddenBadge':'Hidden',
+    'panel.mgMinQty':'Minimum quantity',
+    'panel.mgMinQtyHint':'The quantity the quote starts at. Leave it empty for no minimum.',
+    'panel.mgMinQtyBad':'Use a whole number from 1 to 9,999, or leave it empty.'
   };
   const AR = {
     'panel.mgTab':'إدارة',
@@ -127,7 +148,28 @@
     'panel.mgPriceBad':'استخدم رقماً صحيحاً من 1 إلى 99,999 ج.م.',
     'panel.mgDiscard':'لديك تغييرات غير محفوظة. تريد تجاهلها؟',
     'panel.mgSession':'انتهت الجلسة. سجّل الدخول مرة أخرى.',
-    'panel.mgId':'المعرّف'
+    'panel.mgId':'المعرّف',
+    'panel.mgType':'نوع السعر',
+    'panel.mgTypeFixed':'سعر واحد',
+    'panel.mgTypeTier':'شرائح كمية',
+    'panel.mgTypeContact':'بالعرض',
+    'panel.mgTypeRow':'النوع',
+    'panel.mgBands':'شرائح الكمية',
+    'panel.mgBandFrom':'من',
+    'panel.mgBandTo':'إلى',
+    'panel.mgBandPrice':'سعر الكارت',
+    'panel.mgBandAdd':'إضافة شريحة',
+    'panel.mgBandDel':'حذف الشريحة',
+    'panel.mgBandsHint':'سعر الكارت لكل مدى كمية. الطلب الأكبر مايصحّش يطلع أرخص من الأصغر.',
+    'panel.mgBandsEmpty':'أضف شريحة واحدة على الأقل.',
+    'panel.mgBandBad':'الشريحة {n}: اكتب من وإلى وسعر صحيح.',
+    'panel.mgBandGap':'الشريحة من {from} إلى {to} لازم تبدأ من {next}، عشان الكميات تبقى متصلة من غير فراغ.',
+    'panel.mgBandDip':'الشريحة من {from} إلى {to} بسعر {price} للكارت: {from} كارت بإجمالي {total} ج.م، مش أكبر من {prev} كارت بإجمالي {prevTotal} ج.م. عدّل سعر الشريحة أو حدودها.',
+    'panel.mgActive':'ظاهر في المتجر',
+    'panel.mgHiddenBadge':'مخفي',
+    'panel.mgMinQty':'الحد الأدنى للكمية',
+    'panel.mgMinQtyHint':'الكمية اللي يبدأ عندها عرض السعر. سيبها فاضية لو مفيش حد أدنى.',
+    'panel.mgMinQtyBad':'استخدم رقماً صحيحاً من 1 إلى 9,999، أو سيبها فاضية.'
   };
   if (window.I18N && window.I18N.en) Object.assign(window.I18N.en, EN);
   if (window.I18N && window.I18N.ar) Object.assign(window.I18N.ar, AR);
@@ -140,6 +182,8 @@
   let loading = false;
   let editing = null;      // the product open in the editor, or null
   let editorMode = 'edit';  // 'edit' or 'new'
+  let newType = 'fixed';    // the price type chosen for a new product
+  let draftBands = null;    // bands typed for a new product before it is saved
   let saving = false;
   let dirty = false;
   let tabBtn = null;
@@ -198,7 +242,14 @@
       active: p.active !== false,
       sort: Number(p.sort) || 0,
       photo_version: Number(p.photo_version) || 0,
-      updated_at: String(p.updated_at || '')
+      updated_at: String(p.updated_at || ''),
+      /* A tier product's price is its bands, so they have to survive the read:
+         an editor that cannot see them can only flatten them. */
+      tiers: (Array.isArray(p.tiers) ? p.tiers : [])
+        .filter(r => Array.isArray(r) && r.length >= 3)
+        .map(r => [Number(r[0]), Number(r[1]), Number(r[2])]),
+      min_qty: (p.min_qty == null || p.min_qty === '') ? null : Number(p.min_qty),
+      max_qty: (p.max_qty == null || p.max_qty === '') ? null : Number(p.max_qty)
     };
   }
 
@@ -265,12 +316,46 @@
               <input id="mgNameAr" type="text" maxlength="60" dir="rtl" lang="ar" autocomplete="off" spellcheck="false">
               <div class="err" id="mgNameArErr"></div>
             </div>
-            <div class="field">
+            <div class="field" id="mgTypeField" hidden>
+              <label data-i18n="panel.mgType">Price type</label>
+              <div class="mg-seg" id="mgTypeSeg" role="radiogroup" aria-label="Price type">
+                <button type="button" class="mg-seg-btn" data-type="fixed" role="radio" aria-checked="true" data-i18n="panel.mgTypeFixed">Single price</button>
+                <button type="button" class="mg-seg-btn" data-type="tier" role="radio" aria-checked="false" data-i18n="panel.mgTypeTier">Quantity bands</button>
+                <button type="button" class="mg-seg-btn" data-type="contact" role="radio" aria-checked="false" data-i18n="panel.mgTypeContact">Quote on request</button>
+              </div>
+            </div>
+            <p class="mg-typerow" id="mgTypeRow" hidden></p>
+            <div class="field" id="mgPriceField">
               <label for="mgPrice" id="mgPriceLabel" data-i18n="panel.mgPrice">Price (EGP)</label>
               <input id="mgPrice" type="number" inputmode="numeric" step="1" min="1" max="99999">
               <p class="hint" id="mgPriceNote" hidden data-i18n="panel.mgPriceNote">This product has no fixed price: it is quoted on request.</p>
               <div class="err" id="mgPriceErr"></div>
             </div>
+            <div class="field" id="mgBandsField" hidden>
+              <label data-i18n="panel.mgBands">Quantity bands</label>
+              <div class="mg-bands">
+                <div class="mg-band mg-band-head" aria-hidden="true">
+                  <span data-i18n="panel.mgBandFrom">From</span>
+                  <span data-i18n="panel.mgBandTo">To</span>
+                  <span data-i18n="panel.mgBandPrice">Price per card (EGP)</span>
+                  <span></span>
+                </div>
+                <div id="mgBandRows"></div>
+              </div>
+              <div class="err" id="mgBandsErr"></div>
+              <button type="button" class="icon-btn mg-band-add" id="mgBandAdd" data-i18n="panel.mgBandAdd">Add a band</button>
+              <p class="hint" data-i18n="panel.mgBandsHint">The per-card price for each range of quantity. A bigger order must never cost less than a smaller one.</p>
+            </div>
+            <div class="field" id="mgMinField" hidden>
+              <label for="mgMinQty" data-i18n="panel.mgMinQty">Minimum quantity</label>
+              <input id="mgMinQty" type="number" inputmode="numeric" step="1" min="1" max="9999">
+              <p class="hint" data-i18n="panel.mgMinQtyHint">The quantity the quote starts at. Leave it empty for no minimum.</p>
+              <div class="err" id="mgMinQtyErr"></div>
+            </div>
+            <label class="mg-toggle" id="mgActiveWrap">
+              <input type="checkbox" id="mgActive" checked>
+              <span data-i18n="panel.mgActive">Shown in the shop</span>
+            </label>
             <div class="field">
               <label for="mgDescription" data-i18n="panel.mgDesc">Description</label>
               <textarea id="mgDescription" rows="4" maxlength="800" dir="auto"></textarea>
@@ -361,10 +446,10 @@
         ${thumbHtml(p)}
         <span class="mg-main">
           <span class="mg-name" dir="auto">${esc(p.name)}</span>
-          <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgDeletedBadge')) + '</span>'}</span>
+          <span class="mg-meta"><span class="mono">${esc(priceLabel(p.price))}</span><span class="mg-id-inline mono">${esc(p.id)}</span>${p.active ? '' : '<span class="badge rejected">' + esc(T('panel.mgHiddenBadge')) + '</span>'}</span>
           ${p.description ? '<span class="mg-desc" dir="auto">' + esc(p.description) + '</span>' : ''}
         </span>
-        ${p.active ? '<button class="icon-btn" type="button" tabindex="-1">' + esc(T('panel.mgEdit')) + '</button>' : ''}
+        <button class="icon-btn" type="button" tabindex="-1">${esc(T('panel.mgEdit'))}</button>
       </div>`).join('');
     out.querySelectorAll('.mg-row').forEach(row => {
       const id = row.getAttribute('data-id');
@@ -579,10 +664,131 @@
     dirty = true;
   }
 
+  /* ---------- price type and quantity bands ----------
+     A tier product's price is its bands, not one number, so the sheet edits the
+     bands themselves. The rule is the worker's rule: a bigger quantity may never
+     total less than or equal to a smaller one, and the message names the band. */
+  function typeLabel(t){
+    return t === 'tier' ? T('panel.mgTypeTier') : t === 'contact' ? T('panel.mgTypeContact') : T('panel.mgTypeFixed');
+  }
+
+  function setTypeUI(){
+    const isNew = editorMode === 'new';
+    const type = isNew ? newType : ((editing && editing.type) || 'fixed');
+    if ($('mgTypeField')) $('mgTypeField').hidden = !isNew;
+    if ($('mgTypeRow')){
+      $('mgTypeRow').hidden = isNew;
+      if (!isNew) $('mgTypeRow').textContent = T('panel.mgTypeRow') + ': ' + typeLabel(type);
+    }
+    document.querySelectorAll('#mgTypeSeg .mg-seg-btn').forEach(b => {
+      const on = b.getAttribute('data-type') === type;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if ($('mgPriceField')) $('mgPriceField').hidden = type !== 'fixed';
+    if ($('mgBandsField')) $('mgBandsField').hidden = type !== 'tier';
+    if ($('mgMinField')) $('mgMinField').hidden = type !== 'contact';
+  }
+
+  function numOrNull(v){
+    const t = String(v == null ? '' : v).trim();
+    if (!t) return null;
+    const n = Number(t);
+    return isFinite(n) ? n : null;
+  }
+
+  function bandRow(band, i){
+    const b = band || [null, null, null];
+    const val = x => (x == null || x === '') ? '' : esc(String(x));
+    return '<div class="mg-band" data-i="' + i + '">' +
+      '<input type="number" class="mg-band-min" inputmode="numeric" step="1" min="1" max="9999" value="' + val(b[0]) + '" aria-label="' + esc(T('panel.mgBandFrom')) + '">' +
+      '<input type="number" class="mg-band-max" inputmode="numeric" step="1" min="1" max="9999" value="' + val(b[1]) + '" aria-label="' + esc(T('panel.mgBandTo')) + '">' +
+      '<input type="number" class="mg-band-price" inputmode="numeric" step="1" min="1" max="99999" value="' + val(b[2]) + '" aria-label="' + esc(T('panel.mgBandPrice')) + '">' +
+      '<button type="button" class="mg-band-del" aria-label="' + esc(T('panel.mgBandDel')) + '">&#10005;</button>' +
+      '</div>';
+  }
+
+  function renderBands(bands){
+    const list = (Array.isArray(bands) && bands.length) ? bands : [[1, 99, null]];
+    const box = $('mgBandRows');
+    if (!box) return;
+    box.innerHTML = list.map(bandRow).join('');
+    if ($('mgBandsErr')) $('mgBandsErr').textContent = '';
+    updateBandDel();
+  }
+
+  function updateBandDel(){
+    const rows = document.querySelectorAll('#mgBandRows .mg-band');
+    rows.forEach(r => {
+      const b = r.querySelector('.mg-band-del');
+      if (b) b.disabled = rows.length <= 1;
+    });
+  }
+
+  function readBands(){
+    return Array.prototype.map.call(document.querySelectorAll('#mgBandRows .mg-band'), r => ([
+      numOrNull(r.querySelector('.mg-band-min').value),
+      numOrNull(r.querySelector('.mg-band-max').value),
+      numOrNull(r.querySelector('.mg-band-price').value)
+    ]));
+  }
+
+  /* Replace every occurrence: the band message uses {from} twice, and a single
+     replace() would leave the second one on screen as {from}. */
+  function fill(tpl, map){
+    return String(tpl).replace(/\{(\w+)\}/g, (m, k) => (k in map ? String(map[k]) : m));
+  }
+
+  function checkBands(bands){
+    if (!bands.length) return { ok:false, msg:T('panel.mgBandsEmpty') };
+    const out = [];
+    for (let i = 0; i < bands.length; i++){
+      const f = bands[i][0], t = bands[i][1], p = bands[i][2];
+      if (f == null || t == null || p == null || !Number.isInteger(f) || !Number.isInteger(t) || !Number.isInteger(p) ||
+          f < 1 || f > 9999 || t < f || t > 9999 || p < 1 || p > 99999){
+        return { ok:false, band:i, msg:fill(T('panel.mgBandBad'), { n: i + 1 }) };
+      }
+      out.push([f, t, p]);
+    }
+    for (let i = 1; i < out.length; i++){
+      if (out[i][0] !== out[i - 1][1] + 1){
+        return { ok:false, band:i, msg:fill(T('panel.mgBandGap'),
+          { from: out[i][0], to: out[i][1], next: out[i - 1][1] + 1 }) };
+      }
+    }
+    for (let i = 1; i < out.length; i++){
+      const from = out[i][0], price = out[i][2], prevPrice = out[i - 1][2];
+      const total = from * price, prevTotal = (from - 1) * prevPrice;
+      if (total <= prevTotal){
+        return { ok:false, band:i, msg:fill(T('panel.mgBandDip'),
+          { from: from, to: out[i][1], price: price, total: total, prev: from - 1, prevTotal: prevTotal }) };
+      }
+    }
+    return { ok:true, value:out };
+  }
+
+  function bandError(chk){
+    if ($('mgBandsErr')) $('mgBandsErr').textContent = chk.msg || '';
+    document.querySelectorAll('#mgBandRows .mg-band').forEach((r, i) => r.classList.toggle('invalid', chk.band === i));
+    /* The message is what he has to read, so bring it into view, not just the row. */
+    if ($('mgBandsErr') && $('mgBandsErr').scrollIntoView) $('mgBandsErr').scrollIntoView({ block:'nearest' });
+    window.toast(chk.msg || '');
+    return false;
+  }
+
+  function switchType(next){
+    if (editorMode !== 'new' || next === newType) return;
+    if (newType === 'tier') draftBands = readBands();
+    newType = next;
+    setTypeUI();
+    if (next === 'tier') renderBands(draftBands);
+    dirty = true;
+  }
+
   /* ---------- editor ---------- */
   function openEditor(id){
     const p = products.filter(x => x.id === id)[0];
-    if (!p || !p.active) return;
+    if (!p) return;
     startEditor('edit', p);
   }
 
@@ -594,12 +800,18 @@
     editing = p;
     dirty = false;
     const contact = !!(p && p.type === 'contact');
+    if (mode === 'new'){ newType = 'fixed'; draftBands = null; }
     $('mgDlgTitle').textContent = mode === 'new' ? T('panel.mgAddTitle') : T('panel.mgEditTitle');
-    $('mgPriceLabel').textContent = (p && p.type === 'tier') ? T('panel.mgPricePerCard') : T('panel.mgPrice');
+    $('mgPriceLabel').textContent = T('panel.mgPrice');
     $('mgName').value = p ? p.name : '';
     $('mgPrice').value = (p && p.price !== null) ? String(p.price) : '';
     $('mgPrice').disabled = contact;
     $('mgPriceNote').hidden = !contact;
+    $('mgActive').checked = p ? p.active !== false : true;
+    $('mgMinQty').value = (p && p.min_qty != null) ? String(p.min_qty) : '';
+    $('mgMinQtyErr').textContent = '';
+    renderBands(p && p.type === 'tier' ? p.tiers : null);
+    setTypeUI();
     $('mgDescription').value = p ? p.description : '';
     $('mgNameAr').value = p ? p.name_ar : '';
     $('mgDescriptionAr').value = p ? p.description_ar : '';
@@ -668,7 +880,7 @@
   }
 
   function clearFieldErrors(){
-    ['mgName', 'mgNameAr', 'mgPrice', 'mgDescription', 'mgDescriptionAr'].forEach(id => {
+    ['mgName', 'mgNameAr', 'mgPrice', 'mgDescription', 'mgDescriptionAr', 'mgMinQty'].forEach(id => {
       const f = $(id);
       if (!f) return;
       const field = f.closest('.field');
@@ -676,6 +888,8 @@
       const e = $(id + 'Err');
       if (e) e.textContent = '';
     });
+    if ($('mgBandsErr')) $('mgBandsErr').textContent = '';
+    document.querySelectorAll('#mgBandRows .mg-band').forEach(r => r.classList.remove('invalid'));
   }
 
   function fieldError(id, msg){
@@ -698,11 +912,11 @@
     const description = ($('mgDescription').value || '').trim();
     const nameAr = ($('mgNameAr').value || '').trim();
     const descriptionAr = ($('mgDescriptionAr').value || '').trim();
-    const contact = !!(editing && editing.type === 'contact');
+    const type = editorMode === 'new' ? newType : ((editing && editing.type) || 'fixed');
     let ok = true;
     if (!name) ok = fieldError('mgName', T('panel.mgNameReq'));
     else if (name.length > NAME_MAX) ok = fieldError('mgName', T('panel.mgNameLong'));
-    if (!contact){
+    if (type === 'fixed'){
       if (!rawPrice) ok = fieldError('mgPrice', T('panel.mgPriceReq'));
       else if (!/^\d{1,5}$/.test(rawPrice) || Number(rawPrice) < 1 || Number(rawPrice) > PRICE_MAX)
         ok = fieldError('mgPrice', T('panel.mgPriceBad'));
@@ -710,20 +924,45 @@
     if (description.length > DESC_MAX) ok = fieldError('mgDescription', T('panel.mgDescLong'));
     if (nameAr.length > NAME_MAX) ok = fieldError('mgNameAr', T('panel.mgNameLong'));
     if (descriptionAr.length > DESC_MAX) ok = fieldError('mgDescriptionAr', T('panel.mgDescLong'));
+
+    /* Bands are checked here with the same rule the worker enforces, so a bad
+       band is named on screen and never costs a request. */
+    let bands = null;
+    if (type === 'tier'){
+      const chk = checkBands(readBands());
+      if (!chk.ok){ bandError(chk); ok = false; }
+      else bands = chk.value;
+    }
+    let minQty = null;
+    if (type === 'contact'){
+      const raw = ($('mgMinQty').value || '').trim();
+      if (raw){
+        if (!/^\d{1,4}$/.test(raw) || Number(raw) < 1) ok = fieldError('mgMinQty', T('panel.mgMinQtyBad'));
+        else minQty = Number(raw);
+      }
+    }
     if (!ok) return null;
+
     if (editorMode === 'new'){
-      /* A product added here has one price, so it is a fixed-price product. */
-      const fresh = { type: 'fixed', name: name, name_ar: nameAr, price: Number(rawPrice),
-                      description: description, description_ar: descriptionAr };
+      /* The type is chosen here; the server derives the id and the bands' range. */
+      const fresh = { name: name, name_ar: nameAr, type: type,
+                      description: description, description_ar: descriptionAr,
+                      active: $('mgActive').checked };
+      if (type === 'fixed') fresh.price = Number(rawPrice);
+      if (type === 'tier') fresh.tiers = bands;
+      if (type === 'contact' && minQty !== null) fresh.min_qty = minQty;
       if (photoData !== undefined) fresh.photo = photoData;
       return fresh;
     }
     const body = {};
     if (name !== editing.name) body.name = name;
-    if (!contact && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
+    if (type === 'fixed' && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
+    if (type === 'tier' && JSON.stringify(bands) !== JSON.stringify(editing.tiers)) body.tiers = bands;
+    if (type === 'contact' && minQty !== editing.min_qty) body.min_qty = minQty;
     if (description !== (editing.description || '')) body.description = description;
     if (nameAr !== (editing.name_ar || '')) body.name_ar = nameAr;
     if (descriptionAr !== (editing.description_ar || '')) body.description_ar = descriptionAr;
+    if ($('mgActive').checked !== editing.active) body.active = $('mgActive').checked;
     if (photoData !== undefined) body.photo = photoData;
     return body;
   }
@@ -764,11 +1003,17 @@
       window.toast(msg);
     } catch (err){
       if (err.status === 401) return;
-      $('mgErr').innerHTML = '<div class="alert err">' + esc(err.message) + '</div>';
+      /* The worker writes the band rule in Arabic; the English sheet uses its own
+         wording of the same sentence. */
+      const lang = (window.I18N && window.I18N.current) || 'ar';
+      const text = (lang === 'en' && err.data && err.data.error_en) ? err.data.error_en : err.message;
+      $('mgErr').innerHTML = '<div class="alert err">' + esc(text) + '</div>';
       /* The API names the field it rejected; mark that field, not a random one. */
-      const FIELD = { name: 'mgName', price: 'mgPrice', description: 'mgDescription' };
-      if (err.field && FIELD[err.field]) fieldError(FIELD[err.field], err.message);
-      window.toast(err.message);
+      const FIELD = { name: 'mgName', price: 'mgPrice', description: 'mgDescription', min_qty: 'mgMinQty' };
+      if (err.field === 'tiers'){
+        bandError({ msg: text, band: (err.data && typeof err.data.band === 'number') ? err.data.band : -1 });
+      } else if (err.field && FIELD[err.field]) fieldError(FIELD[err.field], text);
+      window.toast(text);
     } finally {
       saving = false;
       if ($('mgSave')){ $('mgSave').disabled = false; $('mgSave').textContent = isNew ? T('panel.mgAdd') : T('panel.mgSave'); }
@@ -878,6 +1123,29 @@
     $('mgDescription').addEventListener('input', updateDescCount);
     $('mgDescriptionAr').addEventListener('input', updateDescArCount);
     $('mgNew').addEventListener('click', openNew);
+    document.querySelectorAll('#mgTypeSeg .mg-seg-btn').forEach(b => {
+      b.addEventListener('click', () => switchType(b.getAttribute('data-type')));
+    });
+    $('mgBandAdd').addEventListener('click', () => {
+      const rows = readBands();
+      const last = rows[rows.length - 1];
+      rows.push((last && last[1] != null) ? [last[1] + 1, null, null] : [null, null, null]);
+      renderBands(rows);
+      dirty = true;
+      const inputs = document.querySelectorAll('#mgBandRows .mg-band:last-child input');
+      if (inputs[0]) inputs[0].focus();
+    });
+    /* One delegated handler: the rows are re-rendered on every add and remove. */
+    $('mgBandRows').addEventListener('click', e => {
+      const btn = e.target.closest && e.target.closest('.mg-band-del');
+      if (!btn) return;
+      const rows = readBands();
+      if (rows.length <= 1) return;
+      rows.splice(Number(btn.closest('.mg-band').getAttribute('data-i')), 1);
+      renderBands(rows);
+      dirty = true;
+    });
+    $('mgBandRows').addEventListener('input', () => { dirty = true; });
     $('mgPick').addEventListener('click', () => $('mgFile').click());
     $('mgPhotoClear').addEventListener('click', clearPhoto);
     $('mgFile').addEventListener('change', e => onPhotoPicked(e.target.files && e.target.files[0]));
@@ -896,7 +1164,8 @@
       if (tabBtn) tabBtn.textContent = T('panel.mgTab');
       renderCount();
       if ($('mgDlg') && $('mgDlg').classList.contains('on')){
-        $('mgPriceLabel').textContent = (editing && editing.type === 'tier') ? T('panel.mgPricePerCard') : T('panel.mgPrice');
+        setTypeUI();
+        $('mgPriceLabel').textContent = T('panel.mgPrice');
         if (!photoBusy && photoData === undefined) $('mgPhotoNote').textContent = T('panel.mgPhotoHint');
         $('mgPick').textContent = (photoData !== null && (photoData || photoUrl)) ? T('panel.mgChangePhoto') : T('panel.mgPickPhoto');
       }

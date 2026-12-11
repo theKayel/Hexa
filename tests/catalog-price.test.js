@@ -127,6 +127,27 @@ function check(name, actual, expected){
   await settle();
   check('a zero band voids the ladder', w.HEXA_priceFor('hexa-card', 3).unavailable, true);
 
+  /* 9. A tier product with more than one band: the shop takes the whole ladder
+     from the API, so a bands edit in the panel is what customers see. */
+  const PACKBANDS = [[1,4,250],[5,9,220],[10,49,200]];
+  w = boot([{ id: 'hexa-pack', name: 'HEXA Pack', price: 250, type: 'tier', tiers: PACKBANDS }]);
+  await settle();
+  const pack3 = w.HEXA_CATALOG.filter(p => p.id === 'hexa-pack')[0];
+  check('a tier product takes the API bands', JSON.stringify(pack3.tiers), JSON.stringify(PACKBANDS));
+  check('its min is the first band', pack3.min, 1);
+  check('its max is the last band', pack3.max, 49);
+  check('six cards cost 220 each', w.HEXA_priceFor('hexa-pack', 6).total, 1320);
+  check('twelve cards cost 200 each', w.HEXA_priceFor('hexa-pack', 12).total, 2400);
+
+  /* 10. A product that exists only in the API and prices by bands is sellable. */
+  w = boot([{ id: 'hexa-stand', name: 'Hexa Stand', price: 250, type: 'tier',
+              tiers: [[1,4,250],[5,9,220]], photo_version: 0 }]);
+  await settle();
+  const stand = w.HEXA_CATALOG.filter(p => p.id === 'hexa-stand')[0];
+  check('an API-only tier product is a tier', stand && stand.type, 'tier');
+  check('an API-only tier product keeps its bands', JSON.stringify(stand && stand.tiers), JSON.stringify([[1,4,250],[5,9,220]]));
+  check('an API-only tier product prices by band', w.HEXA_priceFor('hexa-stand', 6).total, 1320);
+
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + '/' + results.length + ' passed');
   process.exit(failed.length ? 1 : 0);
