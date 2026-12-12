@@ -30,6 +30,9 @@
     'cp.copied': 'Copied.',
     'cp.open': 'Open',
     'cp.rename': 'Rename',
+    'cp.edit': 'Edit content',
+    'cp.editTitle': 'Edit content',
+    'cp.saved': 'Saved.',
     'cp.extend': 'Extend',
     'cp.end': 'End subscription',
     'cp.delete': 'Delete',
@@ -37,14 +40,30 @@
     'cp.newTitle': 'New client page',
     'cp.template': 'Template',
     'cp.tpl.redirect': 'Redirect to a link',
-    'cp.tpl.vcard': 'Digital card (coming next)',
-    'cp.tpl.menu': 'Menu (coming next)',
+    'cp.tpl.vcard': 'Digital card',
+    'cp.tpl.menu': 'Menu',
     'cp.tpl.vcard.short': 'Digital card',
     'cp.tpl.menu.short': 'Menu',
     'cp.name': 'Page name',
     'cp.nameHint': 'The name becomes the address. Renaming keeps every old link working.',
     'cp.dest': 'Destination link',
     'cp.destHint': 'Where the page sends the visitor. Must start with http:// or https://.',
+    'cp.vc.name': 'Full name',
+    'cp.vc.title': 'Job title (optional)',
+    'cp.vc.company': 'Company (optional)',
+    'cp.vc.phone': 'Phone (optional)',
+    'cp.vc.email': 'Email (optional)',
+    'cp.vc.website': 'Website (optional)',
+    'cp.vc.address': 'Address (optional)',
+    'cp.mn.title': 'Menu title',
+    'cp.mn.tagline': 'Tagline (optional)',
+    'cp.mn.currency': 'Currency (optional)',
+    'cp.mn.phone': 'Phone (optional)',
+    'cp.mn.whatsapp': 'WhatsApp (optional)',
+    'cp.mn.address': 'Address (optional)',
+    'cp.mn.items': 'Items',
+    'cp.mn.itemsHint': 'One item per line: name | price | description. Start a line with # to open a new section.',
+    'cp.mn.itemsExample': 'Espresso | 45 | Double shot\n# Cold\nIced latte | 70',
     'cp.perm': 'Permanent subscription',
     'cp.permHint': 'On: the page never expires. Off: it starts with 30 days.',
     'cp.create': 'Create page',
@@ -63,6 +82,16 @@
     'cp.endTitle': 'End this subscription?',
     'cp.endWarn': 'The page shows the ended message to anyone who opens it, and the destination stops working. Extending it again brings it back.',
     'cp.endGo': 'End subscription',
+    'cp.endWarnPerm': 'This page has no expiry. Once it is ended it stays off until you press Resume on it. Nothing else brings it back.',
+    'cp.endCheckPerm': 'I understand this page has no expiry and will stay off until I resume it.',
+    'cp.resume': 'Resume',
+    'cp.resumeTitle': 'Bring this page back?',
+    'cp.resumeWarn': 'The page starts working again straight away, exactly as it was.',
+    'cp.resumeWarnPerm': 'This page has no expiry, so it comes back with no time limit, exactly as it was.',
+    'cp.resumeGo': 'Resume page',
+    'cp.resumedMsg': 'Page is back.',
+    'cp.a.page.resumed': 'resumed',
+    'cp.a.page.content_updated': 'content updated',
     'cp.endedMsg': 'Subscription ended.',
     'cp.deleteTitle': 'Delete this page?',
     'cp.deleteWarn': 'The page stops working for good and leaves this list. It stays in the database, marked deleted, and the audit log gets a page.deleted row.',
@@ -77,6 +106,7 @@
     'cp.accessMade': 'New access link created.',
     'cp.accessRedirect': 'A redirect page has no access link: there is nothing to edit.',
     'cp.cancel': 'Cancel',
+    'cp.save': 'Save',
     'cp.close': 'Close',
     'cp.session': 'Your session ended. Sign in again.',
     'cp.svcDown': 'The client pages service refused this request. The rest of the panel is not affected.',
@@ -108,6 +138,9 @@
     'cp.copied': 'تم النسخ.',
     'cp.open': 'فتح',
     'cp.rename': 'تغيير الاسم',
+    'cp.edit': 'تعديل المحتوى',
+    'cp.editTitle': 'تعديل المحتوى',
+    'cp.saved': 'تم الحفظ.',
     'cp.extend': 'تمديد',
     'cp.end': 'إنهاء الاشتراك',
     'cp.delete': 'حذف',
@@ -115,14 +148,30 @@
     'cp.newTitle': 'صفحة عميل جديدة',
     'cp.template': 'القالب',
     'cp.tpl.redirect': 'تحويل إلى رابط',
-    'cp.tpl.vcard': 'كارت رقمي (المرحلة الجاية)',
-    'cp.tpl.menu': 'منيو (المرحلة الجاية)',
+    'cp.tpl.vcard': 'كارت رقمي',
+    'cp.tpl.menu': 'منيو',
     'cp.tpl.vcard.short': 'كارت رقمي',
     'cp.tpl.menu.short': 'منيو',
     'cp.name': 'اسم الصفحة',
     'cp.nameHint': 'الاسم بيتحول لعنوان الصفحة. تغيير الاسم بيخلي كل الروابط القديمة شغالة.',
     'cp.dest': 'رابط التحويل',
     'cp.destHint': 'الرابط اللي الصفحة بتفتحه للزائر. لازم يبدأ بـ http:// أو https://.',
+    'cp.vc.name': 'الاسم بالكامل',
+    'cp.vc.title': 'المسمى الوظيفي (اختياري)',
+    'cp.vc.company': 'الشركة (اختياري)',
+    'cp.vc.phone': 'التليفون (اختياري)',
+    'cp.vc.email': 'الإيميل (اختياري)',
+    'cp.vc.website': 'الموقع (اختياري)',
+    'cp.vc.address': 'العنوان (اختياري)',
+    'cp.mn.title': 'اسم المنيو',
+    'cp.mn.tagline': 'سطر تعريفي (اختياري)',
+    'cp.mn.currency': 'العملة (اختياري)',
+    'cp.mn.phone': 'التليفون (اختياري)',
+    'cp.mn.whatsapp': 'واتساب (اختياري)',
+    'cp.mn.address': 'العنوان (اختياري)',
+    'cp.mn.items': 'الأصناف',
+    'cp.mn.itemsHint': 'صنف في كل سطر: الاسم | السعر | الوصف. ابدأ السطر بـ # لفتح قسم جديد.',
+    'cp.mn.itemsExample': 'إسبريسو | ٤٥ | جرعة مزدوجة\n# مشروبات باردة\nآيس لاتيه | ٧٠',
     'cp.perm': 'اشتراك دائم',
     'cp.permHint': 'مفعّل: الصفحة مش بتنتهي. مقفول: تبدأ بـ 30 يوم.',
     'cp.create': 'إنشاء الصفحة',
@@ -141,6 +190,16 @@
     'cp.endTitle': 'إنهاء الاشتراك؟',
     'cp.endWarn': 'الصفحة هتورّي رسالة انتهاء الاشتراك لأي حد يفتحها، والتحويل هيتوقف. لو مدّدتها تاني هترجع.',
     'cp.endGo': 'إنهاء الاشتراك',
+    'cp.endWarnPerm': 'الصفحة دي من غير تاريخ انتهاء. لو أنهيتها هتفضل مقفولة لحد ما تدوس «استئناف». مفيش حاجة تانية هترجّعها.',
+    'cp.endCheckPerm': 'فاهم إن الصفحة دي من غير تاريخ انتهاء وهتفضل مقفولة لحد ما أعمل استئناف.',
+    'cp.resume': 'استئناف',
+    'cp.resumeTitle': 'نرجّع الصفحة؟',
+    'cp.resumeWarn': 'الصفحة هتشتغل تاني على طول، زي ما كانت بالظبط.',
+    'cp.resumeWarnPerm': 'الصفحة دي من غير تاريخ انتهاء، فهترجع من غير أي مدة، زي ما كانت بالظبط.',
+    'cp.resumeGo': 'استئناف الصفحة',
+    'cp.resumedMsg': 'الصفحة رجعت.',
+    'cp.a.page.resumed': 'استئناف',
+    'cp.a.page.content_updated': 'تعديل محتوى',
     'cp.endedMsg': 'تم إنهاء الاشتراك.',
     'cp.deleteTitle': 'حذف الصفحة؟',
     'cp.deleteWarn': 'الصفحة هتتوقف نهائياً وتخرج من القائمة. بتفضل في قاعدة البيانات متعلّمة كمحذوفة، وسجل التغييرات بياخد سطر page.deleted.',
@@ -155,6 +214,7 @@
     'cp.accessMade': 'تم إنشاء رابط دخول جديد.',
     'cp.accessRedirect': 'صفحة التحويل ملهاش رابط دخول: مفيش حاجة تتعدّل.',
     'cp.cancel': 'إلغاء',
+    'cp.save': 'حفظ',
     'cp.close': 'إغلاق',
     'cp.session': 'انتهت الجلسة. سجّل الدخول تاني.',
     'cp.svcDown': 'خدمة صفحات العملاء رفضت الطلب. باقي اللوحة مش متأثر.',
@@ -361,13 +421,15 @@
   }
 
   function statusPill(p){
-    const live = p.status === 'active' && (p.permanent || (p.expires_at || 0) > Date.now());
+    /* The server decides what live means, using the same rule the public gate
+       uses, so the pill can never say Live while the page answers 410. */
+    const live = !!p.live;
     return `<span class="cp-pill ${live ? 'on' : 'off'}">${esc(live ? T('cp.status.active') : T('cp.status.ended'))}</span>`;
   }
 
   /* One line, one meaning: "Permanent", or "left 29d 16h 47m", or "Expired". */
   function metaLabel(p){
-    const expired = !p.permanent && (p.expires_at || 0) <= Date.now();
+    const expired = !p.permanent && !p.live;
     const attrs = `data-exp="${p.expires_at == null ? '' : esc(p.expires_at)}" data-perm="${p.permanent ? '1' : '0'}"`;
     if (p.permanent) return `<b ${attrs}>${esc(T('cp.permanent'))}</b>`;
     const label = expired ? '' : T('cp.remaining');
@@ -410,8 +472,9 @@
         </div>
         <div class="cp-actions">
           <button class="icon-btn" type="button" data-act="rename">${T('cp.rename')}</button>
+          ${p.template === 'vcard' || p.template === 'menu' ? `<button class="icon-btn" type="button" data-act="content">${T('cp.edit')}</button>` : ''}
           <button class="icon-btn" type="button" data-act="extend">${T('cp.extend')}</button>
-          <button class="icon-btn" type="button" data-act="end">${T('cp.end')}</button>
+          ${p.status === 'ended' ? `<button class="icon-btn" type="button" data-act="resume">${T('cp.resume')}</button>` : `<button class="icon-btn" type="button" data-act="end">${T('cp.end')}</button>`}
           ${p.template === 'redirect' ? '' : `<button class="icon-btn" type="button" data-act="access">${T('cp.access')}</button>`}
           <button class="icon-btn" type="button" data-act="delete" style="color:var(--danger)">${T('cp.delete')}</button>
         </div>
@@ -442,8 +505,10 @@
     const act = btn.getAttribute('data-act');
     if (act === 'copy'){ copyText(page.url); return; }
     if (act === 'rename') return openRename(page);
+    if (act === 'content') return openContent(page);
     if (act === 'extend') return openExtend(page);
     if (act === 'end') return openEnd(page);
+    if (act === 'resume') return openResume(page);
     if (act === 'delete') return openDelete(page);
     if (act === 'access') return openAccess(page);
   }
@@ -469,8 +534,8 @@
       <div class="field"><label for="cpTpl">${T('cp.template')}</label>
         <select id="cpTpl">
           <option value="redirect">${T('cp.tpl.redirect')}</option>
-          <option value="vcard" disabled>${T('cp.tpl.vcard')}</option>
-          <option value="menu" disabled>${T('cp.tpl.menu')}</option>
+          <option value="vcard">${T('cp.tpl.vcard')}</option>
+          <option value="menu">${T('cp.tpl.menu')}</option>
         </select></div>
       <div class="field"><label for="cpName">${T('cp.name')}</label>
         <input id="cpName" type="text" maxlength="${NAME_MAX}" autocomplete="off" spellcheck="false">
@@ -478,6 +543,8 @@
       <div class="field" id="cpDestField"><label for="cpDest">${T('cp.dest')}</label>
         <input id="cpDest" class="cp-inp" type="url" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" dir="ltr">
         <p class="hint">${T('cp.destHint')}</p></div>
+      <div id="cpVcardFields" hidden></div>
+      <div id="cpMenuFields" hidden></div>
       <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
           <input id="cpPerm" type="checkbox" checked style="width:auto"> ${T('cp.perm')}</label>
         <p class="hint">${T('cp.permHint')}</p></div>
@@ -488,22 +555,71 @@
       </div>`);
     $('cpCancel').addEventListener('click', closeDlg);
     $('cpCreate').addEventListener('click', createPage);
+    $('cpTpl').addEventListener('change', syncTemplateFields);
+    syncTemplateFields();
     $('cpName').focus();
   }
 
+  /* Show only the fields the chosen template uses. */
+  function syncTemplateFields(){
+    const tpl = $('cpTpl').value;
+    $('cpDestField').hidden = tpl !== 'redirect';
+    $('cpVcardFields').hidden = tpl !== 'vcard';
+    $('cpMenuFields').hidden = tpl !== 'menu';
+    if (tpl === 'vcard' && !$('cpVcardFields').dataset.built){
+      $('cpVcardFields').innerHTML = contentFieldsHtml('vcard', {});
+      $('cpVcardFields').dataset.built = '1';
+    }
+    if (tpl === 'menu' && !$('cpMenuFields').dataset.built){
+      $('cpMenuFields').innerHTML = contentFieldsHtml('menu', {});
+      $('cpMenuFields').dataset.built = '1';
+    }
+  }
+
+  /* "name | price | description", "# Section" opens a section. */
+  function parseMenuItems(text){
+    const sections = [{ name: '', items: [] }];
+    for (const rawLine of String(text || '').split('\n')){
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (line.startsWith('#')){ sections.push({ name: line.replace(/^#+/, '').trim(), items: [] }); continue; }
+      const parts = line.split('|');
+      const name = (parts[0] || '').trim();
+      if (!name) continue;
+      sections[sections.length - 1].items.push({
+        name,
+        price: (parts[1] || '').trim(),
+        desc: parts.slice(2).join('|').trim()
+      });
+    }
+    return sections.filter(x => x.items.length);
+  }
+
   async function createPage(){
+    const tpl = $('cpTpl').value;
     const name = $('cpName').value.trim();
     const dest = $('cpDest').value.trim();
     const perm = $('cpPerm').checked;
     const err = $('cpNewErr');
+    const fail = (msg) => { err.innerHTML = `<div class="alert err" style="margin-bottom:10px">${esc(msg)}</div>`; };
     err.innerHTML = '';
-    if (!name){ err.innerHTML = `<div class="alert err" style="margin-bottom:10px">${T('cp.name')}</div>`; return; }
-    if (dest && !/^https?:\/\//i.test(dest)){ err.innerHTML = `<div class="alert err" style="margin-bottom:10px">${T('cp.destHint')}</div>`; return; }
+    if (!name){ fail(T('cp.name')); return; }
+    if (tpl === 'redirect' && dest && !/^https?:\/\//i.test(dest)){ fail(T('cp.destHint')); return; }
+
+    const payload = { template: tpl, name, permanent: perm };
+    if (tpl === 'redirect'){
+      payload.redirect_url = dest;
+    } else {
+      const c = readContentFields(tpl);
+      if (c.error){ fail(c.error); return; }
+      payload.content = c.value;
+    }
+
     busy = true;
     const btn = $('cpCreate');
     btn.disabled = true; btn.textContent = T('cp.creating');
     try {
-      await api('/pages', { method: 'POST', body: { template: 'redirect', name, permanent: perm, redirect_url: dest } });
+      await api('/pages', { method: 'POST', body: payload });
       closeDlg();
       alertBox(T('cp.created'), 'ok');
       await load();
@@ -513,6 +629,106 @@
         btn.disabled = false; btn.textContent = T('cp.create'); busy = false;
       }
     }
+  }
+
+  /* The card and menu text fields, used by both the create and edit dialogs. */
+  function contentFieldsHtml(tpl, c){
+    c = c || {};
+    if (tpl === 'vcard'){
+      return `<div class="field"><label for="cpVcName">${T('cp.vc.name')}</label>
+          <input id="cpVcName" type="text" maxlength="80" autocomplete="off" value="${esc(c.name || '')}"></div>
+        <div class="field"><label for="cpVcTitle">${T('cp.vc.title')}</label>
+          <input id="cpVcTitle" type="text" maxlength="80" autocomplete="off" value="${esc(c.title || '')}"></div>
+        <div class="field"><label for="cpVcCompany">${T('cp.vc.company')}</label>
+          <input id="cpVcCompany" type="text" maxlength="80" autocomplete="off" value="${esc(c.company || '')}"></div>
+        <div class="field"><label for="cpVcPhone">${T('cp.vc.phone')}</label>
+          <input id="cpVcPhone" type="tel" inputmode="tel" maxlength="32" autocomplete="off" dir="ltr" value="${esc(c.phone || '')}"></div>
+        <div class="field"><label for="cpVcEmail">${T('cp.vc.email')}</label>
+          <input id="cpVcEmail" type="email" maxlength="120" autocomplete="off" dir="ltr" value="${esc(c.email || '')}"></div>
+        <div class="field"><label for="cpVcWebsite">${T('cp.vc.website')}</label>
+          <input id="cpVcWebsite" type="url" inputmode="url" placeholder="https://" maxlength="300" autocomplete="off" dir="ltr" value="${esc(c.website || '')}"></div>
+        <div class="field"><label for="cpVcAddress">${T('cp.vc.address')}</label>
+          <input id="cpVcAddress" type="text" maxlength="200" autocomplete="off" value="${esc(c.address || '')}"></div>`;
+    }
+    return `<div class="field"><label for="cpMnTitle">${T('cp.mn.title')}</label>
+        <input id="cpMnTitle" type="text" maxlength="80" autocomplete="off" value="${esc(c.title || '')}"></div>
+      <div class="field"><label for="cpMnTagline">${T('cp.mn.tagline')}</label>
+        <input id="cpMnTagline" type="text" maxlength="120" autocomplete="off" value="${esc(c.tagline || '')}"></div>
+      <div class="field"><label for="cpMnCurrency">${T('cp.mn.currency')}</label>
+        <input id="cpMnCurrency" type="text" maxlength="8" autocomplete="off" value="${esc(c.currency || '')}"></div>
+      <div class="field"><label for="cpMnPhone">${T('cp.mn.phone')}</label>
+        <input id="cpMnPhone" type="tel" inputmode="tel" maxlength="32" autocomplete="off" dir="ltr" value="${esc(c.phone || '')}"></div>
+      <div class="field"><label for="cpMnWhatsapp">${T('cp.mn.whatsapp')}</label>
+        <input id="cpMnWhatsapp" type="tel" inputmode="tel" maxlength="32" autocomplete="off" dir="ltr" value="${esc(c.whatsapp || '')}"></div>
+      <div class="field"><label for="cpMnAddress">${T('cp.mn.address')}</label>
+        <input id="cpMnAddress" type="text" maxlength="200" autocomplete="off" value="${esc(c.address || '')}"></div>
+      <div class="field"><label for="cpMnItems">${T('cp.mn.items')}</label>
+        <textarea id="cpMnItems" rows="8" spellcheck="false" placeholder="${esc(T('cp.mn.itemsExample'))}">${esc(menuToText(c))}</textarea>
+        <p class="hint">${T('cp.mn.itemsHint')}</p></div>`;
+  }
+
+  function menuToText(c){
+    if (!c || !Array.isArray(c.sections)) return '';
+    const out = [];
+    c.sections.forEach((s, i) => {
+      if (i > 0 && s.name) out.push('#' + s.name);
+      (s.items || []).forEach(it => out.push([it.name, it.price || '', it.desc || ''].join(' | ')));
+    });
+    return out.join('\n');
+  }
+
+  function readContentFields(tpl){
+    if (tpl === 'vcard'){
+      const name = $('cpVcName').value.trim();
+      if (!name) return { error: T('cp.vc.name') };
+      return { value: {
+        name,
+        title: $('cpVcTitle').value.trim(),
+        company: $('cpVcCompany').value.trim(),
+        phone: $('cpVcPhone').value.trim(),
+        email: $('cpVcEmail').value.trim(),
+        website: $('cpVcWebsite').value.trim(),
+        address: $('cpVcAddress').value.trim()
+      } };
+    }
+    const title = $('cpMnTitle').value.trim();
+    if (!title) return { error: T('cp.mn.title') };
+    const sections = parseMenuItems($('cpMnItems').value);
+    if (!sections.length) return { error: T('cp.mn.items') };
+    return { value: {
+      title, tagline: $('cpMnTagline').value.trim(), currency: $('cpMnCurrency').value.trim(),
+      phone: $('cpMnPhone').value.trim(), whatsapp: $('cpMnWhatsapp').value.trim(),
+      address: $('cpMnAddress').value.trim(), sections
+    } };
+  }
+
+  function openContent(page){
+    openDlg(`
+      <h3>${T('cp.editTitle')}</h3>
+      <div id="cpEditFields">${contentFieldsHtml(page.template, page.content)}</div>
+      <div id="cpEditErr"></div>
+      <div class="cp-foot">
+        <button class="btn btn-ghost" type="button" id="cpEditCancel">${T('cp.cancel')}</button>
+        <button class="btn btn-primary" type="button" id="cpEditSave">${T('cp.save')}</button>
+      </div>`);
+    $('cpEditCancel').addEventListener('click', closeDlg);
+    $('cpEditSave').addEventListener('click', async () => {
+      const err = $('cpEditErr');
+      err.innerHTML = '';
+      const c = readContentFields(page.template);
+      if (c.error){ err.innerHTML = `<div class="alert err" style="margin-bottom:10px">${esc(c.error)}</div>`; return; }
+      const btn = $('cpEditSave');
+      btn.disabled = true;
+      try {
+        await api('/pages/' + encodeURIComponent(page.id) + '/content', { method: 'PATCH', body: { content: c.value } });
+        closeDlg(); alertBox(T('cp.saved'), 'ok'); await load();
+      } catch (e){
+        if (e.status !== 401){
+          err.innerHTML = `<div class="alert err" style="margin-bottom:10px">${esc(e.message || T('cp.errGeneric'))}</div>`;
+          btn.disabled = false;
+        }
+      }
+    });
   }
 
   function openRename(page){
@@ -561,22 +777,56 @@
   }
 
   function openEnd(page){
+    const perm = !!page.permanent;
     openDlg(`
       <h3>${T('cp.endTitle')}</h3>
       <p style="font-size:14px;margin:0 0 6px">${T('cp.endWarn')}</p>
+      ${perm ? `<div class="alert err" style="margin:0 0 10px">${T('cp.endWarnPerm')}</div>
+      <div class="field"><label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13.5px">
+        <input id="cpEndCheck" type="checkbox" style="width:auto;margin-top:3px"> <span>${T('cp.endCheckPerm')}</span></label></div>` : ''}
       <div id="cpEndErr"></div>
       <div class="cp-foot">
         <button class="btn btn-ghost" type="button" id="cpEndCancel">${T('cp.cancel')}</button>
-        <button class="btn btn-primary" type="button" id="cpEndGo" style="background:var(--danger);border-color:var(--danger)">${T('cp.endGo')}</button>
+        <button class="btn btn-primary" type="button" id="cpEndGo"${perm ? ' disabled' : ''} style="background:var(--danger);border-color:var(--danger)">${T('cp.endGo')}</button>
       </div>`);
     $('cpEndCancel').addEventListener('click', closeDlg);
+    /* A permanent page has nothing to extend, so the box has to be ticked before
+       the button will do anything at all. */
+    if (perm){
+      $('cpEndCheck').addEventListener('change', (e) => { $('cpEndGo').disabled = !e.target.checked; });
+    }
     $('cpEndGo').addEventListener('click', async () => {
       if (busy) return;
+      if (perm && !$('cpEndCheck').checked) return;
       busy = true;
       try {
         await api('/pages/' + page.id + '/end', { method: 'POST' });
         closeDlg(); alertBox(T('cp.endedMsg'), 'ok'); await load();
       } catch (e){ busy = false; if (e.status !== 401) $('cpEndErr').innerHTML = `<div class="alert err" style="margin:10px 0">${esc(e.message)}</div>`; }
+    });
+  }
+
+  function openResume(page){
+    const perm = !!page.permanent;
+    openDlg(`
+      <h3>${T('cp.resumeTitle')}</h3>
+      <p style="font-size:14px;margin:0 0 6px">${perm ? T('cp.resumeWarnPerm') : T('cp.resumeWarn')}</p>
+      <div id="cpResErr"></div>
+      <div class="cp-foot">
+        <button class="btn btn-ghost" type="button" id="cpResCancel">${T('cp.cancel')}</button>
+        <button class="btn btn-primary" type="button" id="cpResGo">${T('cp.resumeGo')}</button>
+      </div>`);
+    $('cpResCancel').addEventListener('click', closeDlg);
+    $('cpResGo').addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        await api('/pages/' + page.id + '/resume', { method: 'POST' });
+        closeDlg(); alertBox(T('cp.resumedMsg'), 'ok'); await load();
+      } catch (e){
+        busy = false;
+        if (e.status !== 401) $('cpResErr').innerHTML = `<div class="alert err" style="margin:10px 0">${esc(e.message)}</div>`;
+      }
     });
   }
 
