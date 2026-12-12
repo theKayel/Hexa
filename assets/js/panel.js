@@ -219,17 +219,26 @@
 
   $('totpForm').addEventListener('submit', async e => {
     e.preventDefault();
+    const btn = e.submitter || $('totpForm').querySelector('button[type=submit]');
+    if (btn && btn.disabled) return;
     const code = ($('totpCode').value || '').trim();
     const box = $('loginAlert'); box.innerHTML = '';
+    if (btn){ btn.disabled = true; btn.classList.add('is-busy'); }
     try {
       const res = await window.API.post('/api/panel/login/totp', { challenge: totpChallenge, code });
       token = res.token;
       sessionStorage.setItem(TOKEN_KEY, token);
       totpChallenge = '';
+      /* The spinner becomes a check before the panel opens, so it is clear the
+         code was accepted rather than the screen just changing. */
+      if (btn){ btn.classList.remove('is-busy'); btn.classList.add('is-done'); }
+      await new Promise(r => setTimeout(r, 650));
+      if (btn){ btn.classList.remove('is-done'); btn.disabled = false; }
       showLoginStep('pw');
       start();
     } catch (err){
       /* A wrong or expired code is not a wrong password: say what failed. */
+      if (btn){ btn.classList.remove('is-busy'); btn.classList.remove('is-done'); btn.disabled = false; }
       const msg = err.status === 429 ? t('srv.LOGIN_RATE') : t('panel.totpBadCode');
       box.innerHTML = '<div class="alert err">' + msg + '</div>';
       const f = $('totpCode'); if (f) f.select();

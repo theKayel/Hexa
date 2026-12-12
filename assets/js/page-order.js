@@ -116,15 +116,8 @@ function renderOrder(o){
     const cb = document.getElementById('copyCode');
     const ib = document.getElementById('invoiceBtn');
     if (ib) ib.addEventListener('click', () => downloadInvoice(ib));
-    if (cb) cb.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(code); }
-      catch (e) {
-        const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (e2) {}
-        document.body.removeChild(ta);
-      }
-      cb.textContent = t('pay.copied');
-      setTimeout(() => { cb.textContent = t('pay.copy'); }, 1600);
+    if (cb) cb.addEventListener('click', () => {
+      if (window.copyText) window.copyText(code, cb, document.getElementById('accessCode'));
     });
 }
 

@@ -293,6 +293,11 @@ async function submit(e){
       if (window.HEXA_CART) window.HEXA_CART.clear();
       if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, 'cart');
     } else if (window.HEXA_saveOrder) window.HEXA_saveOrder(res.ref, res.token, p.id);
+    /* The spinner becomes a check for a moment before the next step, so the
+       customer sees the order landed before the page changes. */
+    btn.textContent = t('ck.placed');
+    btn.classList.add('is-done');
+    await new Promise(r => setTimeout(r, 850));
     location.href = '/pay?ref=' + encodeURIComponent(res.ref) + '&token=' + encodeURIComponent(res.token);
   } catch (err) {
     const box = document.getElementById('formAlert');

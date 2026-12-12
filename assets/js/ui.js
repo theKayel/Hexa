@@ -131,6 +131,51 @@
     clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('on'), 2200);
   };
 
+  /* ---------- copy, with a quiet confirmation next to the thing copied ----------
+     The pill only ever appears when the copy really happened. If the clipboard is
+     refused, the text is selected instead so it can be copied by hand. */
+  window.copyText = async function(text, anchor, source){
+    const ok = await copyAttempt(text);
+    if (ok){ copyPill(anchor); return true; }
+    selectContents(source);
+    return false;
+  };
+  async function copyAttempt(text){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    let ok = false;
+    try { ta.select(); ta.setSelectionRange(0, ta.value.length); ok = document.execCommand('copy') === true; }
+    catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function selectContents(el){
+    if (!el || !window.getSelection || !document.createRange) return;
+    try {
+      const r = document.createRange(); r.selectNodeContents(el);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    } catch (e) {}
+  }
+  function copyPill(anchor){
+    if (!anchor || !anchor.parentNode) return;
+    const host = anchor.parentNode;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    let pill = host.querySelector('.copied-pill');
+    if (!pill){ pill = document.createElement('span'); pill.className = 'copied-pill'; host.appendChild(pill); }
+    pill.textContent = window.t ? window.t('common.copied') : 'Copied';
+    const hb = host.getBoundingClientRect(), ab = anchor.getBoundingClientRect();
+    pill.style.left = Math.max(0, Math.round(ab.left - hb.left)) + 'px';
+    pill.style.top = Math.max(0, Math.round(ab.top - hb.top - 27)) + 'px';
+    pill.classList.add('on');
+    clearTimeout(pill._t);
+    pill._t = setTimeout(() => pill.classList.remove('on'), 1500);
+  }
+
   /* ---------- chrome ---------- */
 
   const t = (k) => (window.t ? window.t(k) : k);
@@ -231,7 +276,7 @@
       return;
     }
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('/sw-v3.js?v=2026-12-12-2133', { scope: '/' }).catch(function(){});
+      navigator.serviceWorker.register('/sw-v3.js?v=2026-12-12-2350', { scope: '/' }).catch(function(){});
     });
   }
 
@@ -328,7 +373,9 @@
       '.nav .nav-track{color:var(--accent)}',
       '.nav .nav-track:hover{text-decoration:underline}',
       '@media(max-width:960px){.nav .nav-track{display:none}}',
-      '.side-menu .side-track{border-top:0;padding-top:0;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}'
+      '.side-menu .side-track{border-top:0;padding-top:0;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}',
+      '.copied-pill{position:absolute;z-index:9;background:var(--text);color:var(--bg);font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;opacity:0;transform:translateY(3px);transition:opacity .15s,transform .15s;pointer-events:none;white-space:nowrap}',
+      '.copied-pill.on{opacity:1;transform:none}'
     ].join('');
     document.head.appendChild(s);
   }

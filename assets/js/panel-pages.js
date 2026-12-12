@@ -503,7 +503,7 @@
     const page = pages.find(p => p.id === id);
     if (!page) return;
     const act = btn.getAttribute('data-act');
-    if (act === 'copy'){ copyText(page.url); return; }
+    if (act === 'copy'){ copyText(page.url, btn, btn.closest('.cp-row')); return; }
     if (act === 'rename') return openRename(page);
     if (act === 'content') return openContent(page);
     if (act === 'extend') return openExtend(page);
@@ -513,19 +513,8 @@
     if (act === 'access') return openAccess(page);
   }
 
-  function copyText(text){
-    const done = () => window.toast(T('cp.copied'));
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-    } else fallbackCopy(text, done);
-  }
-  function fallbackCopy(text, done){
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); } catch (e) {}
-    document.body.removeChild(ta);
+  function copyText(text, anchor, source){
+    if (window.copyText) return window.copyText(text, anchor, source);
   }
 
   function openNew(){
@@ -879,7 +868,7 @@
       </div>`);
     $('cpTokClose').addEventListener('click', closeDlg);
     const c = $('cpTokCopy');
-    if (c) c.addEventListener('click', () => copyText(d.access_url || tok));
+    if (c) c.addEventListener('click', () => copyText(d.access_url || tok, c, $('cpTokVal')));
     $('cpTokNew').addEventListener('click', async () => {
       if (busy) return;
       busy = true;

@@ -169,6 +169,11 @@ footer.site a:hover{color:var(--accent)}
   opacity:0;transform:translateY(8px);transition:.18s;pointer-events:none;z-index:80;max-width:90vw}
 .toast.on{opacity:1;transform:translateY(0)}
 .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+.btn.is-busy{pointer-events:none;opacity:.85}
+.btn.is-busy::after{content:"";display:inline-block;width:13px;height:13px;margin-inline-start:8px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+.btn.is-done{background:#0f9d58;border-color:#0f9d58;color:#fff}
+.btn.is-done::after{content:"";display:inline-block;width:5px;height:11px;margin-inline-start:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);animation:ckIn .22s ease-out}
+@keyframes ckIn{from{opacity:0;transform:rotate(45deg) translateY(-2px) scale(.5)}to{opacity:1;transform:rotate(45deg) translateY(-2px) scale(1)}}
 @keyframes sp{to{transform:rotate(360deg)}}
 .alert{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px;border:1px solid}
 .alert.warn{background:color-mix(in srgb,var(--warn) 10%,var(--surface));border-color:color-mix(in srgb,var(--warn) 40%,var(--line));color:var(--text)}

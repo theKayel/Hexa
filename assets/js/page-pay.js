@@ -87,15 +87,9 @@ function renderPay(){
       <div id="copyMsg" class="hint" style="min-height:18px"></div>
     </div>`;
   box.querySelectorAll('input[name=pm]').forEach(r => r.addEventListener('change', () => { order.method = r.value; renderPay(); }));
-  document.getElementById('copyBtn').addEventListener('click', async () => {
-    const num = localNum(active.num);
-    try { await navigator.clipboard.writeText(num); }
-    catch (e) {
-      const ta = document.createElement('textarea'); ta.value = num; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch (e2) {}
-      document.body.removeChild(ta);
-    }
-    document.getElementById('copyMsg').textContent = t('pay.copied');
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const btn = document.getElementById('copyBtn');
+    if (window.copyText) window.copyText(localNum(active.num), btn, document.getElementById('walletNum'));
   });
 }
 
