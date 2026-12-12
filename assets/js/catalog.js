@@ -1,11 +1,12 @@
 /* Shop grid + pricing used for display. The Worker re-prices every order server-side,
    so editing prices here alone will NOT change what a customer is charged. */
 window.HEXA_CATALOG = [
-  /* The six products he sells. Every price, every band and every graduated block
+  /* The seven products he sells. Every price, every band and every graduated block
      comes from the API: this file only says which page each one lives on, and in
      which order the grid shows them. */
   { id:'hexa-card',         type:'ladder',    img:'assets/img/hexa-card.jpg',  badge:'' },
   { id:'nfc-medal',         type:'ladder',    img:'assets/img/nfc-medal.jpg',  badge:'' },
+  { id:'nfc-wristband',     type:'fixed',     img:'assets/img/products/nfc-wristband.jpg', badge:'' },
   { id:'hexa-duo',          type:'fixed',     img:'assets/img/hexa-duo.jpg',   badge:'best' },
   { id:'white-nfc',         type:'graduated', img:'', badge:'bulk' },
   { id:'nfc-sticker-clear', type:'fixed',     img:'', badge:'' },
