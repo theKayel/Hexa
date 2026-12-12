@@ -374,6 +374,13 @@
             </div>
           </div>
         </div>`;
+      /* The note box grows to fit what it holds, so a long Arabic note is read in
+         full instead of scrolling inside two rows. */
+      cell.querySelectorAll('textarea[id^="note-"]').forEach(ta => {
+        const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+        fit();
+        ta.addEventListener('input', fit);
+      });
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
       cell.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => openScreenshot(b.dataset.shot));
       cell.querySelectorAll('[data-logo]').forEach(b => b.onclick = () => openLogo(b.dataset.logo));
