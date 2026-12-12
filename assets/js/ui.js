@@ -18,6 +18,31 @@
   const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(savedTheme || (sysDark ? 'dark' : 'light'));
 
+  /* ---------- page title and description ----------
+     The head ships English tags so a crawler reads them without running any
+     script. When the visitor is on Arabic, the tab title and the description
+     switch too, so each language has its own title and description. */
+  function applyMeta(){
+    const lang = window.I18N.current;
+    const page = (document.body && document.body.dataset.page) || 'home';
+    const override = window.HEXA_META && window.HEXA_META[lang];
+    const key = 'meta.' + page;
+    const has = k => (window.I18N[lang] || {})[k] !== undefined;
+    let title = null, desc = null;
+    if (override && override.title) { title = override.title; desc = override.desc || ''; }
+    else if (has(key + '.title')) { title = window.t(key + '.title'); desc = window.t(key + '.desc'); }
+    else if (document.body && document.body.dataset.titleKey) { title = window.t(document.body.dataset.titleKey) + ' | HexaGO'; }
+    if (!title) return;
+    document.title = title;
+    const setMeta = (sel, val) => { const el = document.head.querySelector(sel); if (el && val) el.setAttribute('content', val); };
+    setMeta('meta[name="description"]', desc);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', desc);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', desc);
+  }
+  window.applyMeta = applyMeta;
+
   /* ---------- language ---------- */
   function applyLang(l){
     window.I18N.current = l;
@@ -32,6 +57,7 @@
     if (lb) lb.textContent = l === 'ar' ? 'English' : 'العربية';
     const yr = document.getElementById('ftYear');
     if (yr) yr.textContent = window.num(new Date().getFullYear());
+    applyMeta();
     document.dispatchEvent(new CustomEvent('hexa:lang', { detail:{ lang:l } }));
   }
   window.setLang = applyLang;

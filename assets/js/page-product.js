@@ -116,7 +116,19 @@ function render(){
      not sell it either. The same answer as an id that does not exist. */
   if (!b || b.hidden){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="/">' + t('common.home') + '</a></p>'; return; }
   const p = current() || b;
-  document.title = t('p.' + b.id + '.name') + ' | HexaGO';
+  /* The tab title and the description follow the card, in both languages, so a
+     shared product link shows the product rather than the shop's generic line. */
+  const nmEn = (b.name || t('p.' + b.id + '.name'));
+  const nmAr = (b.name_ar || nmEn);
+  const cut = (x, n) => {
+    x = String(x || '').trim();
+    return x.length > n ? x.slice(0, n - 1).replace(/[\s\u060C,.;:-]+$/, '') + '...' : x;
+  };
+  window.HEXA_META = {
+    en: { title: nmEn + ' | HexaGO', desc: cut(b.description, 155) || t('meta.product.desc') },
+    ar: { title: nmAr + ' | ' + '\u0647\u064a\u0643\u0633\u0627 \u062c\u0648', desc: cut(b.description_ar || b.description, 155) || t('meta.product.desc') }
+  };
+  if (window.applyMeta) window.applyMeta(); else document.title = nmEn + ' | HexaGO';
   const isTier = p.type === 'tier';
   const isLadder = p.type === 'ladder';
   const isGrad = p.type === 'graduated';
