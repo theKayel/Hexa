@@ -246,7 +246,7 @@
     if (b.dataset.tab === 'orders') loadOrders();
     if (b.dataset.tab === 'logs') loadLogs();
     if (b.dataset.tab === 'bans') loadBans();
-    if (b.dataset.tab === 'notifs') { loadNotifs(notifFilter); markSeen(); }
+    if (b.dataset.tab === 'notifs') { loadAnalytics(); loadNotifs(notifFilter); markSeen(); }
     if (b.dataset.tab === 'orders') { markOrdersSeen(); }
     autoRefresh();
     if (b.dataset.tab === 'settings') loadSettings();
@@ -495,6 +495,84 @@
     setBadge($('notifBadge'), 0);
     try { await api('/api/panel/notifications/seen', { method: 'POST' }); } catch (e) {}
     refreshBadge();
+  }
+
+  /* ---------- analytics ----------
+     Read from the server's daily totals. Nothing is computed here beyond the
+     shape of the ring, so the panel and the database can never disagree. */
+  let anaFrom = '', anaTo = '';
+
+  function ringFill(part, whole) {
+    const el = $('anaRing');
+    if (!el) return;
+    const C = 2 * Math.PI * 34;
+    const pct = whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0;
+    el.style.strokeDasharray = String(C);
+    el.style.strokeDashoffset = String(C * (1 - pct));
+  }
+
+  function num(n) { return window.num ? window.num(String(n)) : String(n); }
+
+  async function loadAnalytics(from, to) {
+    const body = $('anaBody');
+    if (!body) return;
+    if (from) anaFrom = from;
+    if (to) anaTo = to;
+    const qs = [];
+    if (anaFrom) qs.push('from=' + encodeURIComponent(anaFrom));
+    if (anaTo) qs.push('to=' + encodeURIComponent(anaTo));
+    body.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
+    let d;
+    try { d = await api('/api/panel/analytics' + (qs.length ? '?' + qs.join('&') : '')); }
+    catch (e) { body.innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; return; }
+
+    const ar = document.documentElement.lang === 'ar';
+    anaFrom = d.range.from; anaTo = d.range.to;
+    if ($('anaFrom')) $('anaFrom').value = d.range.from;
+    if ($('anaTo')) $('anaTo').value = d.range.to;
+
+    const today = d.today || { events: 0, visits: 0 };
+    const busiest = (d.days || []).reduce((m, x) => Math.max(m, (x.opens || 0) + (x.clicks || 0)), 0);
+    $('anaToday').textContent = num(today.events);
+    $('anaVisitsToday').textContent = num(today.visits);
+    $('anaVisitsWeek').textContent = num((d.week && d.week.visits) || 0);
+    $('anaUnique').textContent = num((d.range && d.range.visitors) || 0);
+    $('anaOpens').textContent = num((d.range && d.range.opens) || 0);
+    ringFill(today.events, Math.max(busiest, today.events, 1));
+
+    const products = d.products || [];
+    const pages = d.pages || [];
+    body.innerHTML = `
+      <h3 class="ana-head">${t('ana.clicksHead')}</h3>
+      ${products.length ? `<div style="overflow:auto"><table>
+        <thead><tr><th>${t('ana.product')}</th><th>${t('ana.clicks')}</th></tr></thead><tbody>
+        ${products.map(x => `<tr>
+          <td>${esc(ar ? (x.name_ar || x.name) : x.name)}${x.gone ? ' <span class="badge rejected">' + t('ana.removed') + '</span>' : ''}</td>
+          <td class="mono">${num(x.clicks)}</td>
+        </tr>`).join('')}</tbody></table></div>`
+        : `<div class="alert warn">${t('ana.noClicks')}</div>`}
+      <h3 class="ana-head">${t('ana.pagesHead')}</h3>
+      ${pages.length ? `<div style="overflow:auto"><table>
+        <thead><tr><th>${t('ana.page')}</th><th>${t('ana.opens')}</th></tr></thead><tbody>
+        ${pages.map(x => `<tr><td class="mono">${esc(x.path)}</td><td class="mono">${num(x.opens)}</td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="alert warn">${t('ana.noPages')}</div>`}
+    `;
+  }
+
+  if ($('anaPeriodBar')) {
+    $('anaPeriodBar').querySelectorAll('[data-ana]').forEach(b => {
+      b.onclick = () => {
+        const n = Number(b.dataset.ana) || 7;
+        const to = new Date();
+        const from = new Date(Date.now() - (n - 1) * 86400000);
+        const iso = x => x.toISOString().slice(0, 10);
+        loadAnalytics(iso(from), iso(to));
+      };
+    });
+    ['anaFrom', 'anaTo'].forEach(id => {
+      const el = $(id);
+      if (el) el.onchange = () => loadAnalytics($('anaFrom').value, $('anaTo').value);
+    });
   }
 
   async function loadNotifs(filter){
