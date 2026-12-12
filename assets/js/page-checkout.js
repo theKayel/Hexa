@@ -1,7 +1,10 @@
 const qs = new URLSearchParams(location.search);
 /* Two ways in: one product from its page, or the whole cart. Both end as one
    order with one line per product. */
-const cartMode = qs.get('cart') === '1';
+/* The cart is the order when no single product is named in the address, so a
+   refresh that drops the query string still lands on the cart checkout instead of
+   an empty page. An explicit ?id= still wins. */
+const cartMode = qs.get('cart') === '1' || (!qs.get('id') && !!(window.HEXA_CART && window.HEXA_CART.lines().length));
 const pid = qs.get('id');
 const p = window.HEXA_entry ? window.HEXA_entry(pid) : null;
 function cartNow(){
