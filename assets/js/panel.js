@@ -11,7 +11,7 @@
     confirmed: ['in_production', 'cancelled'],
     in_production: ['shipped', 'cancelled'],
     shipped: ['delivered'],
-    delivered: [], rejected: [], cancelled: []
+    delivered: [], rejected: ['confirmed'], cancelled: []
   };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -356,7 +356,7 @@
             </div>
           </div>
           <div>
-            <div class="field"><label>${t('panel.note')}</label><input id="note-${esc(o.ref)}" type="text" value="${esc(o.status_note || '')}"></div>
+            <div class="field"><label>${t('panel.note')}</label><textarea id="note-${esc(o.ref)}" rows="2" dir="auto" style="width:100%;box-sizing:border-box;resize:vertical;min-height:64px;padding:10px 12px;line-height:1.6;font:inherit">${esc(o.status_note || '')}</textarea></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               ${o.deleted_at ? `<span class="hint">${t('panel.deleted')}</span>` : ((NEXT_STATUS[o.status] || []).map(st => {
                 const bad = st === 'cancelled' || st === 'rejected';
@@ -460,11 +460,16 @@
         api('/api/panel/notifications?filter=failed')
       ]);
       setBadge($('ordersBadge'), orders.total || 0, t('panel.newOrders'));
-      setBadge($('notifBadge'), (notifs.notifications || []).length, t('panel.notifFailed'));
+      /* The dot counts notifications nobody has looked at yet, not undelivered
+         ones: it is the unread marker, so opening the list clears it. */
+      setBadge($('notifBadge'), Number(notifs.unseen) || 0, t('panel.notifs'));
     } catch (e) {}
   }
 
   async function markSeen(){
+    /* Clear the dot first, so opening a section visibly clears it even before the
+       server answers, then read the real count back. */
+    setBadge($('notifBadge'), 0);
     try { await api('/api/panel/notifications/seen', { method: 'POST' }); } catch (e) {}
     refreshBadge();
   }

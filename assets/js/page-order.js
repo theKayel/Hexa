@@ -4,16 +4,23 @@ let code = token || '';
 let currentOrder = null;   // last order loaded, so a language switch can redraw it
 let lookupMsgKey = '';     // translation key for the message above the lookup form
 let viewState = 'init';    // 'init' | 'loading' | 'order' | 'lookup'
+/* The operator's note is free text from the panel, so it is escaped before it is
+   put in the page: it is data, never markup. */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function statusBlock(o){
   const status = String(o.status || '');
   const cls = /^[a-z_]+$/.test(status) ? status : 'pending';
   const labelKey = 'st.' + status;
   const label = t(labelKey);
+  /* The note the operator wrote on the status change is what the customer reads.
+     The generic line is only the fallback for a status changed without one. */
+  const own = String(o.status_note || '').trim();
   const noteKey = labelKey + 'Note';
-  const note = t(noteKey);
+  const generic = t(noteKey);
+  const note = own || ((generic && generic !== noteKey) ? generic : '');
   return `<span class="badge ${cls}">${label === labelKey ? status : label}</span>` +
-    (note && note !== noteKey ? `<p style="color:var(--muted);margin:10px 0 0">${note}</p>` : '');
+    (note ? `<p class="st-note" style="color:var(--muted);margin:10px 0 0;text-align:start">${esc(note)}</p>` : '');
 }
 
 /* The access code goes in a header, not in the invoice URL: a code in a query
