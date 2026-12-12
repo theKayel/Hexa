@@ -474,6 +474,6 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
 .ana-figs span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 @media(max-width:600px){.ana-figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.ana-figs strong{font-size:18px}}
 .ana-head{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:18px 0 8px}
-#anaPeriodBar .field{flex:0 0 auto;margin:0;min-width:0}
-#anaPeriodBar input[type=date]{width:150px}
-@media(max-width:420px){#anaPeriodBar input[type=date]{width:132px}}
+#anaPeriodBar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+#anaPeriodBar .field{flex:1 1 44%;margin:0;min-width:0}
+#anaPeriodBar input[type=date]{width:100%;box-sizing:border-box}
