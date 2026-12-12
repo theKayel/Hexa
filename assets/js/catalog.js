@@ -114,7 +114,8 @@ window.HEXA_priceFor = function(id, qty){
      real photo instead of a placeholder. */
   const LOCAL_PHOTOS = {
     'hexa-card': 1, 'hexa-card-custom': 1, 'nfc-medal': 1, 'hexa-duo': 1,
-    'hexa-duo-custom': 1, 'white-nfc': 1, 'nfc-sticker-clear': 1, 'nfc-sticker-metal': 1
+    'hexa-duo-custom': 1, 'white-nfc': 1, 'nfc-sticker-clear': 1, 'nfc-sticker-metal': 1,
+    'nfc-wristband': 1
   };
   function localPhoto(id){
     return LOCAL_PHOTOS[id] ? '/assets/img/products/' + encodeURIComponent(id) + '.jpg' : '';
