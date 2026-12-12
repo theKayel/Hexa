@@ -36,7 +36,9 @@
       var url = apiBase() + '/api/track';
       var data = JSON.stringify(body);
       if (navigator.sendBeacon) {
-        var blob = new Blob([data], { type: 'application/json' });
+        /* text/plain keeps the beacon a simple request: a JSON type makes the
+           browser preflight it, and a preflighted beacon is dropped. */
+        var blob = new Blob([data], { type: 'text/plain;charset=UTF-8' });
         if (navigator.sendBeacon(url, blob)) return;
       }
       fetch(url, {
