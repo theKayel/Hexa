@@ -21,7 +21,7 @@ function statusBlock(o){
   const note = own || ((generic && generic !== noteKey) ? generic : '');
   /* The note is a sentence, not a label: it wraps inside the row instead of
      stretching the line, and it reads from the start of its own line. */
-  return `<span class="st-wrap" style="display:block;min-width:0;max-width:100%">` +
+  return `<span class="st-wrap" style="display:block;min-width:0;max-width:100%;white-space:normal">` +
     `<span class="badge ${cls}">${label === labelKey ? status : label}</span>` +
     (note ? `<p class="st-note" style="color:var(--muted);margin:10px 0 0;text-align:start;overflow-wrap:anywhere;word-break:break-word">${esc(note)}</p>` : '') +
     `</span>`;
