@@ -379,6 +379,12 @@
       cell.querySelectorAll('textarea[id^="note-"]').forEach(ta => {
         const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
         fit();
+        /* Measured again after the fonts and the phone layout settle, and after a
+           rotation, so a long note is never left with its last line cut off. */
+        requestAnimationFrame(fit);
+        setTimeout(fit, 250);
+        setTimeout(fit, 900);
+        window.addEventListener('resize', fit);
         ta.addEventListener('input', fit);
       });
       cell.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => askBan(b.dataset.ban, ''));
