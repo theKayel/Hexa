@@ -340,7 +340,7 @@
     try {
       const o = await api('/api/panel/orders/' + encodeURIComponent(ref));
       cell.innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:6px">
+        <div class="odetail">
           <div>
             <div class="line" style="font-size:13px"><strong>${esc(o.customer_name)}</strong></div>
             <div class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>

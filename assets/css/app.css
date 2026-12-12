@@ -428,6 +428,10 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
 /* ---------- an order with more than one product ---------- */
 .order-line{padding-inline-start:10px}
 .order-linehead span:first-child{font-weight:700;color:var(--text)}
+/* The open order: two columns on a wide screen, one on a phone. A fixed pair of
+   columns pushed the note box and the status buttons off the right edge. */
+.odetail{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:6px}
+@media(max-width:760px){.odetail{grid-template-columns:1fr;gap:14px}}
 .pay-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 0}
 .pay-item strong{font-size:14.5px;min-width:0;overflow-wrap:anywhere}
 .pay-item span{font-size:13px;color:var(--muted);white-space:nowrap}
