@@ -79,6 +79,7 @@
     'cp.cancel': 'Cancel',
     'cp.close': 'Close',
     'cp.session': 'Your session ended. Sign in again.',
+    'cp.svcDown': 'The client pages service refused this request. The rest of the panel is not affected.',
     'cp.errGeneric': 'Something went wrong. Try again.',
     'cp.auditTitle': 'Recent page activity',
     'cp.a.page.created': 'created',
@@ -156,6 +157,7 @@
     'cp.cancel': 'إلغاء',
     'cp.close': 'إغلاق',
     'cp.session': 'انتهت الجلسة. سجّل الدخول تاني.',
+    'cp.svcDown': 'خدمة صفحات العملاء رفضت الطلب. باقي اللوحة مش متأثر.',
     'cp.errGeneric': 'حصل خطأ. حاول تاني.',
     'cp.auditTitle': 'آخر حركة على الصفحات',
     'cp.a.page.created': 'إنشاء',
@@ -185,7 +187,7 @@
      panel's own session belongs to the store API; this block reports its own
      trouble inside its own card and leaves the rest of the panel signed in. */
   function sessionEnded(){
-    alertBox(T('cp.session'), 'err');
+    alertBox(T('cp.svcDown'), 'err');
   }
   async function api(path, opts){
     opts = opts || {};
@@ -349,7 +351,7 @@
       renderList();
       loadAudit();
     } catch (e){
-      if (e.status === 401){ alertBox(T('cp.session'), 'err'); return; }
+      if (e.status === 401){ alertBox(T('cp.svcDown'), 'err'); return; }
       const box = $('cpList');
       if (box) box.innerHTML = `<div class="alert err">${esc(e.message || T('cp.loadErr'))}
         <button class="icon-btn" type="button" id="cpRetry" style="margin-${isAr() ? 'right' : 'left'}:10px">${T('cp.retry')}</button></div>`;
