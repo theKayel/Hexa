@@ -108,6 +108,20 @@ window.HEXA_priceFor = function(id, qty){
     '<path d="M200 92l62 36v72l-62 36-62-36v-72z" fill="none" stroke="#9fb4d8" stroke-width="7" stroke-linejoin="round"/>' +
     '<path d="M200 128v72M170 146v36M230 146v36" stroke="#9fb4d8" stroke-width="7" stroke-linecap="round"/></svg>');
 
+  /* Every product also ships a copy of its photo inside the site itself, under
+     /assets/img/products/<id>.jpg. The API copy is the fresher one and is tried
+     first, but a visitor whose network cannot reach the API host still sees a
+     real photo instead of a placeholder. */
+  const LOCAL_PHOTOS = {
+    'hexa-card': 1, 'hexa-card-custom': 1, 'nfc-medal': 1, 'hexa-duo': 1,
+    'hexa-duo-custom': 1, 'white-nfc': 1, 'nfc-sticker-clear': 1, 'nfc-sticker-metal': 1
+  };
+  function localPhoto(id){
+    return LOCAL_PHOTOS[id] ? '/assets/img/products/' + encodeURIComponent(id) + '.jpg' : '';
+  }
+  window.HEXA_localPhoto = localPhoto;
+  window.HEXA_placeholder = PLACEHOLDER;
+
   let apiList = null;
 
   /* A product with a photo uploaded from the panel carries photo_version. Its photo
@@ -165,7 +179,7 @@ window.HEXA_priceFor = function(id, qty){
       if (api.description != null) entry.description = String(api.description);
       const version = Number(api.photo_version) || 0;
       entry.photo_version = version;
-      entry.img = version > 0 ? photoSrc(entry.id, version) : PLACEHOLDER;
+      entry.img = version > 0 ? photoSrc(entry.id, version) : (localPhoto(entry.id) || PLACEHOLDER);
       applySelling(entry, api);
       const apiPrice = Number(api.price);
       const hasPrice = api.price != null && api.price !== '' && isFinite(apiPrice) && apiPrice > 0;
@@ -229,7 +243,7 @@ window.HEXA_priceFor = function(id, qty){
       const entry = {
         id: id,
         type: api.type === 'graduated' ? 'graduated' : (okBands ? 'tier' : (api.type === 'contact' ? 'contact' : 'fixed')),
-        img: photoSrc(id, api.photo_version) || PLACEHOLDER,
+        img: photoSrc(id, api.photo_version) || localPhoto(id) || PLACEHOLDER,
         priceKnown: false,
         badge: '',
         photo_version: Number(api.photo_version) || 0,
