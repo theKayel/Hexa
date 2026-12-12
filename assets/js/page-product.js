@@ -116,17 +116,22 @@ function render(){
      not sell it either. The same answer as an id that does not exist. */
   if (!b || b.hidden){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="/">' + t('common.home') + '</a></p>'; return; }
   const p = current() || b;
-  /* The tab title and the description follow the card, in both languages, so a
-     shared product link shows the product rather than the shop's generic line. */
-  const nmEn = (b.name || t('p.' + b.id + '.name'));
-  const nmAr = (b.name_ar || nmEn);
+  /* The tab title and the description follow the card, in both languages. The
+     catalogue merges the live name and description into the dictionaries under
+     p.<id>.name and p.<id>.desc, so both languages are available at once and a
+     language switch does not need to wait for a fetch. */
+  const dict = k => (window.I18N[k] || {});
   const cut = (x, n) => {
     x = String(x || '').trim();
     return x.length > n ? x.slice(0, n - 1).replace(/[\s\u060C,.;:-]+$/, '') + '...' : x;
   };
+  const nmEn = dict('en')['p.' + b.id + '.name'] || t('p.' + b.id + '.name');
+  const nmAr = dict('ar')['p.' + b.id + '.name'] || nmEn;
+  const dEn = dict('en')['p.' + b.id + '.desc'] || '';
+  const dAr = dict('ar')['p.' + b.id + '.desc'] || dEn;
   window.HEXA_META = {
-    en: { title: nmEn + ' | HexaGO', desc: cut(b.description, 155) || t('meta.product.desc') },
-    ar: { title: nmAr + ' | ' + '\u0647\u064a\u0643\u0633\u0627 \u062c\u0648', desc: cut(b.description_ar || b.description, 155) || t('meta.product.desc') }
+    en: { title: nmEn + ' | HexaGO', desc: cut(dEn, 155) || t('meta.product.desc') },
+    ar: { title: nmAr + ' | \u0647\u064a\u0643\u0633\u0627 \u062c\u0648', desc: cut(dAr, 155) || t('meta.product.desc') }
   };
   if (window.applyMeta) window.applyMeta(); else document.title = nmEn + ' | HexaGO';
   const isTier = p.type === 'tier';
