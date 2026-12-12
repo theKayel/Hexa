@@ -15,10 +15,21 @@ function segments(url){
   return String(url.pathname || '').split('/').filter(Boolean);
 }
 
+/* The first path segment, decoded once (twice if it is still encoded), so a code
+   cannot slip past the check as %38V5DEKBH, /8v5dekbh/ or //8V5DEKBH/. */
+function firstSegment(url){
+  const segs = segments(url);
+  if (!segs.length) return '';
+  let s = segs[0];
+  for (let i = 0; i < 2 && s.indexOf('%') !== -1; i++){
+    try { const d = decodeURIComponent(s); if (d === s) break; s = d; } catch (e) { break; }
+  }
+  return s;
+}
+
 /* Any navigation under a client page code, with or without a slug or a token. */
 function isClientPage(url){
-  const segs = segments(url);
-  return segs.length > 0 && CODE_RE.test(segs[0]);
+  return CODE_RE.test(firstSegment(url));
 }
 
 /* The order pages and the panel put the code that opens them in the query string,
@@ -64,6 +75,13 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigation = req.mode === 'navigate';
   const isVersion = url.pathname === '/version.json';
+
+  /* A client page navigation is never intercepted. The worker's fetch follows
+     redirects, so answering one here would show the destination's content under
+     the page's own address, and a network failure would swap in the store's
+     offline shell. Letting it through keeps redirects real and errors the
+     browser's own. */
+  if (isNavigation && isClientPage(url)) return;
 
   if (!isNavigation && !isVersion) return;
 
