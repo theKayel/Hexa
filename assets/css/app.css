@@ -451,6 +451,7 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
   /* A note longer than the screen keeps a visible edge and scrolls rather than
      ending in a half line. */
   .odetail textarea{max-height:320px}
+}
 .pay-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 0}
 .pay-item strong{font-size:14.5px;min-width:0;overflow-wrap:anywhere}
 .pay-item span{font-size:13px;color:var(--muted);white-space:nowrap}
