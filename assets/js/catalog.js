@@ -324,12 +324,24 @@ window.HEXA_priceFor = function(id, qty){
         /* Repaint even when the flag was already set: this is a retry landing. */
         announce();
       })
-      .catch(() => { known(); retrySoon(); announce(); })
+      .catch(() => { fillLocalPhotos(); known(); retrySoon(); announce(); })
       .then(() => { if (timer) clearTimeout(timer); });
   }
 
   /* The pages put this on an img that fails to load. */
   window.HEXA_CATALOG_PLACEHOLDER = PLACEHOLDER;
+
+  /* A product that was added from the panel has no bundled photo in the static
+     list, and when the API cannot be reached there is no upload to point at
+     either. Give every such card the copy that ships with the site, so a shop
+     with no route to the API still shows the products, not empty frames. */
+  function fillLocalPhotos(){
+    (window.HEXA_CATALOG || []).forEach(function(e){
+      if (!e || !e.id) return;
+      if (!e.img || /^data:/.test(String(e.img))) e.img = localPhoto(e.id) || PLACEHOLDER;
+    });
+  }
+  fillLocalPhotos();
 
   document.addEventListener('hexa:ready', applyText);
   load();
