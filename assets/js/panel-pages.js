@@ -180,11 +180,12 @@
   let ticker = null;
   let busy = false;
 
-  /* ---------- api ---------- */
+  /* ---------- api ----------
+     A refusal from the pages Worker is never a reason to sign the panel out. The
+     panel's own session belongs to the store API; this block reports its own
+     trouble inside its own card and leaves the rest of the panel signed in. */
   function sessionEnded(){
-    window.toast(T('cp.session'));
-    const b = $('logoutBtn');
-    if (b) b.click(); else { sessionStorage.removeItem(TOKEN_KEY); location.reload(); }
+    alertBox(T('cp.session'), 'err');
   }
   async function api(path, opts){
     opts = opts || {};
@@ -195,7 +196,12 @@
       mode: 'cors',
       cache: 'no-store'
     });
-    if (r.status === 401){ sessionEnded(); throw new Error(T('cp.session')); }
+    if (r.status === 401){
+      const err = new Error(T('cp.session'));
+      err.status = 401;
+      err.local = true;              // this block's problem, not the panel's
+      throw err;
+    }
     let data = null;
     try { data = await r.json(); } catch (e) {}
     if (!r.ok){
@@ -333,6 +339,9 @@
   /* ---------- list ---------- */
   async function load(){
     if (loading) return;
+    /* No token yet means the panel has not finished signing in. Asking now would
+       only earn a 401 and paint an error over a page that is still loading. */
+    if (!token()) return;
     loading = true;
     try {
       const d = await api('/pages');
@@ -340,7 +349,7 @@
       renderList();
       loadAudit();
     } catch (e){
-      if (e.status === 401) return;
+      if (e.status === 401){ alertBox(T('cp.session'), 'err'); return; }
       const box = $('cpList');
       if (box) box.innerHTML = `<div class="alert err">${esc(e.message || T('cp.loadErr'))}
         <button class="icon-btn" type="button" id="cpRetry" style="margin-${isAr() ? 'right' : 'left'}:10px">${T('cp.retry')}</button></div>`;
