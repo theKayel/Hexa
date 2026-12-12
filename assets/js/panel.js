@@ -345,7 +345,7 @@
             <div class="line" style="font-size:13px"><strong>${esc(o.customer_name)}</strong></div>
             <div class="hint">${o.email ? esc(o.email) + '<br>' : ''}${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.city)}</div>
             <div class="hint" style="margin-top:8px">${esc(o.notes || '')}</div>
-            ${o.method ? `<div class="hint" style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>Method:</span><img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png" alt="" width="20" height="20" style="border-radius:5px;flex:none"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? `<span>· from <span class="mono">${esc(o.sender_number)}</span></span>` : ''}</div>` : ''}
+            ${o.method ? `<div class="hint" style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span dir="ltr">Method:</span><img src="../assets/img/pm-${o.method === 'instapay' ? 'instapay' : 'vodafone'}.png" alt="" width="20" height="20" style="border-radius:5px;flex:none"><strong>${o.method === 'instapay' ? 'InstaPay' : 'Vodafone Cash'}</strong>${o.sender_number ? `<span dir="ltr">· from <span class="mono">${esc(o.sender_number)}</span></span>` : ''}</div>` : ''}
             <div class="hint" style="margin-top:8px">
               ${esc(stamp(o.created_at, true))}<br>IP: ${esc(o.ip || '')}
               ${o.ip ? `<button class="icon-btn" type="button" data-ban="${esc(o.ip)}" style="margin-inline-start:8px">${t('panel.banShort')}</button>` : ''}</div>
