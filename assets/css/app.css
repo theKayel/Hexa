@@ -428,10 +428,29 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
 /* ---------- an order with more than one product ---------- */
 .order-line{padding-inline-start:10px}
 .order-linehead span:first-child{font-weight:700;color:var(--text)}
-/* The open order: two columns on a wide screen, one on a phone. A fixed pair of
-   columns pushed the note box and the status buttons off the right edge. */
+/* The open order: two columns on a wide screen, and the same two columns kept on
+   a phone, narrowed to the screen instead of stacked. */
 .odetail{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:6px;max-width:calc(100vw - 44px)}
-@media(max-width:760px){.odetail{grid-template-columns:1fr;gap:14px}}
+.odetail>div{min-width:0}
+@media(max-width:760px){
+  .odetail{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:10px}
+  .odetail .hint{font-size:11px;line-height:1.5}
+  .odetail .btn{font-size:11.5px;padding:6px 8px;height:auto!important;min-height:34px;white-space:normal;line-height:1.25}
+  .odetail textarea{font-size:12px;padding:8px 10px!important;min-height:52px!important}
+  /* Three table columns do not fit in half a phone screen, so each order line
+     is one row: the name on the line, the money floated to its end, the quantity
+     between them. Nothing can push past the column. */
+  .odetail table{display:block;font-size:10.5px;width:100%;border-collapse:collapse}
+  .odetail thead{display:none}
+  .odetail tbody{display:block}
+  .odetail tr{display:block;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.22)}
+  .odetail td{display:inline;padding:0;border:0;white-space:normal}
+  .odetail td:first-child{font-weight:600}
+  .odetail td:nth-child(2){color:var(--muted);margin-inline-start:4px}
+  .odetail td:last-child{display:block;margin-top:1px;text-align:end;white-space:nowrap;font-weight:600;font-size:10.5px}
+  /* A note longer than the screen keeps a visible edge and scrolls rather than
+     ending in a half line. */
+  .odetail textarea{max-height:320px}
 .pay-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 0}
 .pay-item strong{font-size:14.5px;min-width:0;overflow-wrap:anywhere}
 .pay-item span{font-size:13px;color:var(--muted);white-space:nowrap}
