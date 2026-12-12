@@ -134,3 +134,10 @@
   #notifsOut .notif-table{display:block}
 }
 .notif-sub .icon-btn{height:28px;padding:0 10px;font-size:12px}
+
+/* --- shrink guards --------------------------------------------------------
+   A grid or flex child defaults to min-width:auto, so one long label can push
+   a card wider than the screen. Every box in this tab is allowed to shrink. */
+.ana-stack,.ana-card,.ana-today,.ana-mini,.ana-filter,.ana-range,.ana-range .field,
+.ana-tiles,.ana-tile,.ana-seg,.ana-list{min-width:0}
+.ana-range input[type=date]{width:100%;min-width:0;box-sizing:border-box}
