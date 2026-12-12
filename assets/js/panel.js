@@ -500,21 +500,38 @@
   /* ---------- analytics ----------
      Read from the server's daily totals. Nothing is computed here beyond the
      shape of the ring, so the panel and the database can never disagree. */
-  let anaFrom = '', anaTo = '';
+  let anaFrom = '', anaTo = '', anaPeriod = 7;
 
   function ringFill(part, whole) {
     const el = $('anaRing');
     if (!el) return;
     const C = 2 * Math.PI * 34;
     const pct = whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0;
-    el.style.strokeDasharray = String(C);
-    el.style.strokeDashoffset = String(C * (1 - pct));
+    el.setAttribute('stroke-dasharray', String(C));
+    el.setAttribute('stroke-dashoffset', String(C * (1 - pct)));
   }
 
   function num(n) { return window.num ? window.num(String(n)) : String(n); }
 
+  function setPressed(bar, attr, val) {
+    if (!bar) return;
+    bar.querySelectorAll('[' + attr + ']').forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.getAttribute(attr) === String(val) ? 'true' : 'false');
+    });
+  }
+
+  /* One row of a list card: name, value, share bar. */
+  function anaRow(name, val, max, mono) {
+    const pct = max > 0 ? Math.max(0, Math.min(100, (val / max) * 100)) : 0;
+    return `<div class="ana-row">
+      <div class="ana-name${mono ? ' mono' : ''}">${name}</div>
+      <div class="ana-val${val ? '' : ' zero'}">${num(val)}</div>
+      <div class="ana-bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }
+
   async function loadAnalytics(from, to) {
-    const body = $('anaBody');
+    const body = $('anaProducts');
     if (!body) return;
     if (from) anaFrom = from;
     if (to) anaTo = to;
@@ -522,6 +539,7 @@
     if (anaFrom) qs.push('from=' + encodeURIComponent(anaFrom));
     if (anaTo) qs.push('to=' + encodeURIComponent(anaTo));
     body.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
+    if ($('anaPages')) $('anaPages').innerHTML = '';
     let d;
     try { d = await api('/api/panel/analytics' + (qs.length ? '?' + qs.join('&') : '')); }
     catch (e) { body.innerHTML = '<div class="alert err">' + esc(e.message) + '</div>'; return; }
@@ -531,69 +549,108 @@
     if ($('anaFrom')) $('anaFrom').value = d.range.from;
     if ($('anaTo')) $('anaTo').value = d.range.to;
 
-    const today = d.today || { events: 0, visits: 0 };
-    const busiest = (d.days || []).reduce((m, x) => Math.max(m, (x.opens || 0) + (x.clicks || 0)), 0);
-    $('anaToday').textContent = num(today.events);
-    $('anaVisitsToday').textContent = num(today.visits);
-    $('anaVisitsWeek').textContent = num((d.week && d.week.visits) || 0);
-    $('anaUnique').textContent = num((d.range && d.range.visitors) || 0);
-    $('anaOpens').textContent = num((d.range && d.range.opens) || 0);
-    ringFill(today.events, Math.max(busiest, today.events, 1));
+    /* Today card: one unit, visits. The ring is today's visits against the
+       busiest day in the selected period, and the note says which day that is. */
+    const today = d.today || { visits: 0, opens: 0, clicks: 0 };
+    const days = d.days || [];
+    const busiest = days.reduce((m, x) => Math.max(m, x.visits || 0), 0);
+    const ringMax = Math.max(busiest, today.visits || 0);
+    $('anaToday').textContent = num(today.visits || 0);
+    ringFill(today.visits || 0, Math.max(ringMax, 1));
+    $('anaOpensToday').textContent = num(today.opens || 0);
+    $('anaClicksToday').textContent = num(today.clicks || 0);
+    const note = $('anaRingNote');
+    if (note) note.textContent = t('ana.ringNote').replace('{n}', num(ringMax));
 
-    const products = d.products || [];
+    /* Period card: the four figures for the selected range. */
+    const products = (d.products || []).slice().sort((x, y) =>
+      (y.clicks - x.clicks) || String(x.name || '').localeCompare(String(y.name || '')));
+    const clicksSum = products.reduce((sum, x) => sum + (x.clicks || 0), 0);
+    $('anaUnique').textContent = num((d.range && d.range.visitors) || 0);
+    $('anaVisits').textContent = num((d.range && d.range.visits) || 0);
+    $('anaOpens').textContent = num((d.range && d.range.opens) || 0);
+    $('anaClicks').textContent = num((d.range && d.range.clicks != null) ? d.range.clicks : clicksSum);
+
+    /* Order button clicks per product. A product with no clicks keeps its row
+       at zero: that is information, not something to hide. */
+    const maxC = products.reduce((m, x) => Math.max(m, x.clicks || 0), 0);
+    body.innerHTML = products.length
+      ? `<div class="ana-list">${products.map(x => anaRow(
+          esc(ar ? (x.name_ar || x.name) : x.name) +
+          (x.gone ? ' <span class="badge rejected">' + t('ana.removed') + '</span>' : ''),
+          x.clicks || 0, maxC)).join('')}</div>`
+      : `<div class="ana-empty">${t('ana.noClicks')}</div>`;
+
+    /* Pages opened. The path is a Latin run inside an Arabic page, so it is
+       isolated: without it the leading slash jumps to the other end. */
     const pages = d.pages || [];
-    body.innerHTML = `
-      <h3 class="ana-head">${t('ana.clicksHead')}</h3>
-      ${products.length ? `<div style="overflow:auto"><table>
-        <thead><tr><th>${t('ana.product')}</th><th>${t('ana.clicks')}</th></tr></thead><tbody>
-        ${products.map(x => `<tr>
-          <td>${esc(ar ? (x.name_ar || x.name) : x.name)}${x.gone ? ' <span class="badge rejected">' + t('ana.removed') + '</span>' : ''}</td>
-          <td class="mono">${num(x.clicks)}</td>
-        </tr>`).join('')}</tbody></table></div>`
-        : `<div class="alert warn">${t('ana.noClicks')}</div>`}
-      <h3 class="ana-head">${t('ana.pagesHead')}</h3>
-      ${pages.length ? `<div style="overflow:auto"><table>
-        <thead><tr><th>${t('ana.page')}</th><th>${t('ana.opens')}</th></tr></thead><tbody>
-        ${pages.map(x => `<tr><td class="mono">${esc(x.path)}</td><td class="mono">${num(x.opens)}</td></tr>`).join('')}</tbody></table></div>`
-        : `<div class="alert warn">${t('ana.noPages')}</div>`}
-    `;
+    const maxP = pages.reduce((m, x) => Math.max(m, x.opens || 0), 0);
+    if ($('anaPages')) $('anaPages').innerHTML = pages.length
+      ? `<div class="ana-list">${pages.map(x => anaRow(
+          '<bdi dir="ltr">' + esc(x.path) + '</bdi>', x.opens || 0, maxP, true)).join('')}</div>`
+      : `<div class="ana-empty">${t('ana.noPages')}</div>`;
   }
 
   if ($('anaPeriodBar')) {
-    $('anaPeriodBar').querySelectorAll('[data-ana]').forEach(b => {
-      b.onclick = () => {
-        const n = Number(b.dataset.ana) || 7;
+    $('anaPeriodBar').querySelectorAll('[data-ana]').forEach(btn => {
+      btn.onclick = () => {
+        anaPeriod = Number(btn.dataset.ana) || 7;
+        setPressed($('anaPeriodBar'), 'data-ana', anaPeriod);
         const to = new Date();
-        const from = new Date(Date.now() - (n - 1) * 86400000);
+        const from = new Date(Date.now() - (anaPeriod - 1) * 86400000);
         const iso = x => x.toISOString().slice(0, 10);
         loadAnalytics(iso(from), iso(to));
       };
     });
     ['anaFrom', 'anaTo'].forEach(id => {
       const el = $(id);
-      if (el) el.onchange = () => loadAnalytics($('anaFrom').value, $('anaTo').value);
+      if (el) el.onchange = () => {
+        $('anaPeriodBar').querySelectorAll('[data-ana]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        loadAnalytics($('anaFrom').value, $('anaTo').value);
+      };
     });
   }
 
   async function loadNotifs(filter){
     notifFilter = filter || 'all';
+    setPressed($('notifFilterBar'), 'data-notif', notifFilter);
     const out = $('notifsOut');
     out.innerHTML = '<p class="hint">' + t('common.loading') + '...</p>';
     try {
       const d = await api('/api/panel/notifications?filter=' + encodeURIComponent(notifFilter));
       const rows = d.notifications || [];
-      if (!rows.length){ out.innerHTML = '<div class="alert warn">' + t('panel.noNotifs') + '</div>'; return; }
-      out.innerHTML = `<div style="overflow:auto"><table>
+      if (!rows.length){ out.innerHTML = '<div class="ana-empty">' + t('panel.noNotifs') + '</div>'; return; }
+      const retry = n => n.status === 'failed' ? `<button class="icon-btn" data-retry="${n.id}">${t('panel.retry')}</button>` : '';
+
+      /* A phone gets two short lines per notification; a wide screen keeps the
+         full table. Both are in the DOM and CSS picks one. */
+      const cards = `<div class="notif-list">${rows.map(n => `<div class="notif">
+          <div class="notif-top">
+            <strong class="mono">${esc(n.kind)}</strong>
+            <span class="mono" title="${esc(utcTitle(n.ts))}">${esc(stamp(n.ts, true))}</span>
+          </div>
+          <div class="notif-sub">
+            ${n.ref ? `<span class="pill mono">${esc(n.ref)}</span>` : ''}
+            <span class="badge ${n.status === 'sent' ? 'confirmed' : 'rejected'}">${esc(n.status)}</span>
+            <span class="pill">${esc(n.channel)}</span>
+            ${n.attempts > 1 ? `<span class="hint">x${num(n.attempts)}</span>` : ''}
+            ${retry(n)}
+          </div>
+        </div>`).join('')}</div>`;
+
+      const table = `<div class="notif-table"><div style="overflow:auto"><table>
         <thead><tr><th>${t('panel.when')}</th><th>${t('panel.event')}</th><th>${t('panel.ref')}</th><th>${t('panel.channel')}</th><th>${t('panel.status')}</th><th>${t('panel.details')}</th><th></th></tr></thead><tbody>
         ${rows.map(n => `<tr>
           <td class="mono" title="${esc(utcTitle(n.ts))}">${esc(stamp(n.ts, true))}</td>
           <td class="mono">${esc(n.kind)}</td>
           <td class="mono">${esc(n.ref || '')}</td>
           <td>${esc(n.channel)}</td>
-          <td><span class="badge ${n.status === 'sent' ? 'confirmed' : 'rejected'}">${esc(n.status)}</span>${n.attempts > 1 ? ' <span class="hint">x' + n.attempts + '</span>' : ''}</td>
+          <td><span class="badge ${n.status === 'sent' ? 'confirmed' : 'rejected'}">${esc(n.status)}</span>${n.attempts > 1 ? ' <span class="hint">x' + num(n.attempts) + '</span>' : ''}</td>
           <td class="hint" style="max-width:320px">${esc(n.error || '')}</td>
-          <td>${n.status === 'failed' ? `<button class="icon-btn" data-retry="${n.id}">${t('panel.retry')}</button>` : ''}</td>
-        </tr>`).join('')}</tbody></table></div>`;
+          <td>${retry(n)}</td>
+        </tr>`).join('')}</tbody></table></div></div>`;
+
+      out.innerHTML = cards + table;
       out.querySelectorAll('[data-retry]').forEach(btn => btn.onclick = async () => {
         btn.disabled = true;
         try { await api('/api/panel/notifications/' + btn.dataset.retry + '/retry', { method: 'POST' }); await loadNotifs(notifFilter); await refreshBadge(); }
@@ -726,8 +783,9 @@
   ACTIONS.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('lAction').appendChild(o); });
   wireBans();
   wireDelete();
-  $('notifAll').onclick = () => loadNotifs('all');
-  $('notifFailed').onclick = () => loadNotifs('failed');
+  if ($('notifFilterBar')) $('notifFilterBar').querySelectorAll('[data-notif]').forEach(b => {
+    b.onclick = () => loadNotifs(b.dataset.notif);
+  });
   refreshBadge();
   $('applyLogs').onclick = () => { logsOffset = 0; loadLogs(); };
   $('resetLogs').onclick = () => { $('lActor').value=''; $('lAction').value=''; $('lQ').value=''; $('lFrom').value=''; $('lTo').value=''; logsOffset = 0; loadLogs(); };

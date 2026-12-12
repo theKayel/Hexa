@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Panel analytics + panel consistency pass  (design spec, Dec 2026)
+   Load AFTER app.css. Mobile first: every rule is outside a media query, so the
+   block renders the same at 390px and at 900px. Nothing here may live inside an
+   unclosed @media block.
+   ========================================================================== */
+
+/* --- page frame ----------------------------------------------------------- */
+.panel-main{padding:24px 20px 64px}
+@media(max-width:420px){.panel-main{padding:20px 16px 56px}}
+
+/* --- cards ---------------------------------------------------------------- */
+.ana-stack{display:grid;gap:12px}
+.ana-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+[data-theme="dark"] .ana-card{box-shadow:none}
+@media(min-width:560px){.ana-card{padding:20px}}
+
+.ana-kicker{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 12px;line-height:1.3}
+[dir="rtl"] .ana-kicker{font-size:13px;letter-spacing:0}
+
+/* --- today: ring + two figures ------------------------------------------- */
+.ana-today{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;align-items:center}
+.ana-ring{position:relative;width:92px;height:92px}
+.ana-ring svg{display:block;width:92px;height:92px;transform:rotate(-90deg)}
+.ana-track{stroke:var(--line)}
+.ana-fill{stroke:url(#anaGrad);transition:stroke-dashoffset .45s ease}
+#anaGrad stop:first-child{stop-color:var(--accent)}
+#anaGrad stop:last-child{stop-color:var(--accent-2)}
+.ana-ring-num{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;
+  gap:2px;text-align:center;padding:0 6px}
+.ana-ring-num strong{font-size:23px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.ana-ring-num span{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.15}
+[dir="rtl"] .ana-ring-num span{font-size:11.5px}
+
+.ana-mini{display:grid;gap:8px;min-width:0}
+.ana-mini div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.ana-mini span{font-size:12.5px;font-weight:600;color:var(--muted);min-width:0;line-height:1.3}
+[dir="rtl"] .ana-mini span{font-size:13.5px}
+.ana-mini strong{font-size:18px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+
+.ana-note{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);
+  font-size:11.5px;line-height:1.5;color:var(--muted)}
+[dir="rtl"] .ana-note{font-size:12.5px;line-height:1.7}
+
+@media(min-width:560px){
+  .ana-today{grid-template-columns:104px auto 1fr;gap:20px}
+  .ana-ring,.ana-ring svg{width:104px;height:104px}
+  .ana-ring-num strong{font-size:26px}
+  .ana-mini{grid-template-columns:auto auto;justify-content:start}
+  .ana-mini div{padding:12px 16px}
+}
+
+/* --- period control ------------------------------------------------------- */
+.ana-seg{display:inline-flex;gap:2px;padding:3px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:12px}
+.ana-seg button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;
+  color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+[dir="rtl"] .ana-seg button{font-size:14px}
+.ana-seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(16,40,90,.16)}
+[data-theme="dark"] .ana-seg button[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--accent) 26%,var(--surface-2));box-shadow:none;color:var(--text)}
+.ana-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.ana-filter{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:12px}
+.ana-range{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:0;flex:1 1 100%;min-width:0}
+@media(min-width:560px){.ana-range{flex:0 1 380px}}
+.ana-range .field{margin:0}
+.ana-range label{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+[dir="rtl"] .ana-range label{font-size:12.5px}
+.ana-range input[type=date]{height:42px;padding:0 10px;font-size:14px;border-radius:10px}
+[dir="rtl"] .ana-range input[type=date]{font-size:16px;padding:0 8px}
+
+/* --- period figures ------------------------------------------------------- */
+.ana-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.ana-tile{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.ana-tile span{display:block;font-size:12px;font-weight:600;color:var(--muted);line-height:1.35}
+[dir="rtl"] .ana-tile span{font-size:13px}
+.ana-tile strong{display:block;margin-top:6px;font-size:24px;font-weight:800;line-height:1.05;
+  font-variant-numeric:tabular-nums}
+@media(min-width:560px){.ana-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* --- section headings ----------------------------------------------------- */
+.ana-head{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted);margin:24px 0 8px}
+[dir="rtl"] .ana-head{font-size:13px;letter-spacing:0}
+
+/* --- lists (clicks per product, pages opened) ----------------------------- */
+.ana-list{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;box-shadow:var(--shadow)}
+[data-theme="dark"] .ana-list{box-shadow:none}
+.ana-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  column-gap:12px;row-gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.ana-row:first-child{border-top:0}
+.ana-name{min-width:0;font-size:14.5px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+[dir="rtl"] .ana-name{font-size:15px;line-height:1.6}
+.ana-name .badge{margin-inline-start:6px;vertical-align:2px}
+.ana-name.mono{font-size:13px}
+/* page paths are Latin runs: keep them left-to-right, but leave the cell aligned
+   to the row's start, so Arabic does not move the leading slash to the end */
+.ana-name bdi{direction:ltr;unicode-bidi:isolate}
+.ana-val{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
+.ana-val.zero{color:var(--muted);font-weight:700}
+.ana-bar{grid-column:1 / -1;display:flex;height:3px;border-radius:2px;
+  background:var(--line);overflow:hidden}
+.ana-bar i{display:block;height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+/* --- empty states --------------------------------------------------------- */
+.ana-empty{border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);
+  padding:20px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+[dir="rtl"] .ana-empty{font-size:14px;line-height:1.8}
+
+/* --- notifications list (phone: rows, wide: the existing table) ----------- */
+.notif{display:grid;gap:8px;padding:12px 16px;border-top:1px solid var(--line);min-width:0}
+.notif:first-child{border-top:0}
+.notif-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.notif-top strong{font-size:14px;font-weight:700;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+[dir="rtl"] .notif-top strong{font-size:15px}
+.notif-top .mono{font-size:11.5px;color:var(--muted);white-space:nowrap;flex:none}
+.notif-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.notif-sub .pill{font-size:11.5px;padding:2px 8px}
+.notif-sub .badge{font-size:11px}
+
+/* --- notifications: rows on a phone, the full table from 760px up --------- */
+#notifsOut .notif-list{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;box-shadow:var(--shadow)}
+[data-theme="dark"] #notifsOut .notif-list{box-shadow:none}
+#notifsOut .notif-table{display:none}
+@media(min-width:760px){
+  #notifsOut .notif-list{display:none}
+  #notifsOut .notif-table{display:block}
+}
+.notif-sub .icon-btn{height:28px;padding:0 10px;font-size:12px}
