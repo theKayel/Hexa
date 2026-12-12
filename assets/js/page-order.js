@@ -19,8 +19,12 @@ function statusBlock(o){
   const noteKey = labelKey + 'Note';
   const generic = t(noteKey);
   const note = own || ((generic && generic !== noteKey) ? generic : '');
-  return `<span class="badge ${cls}">${label === labelKey ? status : label}</span>` +
-    (note ? `<p class="st-note" style="color:var(--muted);margin:10px 0 0;text-align:start">${esc(note)}</p>` : '');
+  /* The note is a sentence, not a label: it wraps inside the row instead of
+     stretching the line, and it reads from the start of its own line. */
+  return `<span class="st-wrap" style="display:block;min-width:0;max-width:100%">` +
+    `<span class="badge ${cls}">${label === labelKey ? status : label}</span>` +
+    (note ? `<p class="st-note" style="color:var(--muted);margin:10px 0 0;text-align:start;overflow-wrap:anywhere;word-break:break-word">${esc(note)}</p>` : '') +
+    `</span>`;
 }
 
 /* The access code goes in a header, not in the invoice URL: a code in a query
@@ -98,7 +102,7 @@ function renderOrder(o){
         ${o.shipping > 0 ? `<div class="line"><span>${t('ck.ship')}</span><span style="color:var(--text)">${window.money(o.shipping)}</span></div>` : ''}
         <div class="line"><span>${t('common.total')}</span><span style="color:var(--text)">${window.money(o.total)}</span></div>
         ${o.method ? `<div class="line"><span>${t('order.method')}</span><span style="color:var(--text);display:inline-flex;align-items:center;gap:7px"><img src="assets/img/pm-${o.method}.png?v=2026-12-10-2541" alt="" width="20" height="20" style="border-radius:5px;flex:none">${o.method === 'instapay' ? t('pay.instapay') : t('pay.vodafone')}</span></div>` : ''}
-        <div class="line"><span>${t('order.status')}</span><span style="text-align:end">${statusBlock(o)}</span></div>
+        <div class="line"><span>${t('order.status')}</span><span style="text-align:end;min-width:0;flex:1">${statusBlock(o)}</span></div>
         <div class="line"><span>${t('ck.deliveryNote')}</span><span></span></div>
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
