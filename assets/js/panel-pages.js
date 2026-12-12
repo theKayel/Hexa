@@ -39,6 +39,8 @@
     'cp.tpl.redirect': 'Redirect to a link',
     'cp.tpl.vcard': 'Digital card (coming next)',
     'cp.tpl.menu': 'Menu (coming next)',
+    'cp.tpl.vcard.short': 'Digital card',
+    'cp.tpl.menu.short': 'Menu',
     'cp.name': 'Page name',
     'cp.nameHint': 'The name becomes the address. Renaming keeps every old link working.',
     'cp.dest': 'Destination link',
@@ -114,6 +116,8 @@
     'cp.tpl.redirect': 'تحويل إلى رابط',
     'cp.tpl.vcard': 'كارت رقمي (المرحلة الجاية)',
     'cp.tpl.menu': 'منيو (المرحلة الجاية)',
+    'cp.tpl.vcard.short': 'كارت رقمي',
+    'cp.tpl.menu.short': 'منيو',
     'cp.name': 'اسم الصفحة',
     'cp.nameHint': 'الاسم بيتحول لعنوان الصفحة. تغيير الاسم بيخلي كل الروابط القديمة شغالة.',
     'cp.dest': 'رابط التحويل',
@@ -208,6 +212,15 @@
     if (ms <= 0) return T('cp.expired');
     const m = Math.floor(ms / 60000);
     const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
+    /* Arabic keeps its own digits and words, the way the store does. */
+    if (isAr()){
+      const n = x => (window.num ? window.num(String(x)) : String(x));
+      const parts = [];
+      if (d) parts.push(n(d) + ' يوم');
+      if (h) parts.push(n(h) + ' ساعة');
+      if (mi) parts.push(n(mi) + ' دقيقة');
+      return parts.length ? parts.join(' ') : 'أقل من دقيقة';
+    }
     if (d > 0) return d + 'd ' + h + 'h ' + mi + 'm';
     if (h > 0) return h + 'h ' + mi + 'm';
     if (mi > 0) return mi + 'm';
@@ -260,6 +273,8 @@
       .cp-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
       .cp-tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;word-break:break-all;background:var(--bg,#f4f7fd);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;direction:ltr;text-align:left}
       .cp-ext{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      #cpDlgBody input.cp-inp{width:100%;box-sizing:border-box;height:44px;padding:0 12px;border:1px solid var(--line);
+        border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px}
       .cp-audit{font-size:12.5px;color:var(--muted);margin-top:16px}
       .cp-audit li{margin:2px 0}
       @media(max-width:520px){.cp-ext{grid-template-columns:1fr}}
@@ -339,6 +354,23 @@
     return `<span class="cp-pill ${live ? 'on' : 'off'}">${esc(live ? T('cp.status.active') : T('cp.status.ended'))}</span>`;
   }
 
+  /* One line, one meaning: "Permanent", or "left 29d 16h 47m", or "Expired". */
+  function metaLabel(p){
+    const expired = !p.permanent && (p.expires_at || 0) <= Date.now();
+    const attrs = `data-exp="${p.expires_at == null ? '' : esc(p.expires_at)}" data-perm="${p.permanent ? '1' : '0'}"`;
+    if (p.permanent) return `<b ${attrs}>${esc(T('cp.permanent'))}</b>`;
+    const label = expired ? '' : T('cp.remaining');
+    return (label ? esc(label) + ' ' : '') +
+      `<b ${attrs} class="${expired ? 'cp-dead' : ''}">${esc(remain((p.expires_at || 0) - Date.now()))}</b>`;
+  }
+
+  function templateLabel(p){
+    if (p.template === 'redirect') return T('cp.tpl.redirect');
+    if (p.template === 'vcard') return T('cp.tpl.vcard.short');
+    if (p.template === 'menu') return T('cp.tpl.menu.short');
+    return p.template;
+  }
+
   function renderList(){
     const box = $('cpList');
     if (!box) return;
@@ -362,10 +394,8 @@
         </div>
         <div class="cp-url">${esc(p.url)}</div>
         <div class="cp-meta">
-          <span>${esc(p.permanent ? T('cp.permanent') : T('cp.remaining'))}
-            <b data-exp="${p.expires_at == null ? '' : esc(p.expires_at)}" data-perm="${p.permanent ? '1' : '0'}"
-               class="${!p.permanent && (p.expires_at || 0) <= Date.now() ? 'cp-dead' : ''}">${esc(p.permanent ? T('cp.permanent') : remain((p.expires_at || 0) - Date.now()))}</b></span>
-          <span>${esc(p.template === 'redirect' ? T('cp.tpl.redirect') : p.template)}</span>
+          <span>${metaLabel(p)}</span>
+          <span>${esc(templateLabel(p))}</span>
         </div>
         <div class="cp-actions">
           <button class="icon-btn" type="button" data-act="rename">${T('cp.rename')}</button>
@@ -435,7 +465,7 @@
         <input id="cpName" type="text" maxlength="${NAME_MAX}" autocomplete="off" spellcheck="false">
         <p class="hint">${T('cp.nameHint')}</p></div>
       <div class="field" id="cpDestField"><label for="cpDest">${T('cp.dest')}</label>
-        <input id="cpDest" type="url" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" dir="ltr">
+        <input id="cpDest" class="cp-inp" type="url" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" dir="ltr">
         <p class="hint">${T('cp.destHint')}</p></div>
       <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
           <input id="cpPerm" type="checkbox" checked style="width:auto"> ${T('cp.perm')}</label>
