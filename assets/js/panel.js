@@ -247,7 +247,7 @@
     if (b.dataset.tab === 'logs') loadLogs();
     if (b.dataset.tab === 'bans') loadBans();
     if (b.dataset.tab === 'notifs') { loadNotifs(notifFilter); markSeen(); }
-    if (b.dataset.tab === 'orders') { markSeen(); }
+    if (b.dataset.tab === 'orders') { markOrdersSeen(); }
     autoRefresh();
     if (b.dataset.tab === 'settings') loadSettings();
     if (b.dataset.tab === 'security') loadSecurity();
@@ -456,7 +456,7 @@
 
   function setBadge(el, n, title){
     if (!el) return;
-    if (n > 0){ el.textContent = n; el.style.display = 'inline-block'; el.title = title; }
+    if (n > 0){ el.textContent = n > 9 ? '9+' : String(n); el.style.display = 'inline-block'; el.title = title; }
     else { el.style.display = 'none'; }
   }
 
@@ -466,11 +466,21 @@
         api('/api/panel/orders?status=pending&limit=1'),
         api('/api/panel/notifications?filter=failed')
       ]);
-      setBadge($('ordersBadge'), orders.total || 0, t('panel.newOrders'));
+      /* Orders nobody has opened the list to see yet; falls back to the waiting
+         count if the worker in front of the panel predates the unseen count. */
+      setBadge($('ordersBadge'), Number(orders.unseen != null ? orders.unseen : orders.total) || 0, t('panel.newOrders'));
       /* The dot counts notifications nobody has looked at yet, not undelivered
          ones: it is the unread marker, so opening the list clears it. */
       setBadge($('notifBadge'), Number(notifs.unseen) || 0, t('panel.notifs'));
     } catch (e) {}
+  }
+
+  async function markOrdersSeen(){
+    /* Opening the list clears the Orders dot at once, then tells the server the
+       list has been read so it stays clear on the next load. */
+    setBadge($('ordersBadge'), 0);
+    try { await api('/api/panel/orders/seen', { method: 'POST' }); } catch (e) {}
+    refreshBadge();
   }
 
   async function markSeen(){
