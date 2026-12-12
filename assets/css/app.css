@@ -447,7 +447,7 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
   .odetail td{display:inline;padding:0;border:0;white-space:normal}
   .odetail td:first-child{font-weight:600}
   .odetail td:nth-child(2){color:var(--muted);margin-inline-start:4px}
-  .odetail td:last-child{display:block;margin-top:1px;text-align:end;white-space:nowrap;font-weight:600;font-size:10.5px}
+  .odetail td:last-child{display:block;margin-top:1px;padding-inline-end:4px;text-align:end;white-space:nowrap;font-weight:600;font-size:10.5px}
   /* A note longer than the screen keeps a visible edge and scrolls rather than
      ending in a half line. */
   .odetail textarea{max-height:320px}
