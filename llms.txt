@@ -1,0 +1,34 @@
+# HexaGO Solutions
+
+HexaGO Solutions (هيكسا) is a small Egyptian business in Mansoura, Dakahlia, Egypt. It prints NFC cards, NFC stickers, NFC medals and NFC wristbands, and sets up the link each one opens when a phone taps it.
+
+- Website: https://hexagosolutions.tech/
+- Phone and WhatsApp: +201556245123
+- Email: info@hexagosolutions.tech
+- Location: Mansoura, Dakahlia, Egypt. Online orders only; there is no walk-in shop.
+- Delivery: to every governorate in Egypt, 7 to 14 working days after the payment is confirmed.
+- Payment: prepaid only, by InstaPay, Vodafone Cash or bank transfer. Nothing is charged automatically and there is no cash on delivery.
+- Languages: Arabic and English.
+- Orders: https://hexagosolutions.tech/contact
+
+## What the products are
+
+Every product is an NTAG215 NFC tag with one link written to it. A phone taps it and the link opens in the browser: a business card, a menu, a social profile, a review page or any URL. No app is needed, there is no battery, and the tag cannot be recharged.
+
+- Hexa Card: NFC business card, 199 EGP.
+- Hexa Card (Custom): the card printed with the buyer's own logo, 299 EGP.
+- Hexa Medal: NFC medal, 250 EGP.
+- Hexa Wristband: NFC wristband for events, 280 EGP.
+- Hexa Package: card and medal together, 400 EGP; with a custom logo, 480 EGP.
+- White NFC: blank white NFC card for printing, 30 EGP.
+- NFC Sticker (Clear): clear NFC sticker, 40 EGP.
+- NFC Sticker (Anti-metal): NFC sticker for metal surfaces, 60 EGP.
+
+Bulk orders cost less per piece. The exact price for a quantity is shown on each product page: https://hexagosolutions.tech/product?id=hexa-card
+
+## Common questions
+
+- Does it need an app? No. The phone opens the link in its browser.
+- Can the logo be printed? Yes, on the custom products, from artwork the buyer sends.
+- Can the link be changed later? Tell us the link when ordering. A different link afterwards is not always possible; we confirm before changing anything.
+- Where do you deliver? Every governorate in Egypt, including Mansoura and the rest of Dakahlia.
