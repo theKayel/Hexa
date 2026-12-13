@@ -6,7 +6,7 @@ HexaGO Solutions (هيكسا) is a small Egyptian business in Mansoura, Dakahlia
 - Phone and WhatsApp: +201556245123
 - Email: info@hexagosolutions.tech
 - Location: Mansoura, Dakahlia, Egypt. Online orders only; there is no walk-in shop.
-- Delivery: to every governorate in Egypt, 7 to 14 working days after the payment is confirmed.
+- Delivery: to the governorates HexaGO serves in Egypt, 7 to 14 working days after the payment is confirmed. The checkout shows whether a governorate is covered and the delivery cost before payment; North Sinai, South Sinai and New Valley are not covered.
 - Payment: prepaid only, by InstaPay, Vodafone Cash or bank transfer. Nothing is charged automatically and there is no cash on delivery.
 - Languages: Arabic and English.
 - Orders: https://hexagosolutions.tech/contact
@@ -31,4 +31,4 @@ Bulk orders cost less per piece. The exact price for a quantity is shown on each
 - Does it need an app? No. The phone opens the link in its browser.
 - Can the logo be printed? Yes, on the custom products, from artwork the buyer sends.
 - Can the link be changed later? Tell us the link when ordering. A different link afterwards is not always possible; we confirm before changing anything.
-- Where do you deliver? Every governorate in Egypt, including Mansoura and the rest of Dakahlia.
+- Where do you deliver? To the governorates HexaGO serves in Egypt, including Mansoura and the rest of Dakahlia; the checkout shows whether a governorate is covered. North Sinai, South Sinai and New Valley are not covered.
