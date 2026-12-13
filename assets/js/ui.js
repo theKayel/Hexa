@@ -276,7 +276,7 @@
       return;
     }
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('/sw-v3.js?v=2026-12-13-1205', { scope: '/' }).catch(function(){});
+      navigator.serviceWorker.register('/sw-v3.js?v=2026-12-13-1210', { scope: '/' }).catch(function(){});
     });
   }
 
