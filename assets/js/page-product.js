@@ -2,7 +2,7 @@ const qs = new URLSearchParams(location.search);
 /* A product page can name its product in the page itself (/product/<id>/), so the
    address stays clean and still opens the right card. The ?id= form keeps working
    for every link that already carries it. */
-const baseId = qs.get('id') || window.HEXA_STATIC_ID || null;
+const baseId = qs.get('id') || document.body.getAttribute('data-product') || null;
 /* The variant is named in the URL so a refresh keeps it. It cannot be "v": that
    is the cache-busting version parameter used on every link on this site, and
    ?v=2026-... would be read as a product id. */
