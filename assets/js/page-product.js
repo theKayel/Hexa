@@ -1,5 +1,8 @@
 const qs = new URLSearchParams(location.search);
-const baseId = qs.get('id');
+/* A product page can name its product in the page itself (/product/<id>/), so the
+   address stays clean and still opens the right card. The ?id= form keeps working
+   for every link that already carries it. */
+const baseId = qs.get('id') || window.HEXA_STATIC_ID || null;
 /* The variant is named in the URL so a refresh keeps it. It cannot be "v": that
    is the cache-busting version parameter used on every link on this site, and
    ?v=2026-... would be read as a product id. */
@@ -107,6 +110,40 @@ function uploadBlock(p){
     </div>`;
 }
 
+/* One address per product: the static page at /product/<id>/ is what search
+   engines index, so the ?id= form and a chosen variant point their canonical
+   there instead of at the product shell. */
+function setCanonical(b){
+  const link = document.querySelector('link[rel="canonical"]');
+  if (!link || !b) return;
+  const base = b.variant_of || b.id;
+  if (!(window.HEXA_CATALOG || []).find(x => x.id === base)) return;
+  link.setAttribute('href', 'https://hexagosolutions.tech/product/' + base + '/');
+}
+
+/* The offer in the structured data carries the price the API just sent, so the
+   number in the markup is always the number the page shows. A product with no
+   price from the API gets no offer, never a guessed one. */
+function setOffers(p, calc){
+  const el = document.getElementById('hexaLd');
+  if (!el || !calc || calc.contact || calc.unavailable) return;
+  const unit = calc.unit != null ? calc.unit : (p.price != null ? p.price : null);
+  if (unit == null) return;
+  let data;
+  try { data = JSON.parse(el.textContent); } catch (e) { return; }
+  const prod = (data['@graph'] || []).find(x => x && x['@type'] === 'Product');
+  if (!prod) return;
+  const lo = p.min != null ? Number(p.min) : 1;
+  prod.offers = Object.assign({}, prod.offers, {
+    price: String(unit),
+    priceCurrency: 'EGP',
+    availability: 'https://schema.org/InStock',
+    url: 'https://hexagosolutions.tech/product/' + (p.variant_of || p.id) + '/',
+    eligibleQuantity: { '@type': 'QuantitativeValue', minValue: lo, unitText: 'piece' }
+  });
+  el.textContent = JSON.stringify(data);
+}
+
 function render(){
   const box = document.getElementById('pdp');
   /* catalog.js may still have been fetching when this file ran, so look the product
@@ -114,7 +151,22 @@ function render(){
   const b = baseEntry();
   /* Switched off in the panel: the product is not in the shop, so its page must
      not sell it either. The same answer as an id that does not exist. */
-  if (!b || b.hidden){ box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="/">' + t('common.home') + '</a></p>'; return; }
+  if (!b || b.hidden){
+    /* /product with no id is not a dead end: it lists the shop, in the page
+       language, with one link per product page. */
+    if (!baseId){
+      const list = (window.HEXA_CATALOG || []).filter(x => !x.variant_of && !x.hidden);
+      box.innerHTML = '<div class="seo-more" style="padding-block:0"><h1>' + t('home.shop.title') + '</h1>'
+        + '<p class="lead">' + t('home.shop.sub') + '</p><div class="seo-rel">'
+        + list.map(x => '<a href="/product/' + x.id + '/">' + t('p.' + x.id + '.name') + '</a>').join('')
+        + '</div></div>';
+      return;
+    }
+    box.innerHTML = '<p style="padding-block:60px">' + t('common.noresults') + ' <a href="/">' + t('common.home') + '</a></p>'; return;
+  }
+  /* One address per product: the static page is what search engines index, so
+     the ?id= form and a chosen variant both point their canonical at it. */
+  setCanonical(b);
   const p = current() || b;
   /* The tab title and the description follow the card, in both languages. The
      catalogue merges the live name and description into the dictionaries under
@@ -144,6 +196,9 @@ function render(){
   const hi = p.max != null ? Number(p.max) : 99;
   qty = Math.min(Math.max(lo, 1), hi);
   const calc = window.HEXA_priceFor(p.id, qty);
+  /* The offer in the structured data carries the price the API just sent, so the
+     number in the markup is always the number on the page. */
+  setOffers(p, calc);
   let priceHtml, buyHtml, totalHtml = '';
   const totalLine = (amount, c) => `<div class="total-line"><span>${t('common.total')}${offBadge(c)}</span>
       <strong id="totalOut">${priceOk ? window.money(amount) : '&#8212;'}${wasTotal(c)}</strong></div>`;
