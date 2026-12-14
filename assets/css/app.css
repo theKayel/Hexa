@@ -464,3 +464,12 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
    so the card needs its own padding or the text sits flush on the border. */
 #amountCard{padding:16px 18px}
 @media(max-width:420px){#amountCard{padding:14px 14px}}
+
+/* Prose inside a .block section: the Arabic landing page uses it for the
+   use cases, the delivery notes and the questions, so those blocks read like the
+   rest of the site instead of carrying their own type. */
+.rich{max-width:62em}
+.rich h3{font-size:16px;margin:20px 0 4px}
+.rich p{color:var(--muted);line-height:1.85;margin:0 0 10px}
+.rich ul{margin:0 0 12px;padding-inline-start:22px;color:var(--muted);line-height:1.85}
+.rich li{margin-bottom:8px}
