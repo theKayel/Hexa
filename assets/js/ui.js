@@ -398,7 +398,7 @@
         const banded = (p.type === 'tier' || p.type === 'ladder') && p.tiers && p.tiers[0];
         const price = banded ? window.money(p.tiers[0][2])
           : p.type === 'contact' ? window.t('product.quote') : window.money(p.price);
-        return `<a class="hdr-hit" href="/product?id=${encodeURIComponent(p.id)}">
+        return `<a class="hdr-hit" href="/product/${encodeURIComponent(p.id)}/">
           <img src="${p.img}" alt="" width="44" height="44">
           <span class="hdr-hit-t"><strong>${window.t('p.' + p.id + '.name')}</strong><em>${price}</em></span></a>`;
       }).join('') : `<div class="hdr-none">${window.t('common.noresults')}</div>`;
