@@ -134,13 +134,15 @@ function setOffers(p, calc){
   const prod = (data['@graph'] || []).find(x => x && x['@type'] === 'Product');
   if (!prod) return;
   const lo = p.min != null ? Number(p.min) : 1;
-  prod.offers = Object.assign({}, prod.offers, {
+  prod.offers = {
+    '@type': 'Offer',
     price: String(unit),
     priceCurrency: 'EGP',
     availability: 'https://schema.org/InStock',
     url: 'https://hexagosolutions.tech/product/' + (p.variant_of || p.id) + '/',
+    seller: { '@id': 'https://hexagosolutions.tech/#org' },
     eligibleQuantity: { '@type': 'QuantitativeValue', minValue: lo, unitText: 'piece' }
-  });
+  };
   el.textContent = JSON.stringify(data);
 }
 
