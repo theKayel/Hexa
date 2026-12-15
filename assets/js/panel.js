@@ -937,9 +937,9 @@
 
   /* ---------- boot ---------- */
   async function start(){
+    show('app');
     try {
       const me = await api('/api/panel/me');
-      show('app');
       $('whoami').textContent = me.user;
       const banner = $('totpBanner');
       if (banner && me.totp){
