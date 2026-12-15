@@ -473,3 +473,88 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
 .rich p{color:var(--muted);line-height:1.85;margin:0 0 10px}
 .rich ul{margin:0 0 12px;padding-inline-start:22px;color:var(--muted);line-height:1.85}
 .rich li{margin-bottom:8px}
+
+/* ---------- Home hero, direction 1: the card under studio light ----------
+   A dark stage behind the real product photo, one headline, one button. The
+   colours are fixed rather than theme variables on purpose: the section keeps
+   the same dark look in light mode and in dark mode, so the photo and the type
+   keep the contrast they were designed with. Every rule below is scoped to the
+   hero or to the strip under it, so no other page or section is affected. */
+.hero-studio{
+  position:relative;overflow:hidden;color:#eaf1ff;
+  background:
+    radial-gradient(900px 420px at 78% -14%, rgba(37,99,235,.40), transparent 62%),
+    radial-gradient(620px 340px at 8% 110%, rgba(6,182,212,.18), transparent 66%),
+    linear-gradient(180deg,#070d18 0%,#0a1424 52%,#070d18 100%);
+  border-bottom:1px solid rgba(120,160,220,.16);
+}
+.hero-studio .wrap{padding:54px 20px 50px}
+.hs-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:44px;align-items:center}
+.hs-copy{min-width:0}
+.hs-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+  border:1px solid rgba(96,165,250,.38);background:rgba(37,99,235,.16);
+  color:#cfe1ff;font-size:12.5px;font-weight:700}
+.hs-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:#22d3ee;box-shadow:0 0 10px #22d3ee}
+.hero-studio h1{margin:20px 0 0;font-size:clamp(29px,3.6vw,44px);line-height:1.14;
+  letter-spacing:-.02em;color:#fff;font-weight:800;max-width:16em}
+.hs-grad{background:linear-gradient(92deg,#60a5fa,#22d3ee);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.hs-sub{margin:18px 0 0;color:#a9bcd8;font-size:17px;line-height:1.75;max-width:33em}
+.hs-cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:30px}
+.hs-btn{height:54px;padding:0 30px;font-size:16px;border-radius:14px;background:#2563eb;
+  color:#fff;border:0;box-shadow:0 14px 30px rgba(37,99,235,.38)}
+.hs-btn:hover{background:#1d4ed8;color:#fff;text-decoration:none;filter:none}
+.hs-price{display:flex;flex-direction:column;gap:3px;line-height:1.35}
+.hs-price-main{font-size:20px;font-weight:800;color:#fff}
+.hs-price-note{font-size:13.5px;color:#93a8c7}
+.hs-trust{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;
+  margin:30px 0 0;padding:22px 0 0;border-top:1px solid rgba(120,160,220,.16);
+  color:#93a8c7;font-size:12.5px}
+.hs-trust li{display:flex;align-items:center;gap:8px}
+.hs-trust li::before{content:"";flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:rgba(96,165,250,.8)}
+.hs-shot{position:relative;margin:0;border-radius:20px;overflow:hidden;
+  border:1px solid rgba(140,180,240,.20);box-shadow:0 30px 70px rgba(0,0,0,.55);background:#0b1424}
+.hs-shot img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.hs-tap{position:absolute;inset-inline-start:16px;bottom:16px;display:flex;align-items:center;gap:9px;
+  padding:10px 15px;border-radius:12px;background:rgba(7,13,24,.86);-webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);border:1px solid rgba(140,180,240,.22);color:#dbe7fb;font-size:13px;font-weight:700}
+.hs-tap svg{width:16px;height:16px;color:#60a5fa;flex:0 0 auto}
+/* the strip under the hero: what every order carries */
+.hero-strip{background:#08101d;border-bottom:1px solid rgba(120,160,220,.16);color:#c8d7ee}
+.hero-strip .wrap{padding:26px 20px 28px}
+.hs-strip-title{margin:0 0 16px;font-size:12.5px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:#7f93b3}
+.hs-strip-list{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px 26px;margin:0;padding:0}
+.hs-strip-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.55}
+.hs-strip-list li::before{content:"";flex:0 0 auto;width:18px;height:18px;margin-top:2px;border-radius:50%;
+  background-color:rgba(34,211,238,.14);border:1px solid rgba(34,211,238,.45);
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.7 8.6 9.6 3.4' fill='none' stroke='%2322d3ee' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:center;background-size:11px 11px}
+/* Arabic joins its letters, so the tracking that flatters Latin is dropped here,
+   and the Arabic type runs a step larger with looser leading. */
+[dir="rtl"] .hero-studio h1{letter-spacing:0;font-size:clamp(28px,3.6vw,44px);line-height:1.36}
+[dir="rtl"] .hs-sub{font-size:17.5px;line-height:1.9}
+[dir="rtl"] .hs-strip-title{letter-spacing:0;text-transform:none;font-size:13.5px}
+[dir="rtl"] .hs-strip-list li{font-size:14.5px;line-height:1.7}
+@media(max-width:980px){
+  .hero-studio .wrap{padding:42px 20px 42px}
+  .hs-grid{grid-template-columns:1fr;gap:34px}
+  .hs-strip-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [dir="rtl"] .hero-studio h1{font-size:clamp(28px,5.4vw,40px)}
+}
+@media(max-width:620px){
+  .hero-studio .wrap{padding:32px 20px 34px}
+  .hero-studio h1{font-size:clamp(27px,7.6vw,34px);line-height:1.16}
+  [dir="rtl"] .hero-studio h1{font-size:clamp(26px,7.2vw,32px);line-height:1.45}
+  .hs-chip{font-size:11.5px;padding:6px 12px}
+  .hs-sub{font-size:15.5px;line-height:1.8}
+  [dir="rtl"] .hs-sub{font-size:16px;line-height:1.9}
+  .hs-cta{gap:14px;margin-top:24px}
+  .hs-btn{width:100%;height:52px;font-size:15.5px}
+  .hs-price-main{font-size:18px}
+  .hs-trust{gap:8px 14px;font-size:12.5px;margin-top:24px;padding-top:18px}
+  .hs-strip-list{grid-template-columns:1fr;gap:12px}
+  .hero-strip .wrap{padding:22px 20px 24px}
+  .hs-tap{inset-inline-start:12px;bottom:12px;font-size:12px;padding:8px 12px}
+}
