@@ -539,23 +539,37 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
 [dir="rtl"] .hs-strip-title{letter-spacing:0;text-transform:none;font-size:13.5px}
 [dir="rtl"] .hs-strip-list li{font-size:14.5px;line-height:1.7}
 @media(max-width:980px){
-  .hero-studio .wrap{padding:42px 20px 42px}
-  .hs-grid{grid-template-columns:1fr;gap:34px}
+  .hero-studio .wrap{padding:34px 20px 34px}
+  .hs-grid{grid-template-columns:1fr;gap:26px}
   .hs-strip-list{grid-template-columns:repeat(2,minmax(0,1fr))}
   [dir="rtl"] .hero-studio h1{font-size:clamp(28px,5.4vw,40px)}
 }
+/* The hero on a phone: every part kept, the space between the parts cut, and the
+   card photo shown as a band rather than a full 4:3 block, so the products start
+   on the first screen instead of three screens down. */
 @media(max-width:620px){
-  .hero-studio .wrap{padding:32px 20px 34px}
-  .hero-studio h1{font-size:clamp(27px,7.6vw,34px);line-height:1.16}
-  [dir="rtl"] .hero-studio h1{font-size:clamp(26px,7.2vw,32px);line-height:1.45}
-  .hs-chip{font-size:11.5px;padding:6px 12px}
-  .hs-sub{font-size:15.5px;line-height:1.8}
-  [dir="rtl"] .hs-sub{font-size:16px;line-height:1.9}
-  .hs-cta{gap:14px;margin-top:24px}
-  .hs-btn{width:100%;height:52px;font-size:15.5px}
-  .hs-price-main{font-size:18px}
-  .hs-trust{gap:8px 14px;font-size:12.5px;margin-top:24px;padding-top:18px}
-  .hs-strip-list{grid-template-columns:1fr;gap:12px}
-  .hero-strip .wrap{padding:22px 20px 24px}
-  .hs-tap{inset-inline-start:12px;bottom:12px;font-size:12px;padding:8px 12px}
+  .hero-studio .wrap{padding:14px 20px 12px}
+  .hs-grid{gap:14px}
+  .hs-chip{padding:5px 11px;font-size:11px;gap:6px}
+  .hero-studio h1{margin-top:8px;font-size:clamp(24px,6.8vw,29px);line-height:1.12}
+  [dir="rtl"] .hero-studio h1{font-size:clamp(23px,6.6vw,28px);line-height:1.32}
+  .hs-sub{margin-top:8px;font-size:14px;line-height:1.55}
+  [dir="rtl"] .hs-sub{font-size:14.5px;line-height:1.62}
+  .hs-cta{gap:8px;margin-top:12px}
+  .hs-btn{width:100%;height:48px;font-size:15px}
+  .hs-price{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+  .hs-price-main{font-size:16.5px}
+  .hs-price-note{font-size:12px}
+  .hs-trust{margin-top:10px;padding-top:10px;gap:4px 10px;font-size:11.5px}
+  /* the card keeps its shape: the band crops the studio around it, never the card */
+  .hs-shot img{height:222px;aspect-ratio:auto;object-fit:cover;object-position:center}
+  .hs-tap{inset-inline-start:10px;bottom:10px;padding:6px 10px;font-size:11.5px;gap:6px}
+  .hs-tap svg{width:14px;height:14px}
+  .hero-strip .wrap{padding:20px 20px 22px}
+  .hs-strip-title{margin-bottom:12px}
+  .hs-strip-list{grid-template-columns:1fr;gap:10px}
+  /* the sections under the hero sit closer together on a phone */
+  section.block-home{padding:22px 0}
+  section.block-home .sec{margin-bottom:4px;font-size:20px}
+  section.block-home .sec-sub{margin-bottom:14px;font-size:13.5px}
 }
