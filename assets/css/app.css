@@ -531,6 +531,7 @@ header.site .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;height:a
   background-color:rgba(34,211,238,.14);border:1px solid rgba(34,211,238,.45);
   background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.7 8.6 9.6 3.4' fill='none' stroke='%2322d3ee' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:center;background-size:11px 11px}
+.hs-strip-list .hs-ico{flex:0 0 auto;width:15px;height:15px;margin-top:3px;color:#22d3ee}
 /* Arabic joins its letters, so the tracking that flatters Latin is dropped here,
    and the Arabic type runs a step larger with looser leading. */
 [dir="rtl"] .hero-studio h1{letter-spacing:0;font-size:clamp(28px,3.6vw,44px);line-height:1.36}
