@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>الفلاسفة الآكلون: عرض حي</title>
+<style>
+@font-face{
+  font-family:"Cairo Arabic";
+  src:url("/assets/fonts/cairo-arabic.woff2") format("woff2");
+  font-weight:200 1000;font-style:normal;font-display:swap;
+}
+:root{
+  --bg:#070b16; --surface:#0e1526; --surface-2:#131c31; --line:#1e2a44;
+  --text:#e8eefb; --muted:#9aabc7; --accent:#3b82f6; --accent-2:#22d3ee;
+  --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+  --radius:14px; --shadow:0 12px 34px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 420px at 88% -8%, rgba(59,130,246,.20), transparent 62%),
+    radial-gradient(760px 380px at 6% 0%, rgba(34,211,238,.14), transparent 64%),
+    var(--bg);
+  color:var(--text); min-height:100vh;
+  font-family:"Cairo Arabic","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+.page{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+.head h1{font-size:clamp(24px,3.4vw,34px);margin:0 0 8px;letter-spacing:-.01em}
+.head p{margin:0 0 22px;color:var(--muted);max-width:52em;font-size:15.5px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.banner{
+  display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:14px;font-weight:700;
+  border-bottom:1px solid var(--line);background:var(--surface-2);color:var(--muted)
+}
+.banner .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.banner.is-running{color:var(--accent-2)}
+.banner.is-running .dot{background:var(--accent-2);box-shadow:0 0 0 4px rgba(34,211,238,.16)}
+.banner.is-done{color:var(--ok)}
+.banner.is-done .dot{background:var(--ok)}
+.banner.is-dead{color:#fff;background:linear-gradient(92deg,rgba(239,68,68,.30),rgba(239,68,68,.12))}
+.banner.is-dead .dot{background:var(--danger);box-shadow:0 0 0 4px rgba(239,68,68,.25)}
+#scene{display:block;width:100%;height:auto;padding:6px 6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px 16px;color:var(--muted);font-size:12.5px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.lg-think i{background:#64748b}.lg-wait i{background:var(--warn)}
+.lg-hold i{background:var(--accent)}.lg-eat i{background:var(--ok)}
+.console-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);font-size:13.5px;font-weight:700;color:var(--muted)}
+#log{
+  margin:0;padding:14px 16px;height:520px;overflow:auto;direction:ltr;text-align:left;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:12.8px;line-height:1.75;color:#cfe0ff;white-space:pre-wrap;word-break:break-word;
+  background:linear-gradient(180deg,rgba(59,130,246,.06),transparent 90px)
+}
+#log .ln{display:inline}
+#log .ln.wait{color:#fbbf24}
+#log .ln.eat{color:#86efac}
+#log .ln.down{color:#9aabc7}
+#log .ln.done{color:#22d3ee;font-weight:700}
+#log .ln.dead{color:#fca5a5;font-weight:700}
+@media(max-width:900px){#log{height:300px}}
+.head .note{color:var(--muted);font-size:13px;border-inline-start:3px solid var(--accent);padding:8px 12px;margin:-8px 0 22px;max-width:62em;background:rgba(59,130,246,.07);border-radius:0 10px 10px 0}
+.source{margin-top:18px}
+.source .tag{font:700 11.5px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--accent-2);background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.28);border-radius:8px;padding:4px 8px}
+#cs{margin:0;padding:16px;max-height:460px;overflow:auto;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.6px;line-height:1.7;color:#cfe0ff;background:transparent;tab-size:4;white-space:pre}
+@media(max-width:900px){#cs{max-height:320px;font-size:12px}}
+.controls{margin:0 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.fields{grid-template-columns:1fr}}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.field input,.field select{
+  width:100%;height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--text);font-family:inherit;font-size:14px;font-weight:600
+}
+.field select{cursor:pointer}
+.field input:focus,.field select:focus{outline:2px solid rgba(59,130,246,.45);outline-offset:1px;border-color:var(--accent)}
+.field input[type=number]{direction:ltr;text-align:left}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;
+  border-radius:12px;border:1px solid transparent;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer
+}
+.btn-primary{background:linear-gradient(92deg,var(--accent),var(--accent-2));color:#04121f;box-shadow:0 8px 22px rgba(59,130,246,.30)}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-ghost{background:var(--surface-2);color:var(--text);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;filter:grayscale(.3)}
+.btn-sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:9px}
+/* board */
+#scene .ring{fill:var(--surface-2);stroke:var(--line);stroke-width:2;transition:stroke .18s ease,fill .18s ease}
+#scene .phil .num{fill:var(--text);font:800 20px/1 "Cairo Arabic",system-ui,sans-serif;text-anchor:middle}
+#scene .phil .st{fill:var(--muted);font:700 13px/1 "Cairo Arabic",system-ui,sans-serif;text-anchor:middle;
+  paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+#scene .phil .nm{fill:var(--muted);font:700 11px/1 "Cairo Arabic",system-ui,sans-serif;text-anchor:middle;
+  paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+#scene .phil[data-s="thinking"] .ring{stroke:#3f4d68}
+#scene .phil[data-s="waiting"] .ring{stroke:var(--warn);fill:rgba(245,158,11,.14)}
+#scene .phil[data-s="holding"] .ring{stroke:var(--accent);fill:rgba(59,130,246,.16)}
+#scene .phil[data-s="eating"] .ring{stroke:var(--ok);fill:rgba(34,197,94,.18)}
+#scene .phil[data-s="waiting"] .st{fill:var(--warn)}
+#scene .phil[data-s="holding"] .st{fill:#93c5fd}
+#scene .phil[data-s="eating"] .st{fill:#86efac}
+#scene .table{fill:rgba(59,130,246,.06);stroke:var(--line);stroke-width:2}
+#scene .plate{fill:none;stroke:#2a3a5c;stroke-width:1.5;stroke-dasharray:3 4}
+#scene .fork{transition:transform .22s ease}
+#scene .fork path{fill:#8fa3c4;stroke:#8fa3c4;stroke-width:2;stroke-linecap:round;transition:fill .18s ease,stroke .18s ease}
+#scene .fork[data-held="1"] path{fill:#cfe0ff;stroke:#cfe0ff}
+#scene .hint{fill:var(--muted);font:700 12px/1 "Cairo Arabic",system-ui,sans-serif;text-anchor:middle}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <h1>الفلاسفة الآكلون: عرض حي</h1>
+    <p>خمسة فلاسفة حوالين طربيزة، وخمس شوكات، وشوكة واحدة بين كل فيلسوفين. كل فيلسوف بيقعد يفكر، بعدين بياخد شوكة، بعدين التانية، ياكل، وينزلهم تاني. اختار الاستراتيجية وشغّل وشوف الشوكات بتتنقل إمتى.</p>
+    <p class="note">الصفحة دي بتشغّل نفس خوارزمية البرنامج بالجافاسكريبت جوه المتصفح. المتصفح مابيشغّلش C#، فالكود الأصلي اللي تحت هو المصدر اللي العرض ده بيطابقه، مش برنامج C# شغّال.</p>
+  </header>
+
+  <section class="controls" aria-label="الإعدادات">
+    <div class="fields">
+      <div class="field">
+        <label for="rounds">عدد الجولات</label>
+        <input id="rounds" type="number" min="1" max="20" step="1" value="3">
+      </div>
+      <div class="field">
+        <label for="think">وقت التفكير (مللي ثانية)</label>
+        <input id="think" type="number" min="0" max="5000" step="50" value="300">
+      </div>
+      <div class="field">
+        <label for="eat">وقت الأكل (مللي ثانية)</label>
+        <input id="eat" type="number" min="0" max="5000" step="50" value="400">
+      </div>
+      <div class="field">
+        <label for="speed">سرعة التشغيل</label>
+        <input id="speed" type="number" min="0.25" max="4" step="0.25" value="1">
+      </div>
+    </div>
+    <div class="fields" style="margin-top:14px;grid-template-columns:1fr">
+      <div class="field">
+        <label for="strategy">الاستراتيجية</label>
+        <select id="strategy">
+          <option value="fix">الفردي شمال والزوجي يمين</option>
+          <option value="left">الكل يبدأ بالشمال</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="run" type="button">تشغيل</button>
+      <button class="btn btn-ghost" id="reset" type="button">إعادة ضبط</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-label="الرسم">
+      <div class="banner" id="banner"><span class="dot"></span><span id="bannerText">جاهز للتشغيل</span></div>
+      <svg id="scene" viewBox="0 0 560 560" role="img" aria-label="خمسة فلاسفة حوالين طربيزة وخمس شوكات"></svg>
+      <div class="legend">
+        <span class="lg-think"><i></i>بيفكر</span>
+        <span class="lg-wait"><i></i>مستني شوكة</span>
+        <span class="lg-hold"><i></i>ماسك شوكة</span>
+        <span class="lg-eat"><i></i>بياكل</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="السجل">
+      <div class="console-head"><span>السجل</span><button class="btn btn-ghost btn-sm" id="clear" type="button">مسح السجل</button></div>
+      <pre id="log" dir="ltr" aria-live="polite"></pre>
+    </section>
+  </div>
+
+  <section class="panel source" aria-label="C# source">
+    <div class="console-head">
+      <span>الكود الأصلي بلغة C# اللي العرض ده بيحاكي منطقه</span>
+      <span class="tag">DiningPhilosophers.cs</span>
+    </div>
+    <pre id="cs" dir="ltr">using System;
+using System.Threading;
+
+class Program
+{
+    static object[] forks = new object[5];
+
+    static void Main(string[] args)
+    {
+        for (int i = 0; i &lt; 5; i++)
+        {
+            forks[i] = new object();
+        }
+
+        Thread[] philosophers = new Thread[5];
+
+        for (int i = 0; i &lt; 5; i++)
+        {
+            int id = i;
+            philosophers[i] = new Thread(delegate() { Run(id); });
+            philosophers[i].Start();
+        }
+
+        for (int i = 0; i &lt; 5; i++)
+        {
+            philosophers[i].Join();
+        }
+
+        Console.WriteLine("Done.");
+        Console.ReadLine();
+    }
+
+    static void Run(int id)
+    {
+        int leftFork = id;
+        int rightFork = (id + 1) % 5;
+
+        for (int round = 1; round &lt;= 3; round++)
+        {
+            Console.WriteLine("Philosopher " + id + " is thinking");
+            Thread.Sleep(300);
+
+            if (id % 2 == 0)
+            {
+                // even philosopher: right fork first, then left
+                lock (forks[rightFork])
+                {
+                    lock (forks[leftFork])
+                    {
+                        Eat(id, round, rightFork, leftFork);
+                    }
+                }
+            }
+            else
+            {
+                // odd philosopher: left fork first, then right
+                lock (forks[leftFork])
+                {
+                    lock (forks[rightFork])
+                    {
+                        Eat(id, round, leftFork, rightFork);
+                    }
+                }
+            }
+        }
+    }
+
+    static void Eat(int id, int round, int firstFork, int secondFork)
+    {
+        Console.WriteLine("Philosopher " + id + " picked up fork " + firstFork);
+        Console.WriteLine("Philosopher " + id + " picked up fork " + secondFork);
+        Console.WriteLine("Philosopher " + id + " is eating (round " + round + ")");
+        Thread.Sleep(400);
+        Console.WriteLine("Philosopher " + id + " put both forks down");
+    }
+}</pre>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var N = 5;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var CENTER = 280, R_PHIL = 196, R_FORK_HOME = 150, R_FORK_HELD = 168;
+
+  /* ---------- board ---------- */
+  var scene = document.getElementById('scene');
+  var philNodes = [], forkNodes = [], stateLabels = [];
+
+  function pt(deg, r) {
+    var rad = deg * Math.PI / 180;
+    return [CENTER + r * Math.cos(rad), CENTER + r * Math.sin(rad)];
+  }
+  function el(name, attrs) {
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) if (attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function buildBoard() {
+    scene.innerHTML = '';
+
+    /* the table, and one plate in front of each philosopher */
+    scene.appendChild(el('circle', { class: 'table', cx: CENTER, cy: CENTER, r: 104 }));
+    var t = el('text', { class: 'hint', x: CENTER, y: CENTER + 5 });
+    t.textContent = 'الطربيزة';
+    scene.appendChild(t);
+
+    var i, a, p;
+
+    /* forks first, so a held fork draws above the table but below a philosopher */
+    for (i = 0; i < N; i++) {
+      a = -90 + i * 72 + 36;                 /* between philosopher i and i+1 */
+      p = pt(a, R_FORK_HOME);
+      var g = el('g', { class: 'fork', 'data-fork': i, 'data-held': '0' });
+      g.setAttribute('transform', 'translate(' + p[0].toFixed(2) + ',' + p[1].toFixed(2) + ') rotate(' + (a + 90).toFixed(2) + ')');
+      /* a small fork: handle plus three tines */
+      g.appendChild(el('path', { d: 'M0 4 L0 20' }));                       /* handle */
+      g.appendChild(el('path', { d: 'M-7 -2 L-7 -13 M0 -2 L0 -13 M7 -2 L7 -13' }));  /* tines */
+      g.appendChild(el('path', { d: 'M-8 -1 L8 -1' }));                      /* the bar */
+      g.appendChild(el('path', { d: 'M-8 3 L8 3' }));
+      scene.appendChild(g);
+      forkNodes.push(g);
+    }
+
+    for (i = 0; i < N; i++) {
+      a = -90 + i * 72;
+      p = pt(a, R_PHIL);
+      var pg = el('g', { class: 'phil', 'data-phil': i, 'data-s': 'thinking' });
+      pg.setAttribute('transform', 'translate(' + p[0].toFixed(2) + ',' + p[1].toFixed(2) + ')');
+      pg.appendChild(el('circle', { class: 'ring', r: 34 }));
+      var num = el('text', { class: 'num', y: 7 });
+      num.textContent = String(i);
+      pg.appendChild(num);
+      /* The two label lines sit below the circle, and the fork is kept short
+         enough that its handle stops above them. The halo keeps a label legible
+         if a fork ever does reach it. */
+      var st = el('text', { class: 'st', y: 66 });
+      st.textContent = 'بيفكر';
+      pg.appendChild(st);
+      var nm = el('text', { class: 'nm', y: 84 });
+      nm.textContent = 'فيلسوف ' + i;
+      pg.appendChild(nm);
+      scene.appendChild(pg);
+      philNodes.push(pg);
+      stateLabels.push(st);
+    }
+  }
+
+  function paintPhilosopher(i, s) {
+    philNodes[i].setAttribute('data-s', s);
+    stateLabels[i].textContent = s === 'eating' ? 'بياكل' : s === 'holding' ? 'ماسك شوكة' : s === 'waiting' ? 'مستني شوكة' : 'بيفكر';
+  }
+
+  /* A fork moves to whoever holds it, so the hand-off is visible. */
+  function paintFork(forkId, holder) {
+    var home = -90 + forkId * 72 + 36;
+    var ang = home, r = R_FORK_HOME, held = '0';
+    if (holder != null) {
+      var toHolder = -90 + holder * 72;
+      var delta = ((toHolder - home + 540) % 360) - 180;   /* shortest way round */
+      ang = home + (delta < 0 ? -24 : 24);
+      r = R_FORK_HELD;
+      held = '1';
+    }
+    var p = pt(ang, r);
+    forkNodes[forkId].setAttribute('transform', 'translate(' + p[0].toFixed(2) + ',' + p[1].toFixed(2) + ') rotate(' + (ang + 90).toFixed(2) + ')');
+    forkNodes[forkId].setAttribute('data-held', held);
+  }
+
+  /* ---------- console ---------- */
+  var logEl = document.getElementById('log');
+  function log(line, kind) {
+    var span = document.createElement('span');
+    span.className = 'ln' + (kind ? ' ' + kind : '');
+    span.textContent = line + '\n';
+    logEl.appendChild(span);
+    logEl.scrollTop = logEl.scrollHeight;
+    S.lastProgress = Date.now();
+  }
+
+  /* ---------- the algorithm ---------- */
+  /* A fork is a real lock: whoever asks for a held fork waits until it is let go,
+     and the fork passes straight to the next waiter, exactly like Monitor.Wait /
+     lock in the C# program. */
+  function makeFork(id) { return { id: id, owner: null, waiters: [] }; }
+
+  function acquire(fork, pid, run) {
+    return new Promise(function (resolve) {
+      if (run !== S.runId) { resolve(false); return; }
+      if (fork.owner === null) { fork.owner = pid; resolve(true); return; }
+      fork.waiters.push({ pid: pid, resolve: resolve });
+    });
+  }
+  function release(fork, run) {
+    var w = fork.waiters.shift();
+    if (w) { fork.owner = w.pid; w.resolve(run === S.runId); }
+    else fork.owner = null;
+  }
+  function dropAll() {
+    S.forks.forEach(function (f) {
+      f.owner = null;
+      f.waiters.splice(0).forEach(function (w) { w.resolve(false); });
+    });
+  }
+
+  var S = {
+    runId: 0, running: false, lastProgress: 0, timer: null,
+    strategy: 'fix', rounds: 3, think: 300, eat: 400, speed: 1,
+    forks: [], held: [], philState: [], finished: 0
+  };
+
+  function sleep(ms, run) {
+    var d = Math.max(0, Math.round(ms / S.speed));
+    return new Promise(function (res) {
+      setTimeout(function () { res(run === S.runId); }, d);
+    });
+  }
+
+  /* The five threads in the C# program start together and sleep the same time, so
+     they reach for the forks at the same moment. The gate keeps that: nobody
+     reaches for a fork until all five have finished thinking. */
+  function makeGate(n) {
+    var waiting = [];
+    return function () {
+      return new Promise(function (res) {
+        waiting.push(res);
+        if (waiting.length === n) {
+          var all = waiting.splice(0);
+          all.forEach(function (f) { f(); });
+        }
+      });
+    };
+  }
+
+  function yieldNow(run) {
+    return new Promise(function (res) {
+      setTimeout(function () { res(run === S.runId); }, 2);
+    });
+  }
+
+  function setState(i, s) {
+    S.philState[i] = s;
+    paintPhilosopher(i, s);
+  }
+
+  async function philosopher(i, run, gate) {
+    var left = i, right = (i + 1) % N;
+    /* The fix: odd philosophers reach left first, even ones reach right first, so
+       the circle of waiting can never close. The other strategy has everyone
+       reaching left first, which is the deadlock. */
+    var order = (S.strategy === 'fix' && i % 2 === 0) ? [right, left] : [left, right];
+
+    for (var round = 1; round <= S.rounds; round++) {
+      if (run !== S.runId) return;
+      setState(i, 'thinking');
+      log('Philosopher ' + i + ' is thinking');
+      if (!await sleep(S.think, run)) return;
+      await gate();
+      if (run !== S.runId) return;
+
+      setState(i, 'waiting');
+      if (!await acquire(S.forks[order[0]], i, run)) return;
+      if (run !== S.runId) return;
+      S.held[i] = 1;
+      setState(i, 'holding');
+      paintFork(order[0], i);
+      log('Philosopher ' + i + ' picked up fork ' + order[0], 'wait');
+
+      /* A thread can be preempted between the two locks, and that is exactly what
+         lets the other philosophers pick up their first fork meanwhile. Without
+         this yield the page would take both forks in one go and the deadlock
+         could never form. */
+      if (!await yieldNow(run)) return;
+
+      if (!await acquire(S.forks[order[1]], i, run)) return;
+      if (run !== S.runId) return;
+      S.held[i] = 2;
+      paintFork(order[1], i);
+      log('Philosopher ' + i + ' picked up fork ' + order[1], 'wait');
+
+      setState(i, 'eating');
+      log('Philosopher ' + i + ' is eating (round ' + round + ')', 'eat');
+      if (!await sleep(S.eat, run)) return;
+
+      release(S.forks[order[0]], run);
+      release(S.forks[order[1]], run);
+      S.held[i] = 0;
+      paintFork(order[0], S.forks[order[0]].owner);
+      paintFork(order[1], S.forks[order[1]].owner);
+      setState(i, 'thinking');
+      log('Philosopher ' + i + ' put both forks down', 'down');
+    }
+    S.finished++;
+  }
+
+  function banner(text, cls) {
+    document.getElementById('bannerText').textContent = text;
+    document.getElementById('banner').className = 'banner' + (cls ? ' ' + cls : '');
+  }
+
+  /* The deadlock does not freeze the page: everyone is stuck holding one fork and
+     waiting for the next, nothing moves, and the page says so. */
+  function watch() {
+    if (!S.running) return;
+    var i, blocked = true;
+    for (i = 0; i < N; i++) {
+      var st = S.philState[i];
+      if (st !== 'waiting' && st !== 'holding') { blocked = false; break; }
+    }
+    /* A long think can leave the log quiet for seconds, so the wait has to be
+       longer than the configured think time before this counts as stuck. */
+    var quiet = Date.now() - S.lastProgress;
+    var limit = Math.max(1500, (S.think / S.speed) * 1.5 + 800);
+    if (blocked && quiet > limit) deadlock();
+  }
+
+  function deadlock() {
+    stopWatch();
+    S.running = false;
+    banner('توقف تام: كل الفلاسفة ماسكين شوكة ومستنيين التانية، ومفيش حد بياكل', 'is-dead');
+    log('Deadlock: every philosopher is waiting, nobody is eating.', 'dead');
+    setControlsEnabled(true);
+    document.getElementById('run').disabled = false;
+  }
+
+  function stopWatch() {
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  }
+
+  function setControlsEnabled(on) {
+    ['rounds', 'think', 'eat', 'speed', 'strategy'].forEach(function (id) {
+      document.getElementById(id).disabled = !on;
+    });
+  }
+
+  function readControls() {
+    S.rounds = Math.max(1, Math.min(20, parseInt(document.getElementById('rounds').value, 10) || 3));
+    S.think = Math.max(0, Math.min(5000, parseInt(document.getElementById('think').value, 10) || 0));
+    S.eat = Math.max(0, Math.min(5000, parseInt(document.getElementById('eat').value, 10) || 0));
+    S.speed = Math.max(0.25, Math.min(4, parseFloat(document.getElementById('speed').value) || 1));
+    S.strategy = document.getElementById('strategy').value === 'left' ? 'left' : 'fix';
+  }
+
+  function freshBoard() {
+    var i;
+    S.forks = [];
+    for (i = 0; i < N; i++) S.forks.push(makeFork(i));
+    S.held = [0, 0, 0, 0, 0];
+    S.philState = [];
+    for (i = 0; i < N; i++) { setState(i, 'thinking'); paintFork(i, null); }
+    S.finished = 0;
+  }
+
+  function reset() {
+    S.runId++;                 /* every pending await now sees a stale run and stops */
+    stopWatch();
+    dropAll();
+    S.running = false;
+    logEl.innerHTML = '';
+    freshBoard();
+    banner('جاهز للتشغيل', '');
+    setControlsEnabled(true);
+    document.getElementById('run').disabled = false;
+  }
+
+  async function run() {
+    readControls();
+    S.runId++;
+    var myRun = S.runId;
+    stopWatch();
+    dropAll();
+    logEl.innerHTML = '';
+    freshBoard();
+    S.running = true;
+    S.lastProgress = Date.now();
+    banner('شغّال…', 'is-running');
+    setControlsEnabled(false);
+    document.getElementById('run').disabled = true;
+
+    S.timer = setInterval(watch, 250);
+
+    var gate = makeGate(N);
+    var jobs = [];
+    for (var i = 0; i < N; i++) jobs.push(philosopher(i, myRun, gate));
+    await Promise.all(jobs);
+
+    if (myRun !== S.runId) return;
+    stopWatch();
+    if (S.running) {
+      S.running = false;
+      banner('خلص: كل فيلسوف أكل ' + S.rounds + ' جولات من غير ما حد يقف', 'is-done');
+      log('Done.', 'done');
+      setControlsEnabled(true);
+      document.getElementById('run').disabled = false;
+    }
+  }
+
+  document.getElementById('run').addEventListener('click', run);
+  document.getElementById('reset').addEventListener('click', reset);
+  document.getElementById('clear').addEventListener('click', function () {
+    logEl.innerHTML = '';
+  });
+
+  buildBoard();
+  freshBoard();
+})();
+</script>
+</body>
+</html>
