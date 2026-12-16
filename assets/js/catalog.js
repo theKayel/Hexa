@@ -119,7 +119,12 @@ window.HEXA_priceFor = function(id, qty){
     'nfc-wristband': 1
   };
   function localPhoto(id){
-    return LOCAL_PHOTOS[id] ? '/assets/img/products/' + encodeURIComponent(id) + '.jpg' : '';
+    if (!LOCAL_PHOTOS[id]) return '';
+    /* The bundled photo carries the page build, the same way every script tag does.
+       GitHub Pages keeps an image for four hours, so without this a new picture
+       would reach only the visitors who had never loaded the old one. */
+    const v = window.HEXA_PAGE_VERSION;
+    return '/assets/img/products/' + encodeURIComponent(id) + '.jpg' + (v ? '?v=' + encodeURIComponent(v) : '');
   }
   window.HEXA_localPhoto = localPhoto;
   window.HEXA_placeholder = PLACEHOLDER;
