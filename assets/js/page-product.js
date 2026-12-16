@@ -146,6 +146,24 @@ function setOffers(p, calc){
   el.textContent = JSON.stringify(data);
 }
 
+/* The Specifications table is static text, so a minimum changed in the panel is
+   the one number on this page that would otherwise keep its old value. It is
+   kept true to the catalogue here: the number changes, the unit word the page
+   chose ("stickers", "cards", "piece") stays. */
+function syncSpecMin(lo){
+  const rows = document.querySelectorAll('.seo-more table tr');
+  for (let i = 0; i < rows.length; i++){
+    const th = rows[i].querySelector('th');
+    const td = rows[i].querySelector('td');
+    if (!th || !td || !/^\s*Minimum order\b/i.test(th.textContent)) continue;
+    const m = /^(\d+)([\s\S]*)$/.exec(td.textContent.trim());
+    if (!m) return;
+    const next = String(lo) + m[2];
+    if (td.textContent.trim() !== next) td.textContent = next;
+    return;
+  }
+}
+
 function render(){
   const box = document.getElementById('pdp');
   /* catalog.js may still have been fetching when this file ran, so look the product
@@ -196,6 +214,7 @@ function render(){
   priceOk = window.HEXA_PRICES_KNOWN && (isContact || p.priceKnown === true);
   const lo = p.min != null ? Number(p.min) : 1;
   const hi = p.max != null ? Number(p.max) : 99;
+  syncSpecMin(lo);
   qty = Math.min(Math.max(lo, 1), hi);
   const calc = window.HEXA_priceFor(p.id, qty);
   /* The offer in the structured data carries the price the API just sent, so the
