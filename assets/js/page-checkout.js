@@ -49,7 +49,6 @@ function renderCartSummary(){
      beside the real total. Same base as every percentage on the page. */
   let beforeSum = 0, hasOff = false;
   cart.lines.forEach(l => { if (l.known && l.calc && l.calc.off > 0 && l.calc.before){ beforeSum += l.calc.before; hasOff = true; } else if (l.known) { beforeSum += l.calc.total; } });
-  const wasTotal = (hasOff && cart.ok) ? ' <s class="was-total">' + window.money(beforeSum) + '</s>' : '';
   const rows = cart.lines.map(l => {
     const name = t('p.' + l.id + '.name');
     const logo = window.HEXA_logoFor ? window.HEXA_logoFor(l.id) : null;
@@ -67,7 +66,7 @@ function renderCartSummary(){
     <h3 style="margin:0 0 14px;font-size:16px">${t('ck.summary')}</h3>
     ${rows}
     ${shipLine()}
-    <div class="line total"><span>${t('common.total')}</span><span>${cart.ok ? window.money(cart.total + shipCost()) : '&#8212;'}${wasTotal}</span></div>
+    <div class="line total"><span>${t('common.total')}</span><span>${cart.ok ? window.money(cart.total + shipCost()) : '&#8212;'}</span></div>
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
     </div>`;
@@ -89,13 +88,9 @@ function renderSummary(){
       <div style="font-size:13px;color:var(--muted)">${t('ck.qty')}: ${window.num(orderQty())}</div></div>
     </div>
     ${qtyClamped() ? `<p class="hint" style="margin:-4px 0 14px">${t((p.type === 'fixed' || p.type === 'ladder') ? 'ck.qtyMax' : 'ck.qtyMin').replace(/\{n\}/g, window.num(orderQty()))}</p>` : ''}
-    ${(c && c.graduated)
-      ? `<div class="line"><span>${t('product.gradFirst').replace('{n}', window.num(c.graduated.first_qty))}</span><span>${priceOk ? window.money(c.graduated.first_price * c.graduated.first_qty) : '&#8212;'}</span></div>
-         <div class="line"><span>${t('product.gradExtra')}</span><span>${priceOk ? window.money(c.graduated.extra_price * Math.max(0, orderQty() - c.graduated.first_qty)) : '&#8212;'}</span></div>`
-      : `<div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>`}
-    ${priceOk && c && c.off > 0 ? `<div class="line"><span>${t('ck.discount')}</span><span>${t('product.off').replace('{p}', window.num(String(Math.round(c.off * 100))))}</span></div>` : ''}
+    ${(c && c.graduated) ? '' : `<div class="line"><span>${t('ck.unit')}</span><span>${priceOk ? window.money(unit) : '&#8212;'}</span></div>`}
     ${shipLine()}
-    <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total + shipCost()) : '&#8212;'}${(priceOk && c && c.off > 0 && c.before) ? ' <s class="was-total">' + window.money(c.before) + '</s>' : ''}</span></div>
+    <div class="line total"><span>${t('common.total')}</span><span>${priceOk ? window.money(total + shipCost()) : '&#8212;'}</span></div>
     ${logoNow() ? `<div class="line" style="align-items:center"><span>${t('ck.logo')}</span><span style="display:flex;align-items:center;gap:8px"><img src="${logoNow().data}" alt="" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"><a href="/product?id=${encodeURIComponent(p.id)}&var=${encodeURIComponent(p.id)}" style="font-size:12.5px">${t('product.logoChange')}</a></span></div>` : ''}
     <div class="notice" style="margin-top:16px;display:flex;gap:8px;align-items:flex-start">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg><span>${t('ck.deliveryNote')}</span>
