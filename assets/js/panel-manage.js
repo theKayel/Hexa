@@ -97,7 +97,7 @@
     'panel.mgHidOk':'Hidden from the shop. It is no longer on the storefront.',
     'panel.mgShownOk':'Shown in the shop again.',
     'panel.mgMinQty':'Minimum quantity',
-    'panel.mgMinQtyHint':'The quantity the quote starts at. Leave it empty for no minimum.',
+    'panel.mgMinQtyHint':'The smallest quantity a customer can order. Leave it empty for no minimum.',
     'panel.mgMinQtyBad':'Use a whole number from 1 to 9,999, or leave it empty.',
     'panel.mgTypeGrad':'Graduated block',
     'panel.mgGradQty':'Pieces in the first block',
@@ -189,7 +189,7 @@
     'panel.mgHidOk':'تم إخفاء المنتج، ولم يعد ظاهراً في المتجر.',
     'panel.mgShownOk':'المنتج ظاهر في المتجر مرة أخرى.',
     'panel.mgMinQty':'الحد الأدنى للكمية',
-    'panel.mgMinQtyHint':'الكمية اللي يبدأ عندها عرض السعر. سيبها فاضية لو مفيش حد أدنى.',
+    'panel.mgMinQtyHint':'أقل كمية يقدر العميل يطلبها. سيبها فاضية لو مفيش حد أدنى.',
     'panel.mgMinQtyBad':'استخدم رقماً صحيحاً من 1 إلى 9,999، أو سيبها فاضية.',
     'panel.mgTypeGrad':'سعر متدرج',
     'panel.mgGradQty':'عدد القطع في البلوك الأول',
@@ -788,7 +788,10 @@
     });
     if ($('mgPriceField')) $('mgPriceField').hidden = type !== 'fixed';
     if ($('mgBandsField')) $('mgBandsField').hidden = type !== 'tier';
-    if ($('mgMinField')) $('mgMinField').hidden = type !== 'contact';
+    /* The minimum is a field of its own only where the price does not already set
+       it: a single-price product, and a quote. On a band product the first band's
+       start is the minimum, and on a graduated one the first block's quantity is. */
+    if ($('mgMinField')) $('mgMinField').hidden = !(type === 'fixed' || type === 'contact');
     if ($('mgGradField')) $('mgGradField').hidden = type !== 'graduated';
   }
 
@@ -1081,7 +1084,7 @@
       }
     }
     let minQty = null;
-    if (type === 'contact'){
+    if (type === 'contact' || type === 'fixed'){
       const raw = ($('mgMinQty').value || '').trim();
       if (raw){
         if (!/^\d{1,4}$/.test(raw) || Number(raw) < 1) ok = fieldError('mgMinQty', T('panel.mgMinQtyBad'));
@@ -1097,7 +1100,7 @@
                       active: $('mgActive').checked };
       if (type === 'fixed') fresh.price = Number(rawPrice);
       if (type === 'tier') fresh.tiers = bands;
-      if (type === 'contact' && minQty !== null) fresh.min_qty = minQty;
+      if ((type === 'contact' || type === 'fixed') && minQty !== null) fresh.min_qty = minQty;
       if (type === 'graduated' && grad) Object.assign(fresh, grad);
       if (photoData !== undefined) fresh.photo = photoData;
       fresh.has_custom = !!($('mgHasCustom') && $('mgHasCustom').checked);
@@ -1107,7 +1110,7 @@
     if (name !== editing.name) body.name = name;
     if (type === 'fixed' && Number(rawPrice) !== editing.price) body.price = Number(rawPrice);
     if (type === 'tier' && JSON.stringify(bands) !== JSON.stringify(editing.tiers)) body.tiers = bands;
-    if (type === 'contact' && minQty !== editing.min_qty) body.min_qty = minQty;
+    if ((type === 'contact' || type === 'fixed') && minQty !== editing.min_qty) body.min_qty = minQty;
     if (type === 'graduated' && grad){
       if (grad.first_qty !== editing.first_qty) body.first_qty = grad.first_qty;
       if (grad.first_price !== editing.first_price) body.first_price = grad.first_price;
